@@ -105,7 +105,16 @@ public static class SelfTest
             var bad = (byte[])vMan.Clone();
             bad[^3] ^= 1;
             Check("changed manifest refused", SelfUpdate.VerifyManifest(bad, vSig, "1.2.3", vPub) == null);
-            Check("release key does not verify the test vector", SelfUpdate.VerifyManifest(vMan, vSig, "1.2.3") == null);
+            // F-17: second vector, signed with a key imported from a recovery key file (release.ps1 -KeyFile path)
+            const string rPub = "gqNOjtzokD4HSkRE1mu9otPU3i4lPu5n2dIlguUMKcKDuw2dbdv17WdPBY4y8RvMyqBm7S64GqY2lkNXb8+i7Q==";
+            const string rSig = "O57kkZ7ydki7Mzvn/Xc5Y+Dwvjzv/gjgGUoML8po9uCfggmvZ7/JLa0EfHla5s8w5g1n0U/RR1X4Btp6ptF60w==";
+            var rMan = Convert.FromBase64String("eyJWZXJzaW9uIjoiMS4yLjMiLCJGaWxlcyI6W3siTmFtZSI6ImFwcHMuanNvbiIsIlNoYTI1NiI6ImNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2RjZGNkY2QiLCJTaXplIjo1fV19");
+            Check("F-17: second trusted key verifies", SelfUpdate.VerifyManifest(rMan, rSig, "1.2.3", vPub, rPub) is { Count: 1 });
+            Check("F-17: key not in the list refused", SelfUpdate.VerifyManifest(rMan, rSig, "1.2.3", vPub) == null);
+            Check("F-17: primary and recovery key configured, distinct, 64 bytes",
+                SelfUpdate.TrustedKeys.Length == 2 && SelfUpdate.TrustedKeys.Distinct().Count() == 2
+                && SelfUpdate.TrustedKeys.All(k => { try { return Convert.FromBase64String(k).Length == 64; } catch (FormatException) { return false; } }));
+            Check("release key does not verify the test vector",SelfUpdate.VerifyManifest(vMan, vSig, "1.2.3") == null);
             Check("garbage signature refused", SelfUpdate.VerifyManifest(vMan, "not base64!", "1.2.3", vPub) == null);
 
             using var ec = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);

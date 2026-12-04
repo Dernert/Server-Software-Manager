@@ -39,6 +39,15 @@ public static class SelfUpdate
     /// <summary>Release public key: X and Y of the P-256 point (32 + 32 bytes, Base64). Written by tools/release.ps1 -NewKey.</summary>
     internal const string PublicKey = "DhGcD5mblyb8E3vHAjWE/Rg3gp5QTZUF4w2nDoOJIymc3aWSSywDdcQ8zJg1whb6Ns/vfH7iNVBUKXywErp0jA==";
 
+    /// <summary>
+    /// F-17: recovery key, same format. Its private part exists only as a password-encrypted file kept offline by the
+    /// owner (tools/release.ps1 -NewRecoveryKey); it signs a release when the primary key on the build PC is lost.
+    /// </summary>
+    internal const string RecoveryKey = "Ja6RJFtsHxR5ayXjX4tQ36YkUl16vaqkm54Dj2OnzgNGLsgHgtyBAuD5c5VpUaoHuSesYL56QwwFqg5hnn7X6g==";
+
+    /// <summary>Every key a release manifest may be signed with.</summary>
+    internal static readonly string[] TrustedKeys = new[] { PublicKey, RecoveryKey }.Where(k => k.Length > 0).ToArray();
+
     /// <summary>Version of this EXE, three parts ("0.10.0").</summary>
     public static string CurrentVersion
     {
@@ -109,25 +118,29 @@ public static class SelfUpdate
         u != null && u.Scheme == Uri.UriSchemeHttps
         && (u.Host == "github.com" || u.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Checks the signature over the exact manifest bytes and reads it; null when anything is off.</summary>
-    public static IReadOnlyList<ReleaseFile>? VerifyManifest(byte[] manifest, string signatureBase64, string expectedVersion, string publicKey = PublicKey)
+    /// <summary>One P-256 public key (X + Y, Base64) verifies the signature over the exact bytes.</summary>
+    private static bool Verifies(byte[] data, byte[] sig, string publicKey)
     {
-        byte[] sig, key;
-        try
-        {
-            sig = Convert.FromBase64String(signatureBase64.Trim());
-            key = Convert.FromBase64String(publicKey);
-        }
-        catch (FormatException) { return null; }
-        if (key.Length != 64 || sig.Length != 64) return null;
-        using (var ec = ECDsa.Create(new ECParameters
+        byte[] key;
+        try { key = Convert.FromBase64String(publicKey); }
+        catch (FormatException) { return false; }
+        if (key.Length != 64) return false;
+        using var ec = ECDsa.Create(new ECParameters
         {
             Curve = ECCurve.NamedCurves.nistP256,
             Q = new ECPoint { X = key[..32], Y = key[32..] },
-        }))
-        {
-            if (!ec.VerifyData(manifest, sig, HashAlgorithmName.SHA256)) return null;
-        }
+        });
+        return ec.VerifyData(data, sig, HashAlgorithmName.SHA256);
+    }
+
+    /// <summary>Checks the signature (primary or recovery key, F-17) over the exact manifest bytes and reads it; null when anything is off.</summary>
+    public static IReadOnlyList<ReleaseFile>? VerifyManifest(byte[] manifest, string signatureBase64, string expectedVersion, params string[] publicKeys)
+    {
+        if (publicKeys.Length == 0) publicKeys = TrustedKeys;
+        byte[] sig;
+        try { sig = Convert.FromBase64String(signatureBase64.Trim()); }
+        catch (FormatException) { return null; }
+        if (sig.Length != 64 || !publicKeys.Any(k => Verifies(manifest, sig, k))) return null;
         try
         {
             using var doc = JsonDocument.Parse(manifest);
