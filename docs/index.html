@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Software Manager</title>
+<meta name="description" content="Agentless Windows desktop tool for admins: inventory, update and document the software on the servers of an Active Directory domain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23005FB8'/%3E%3Cpath d='M8 8h16v6H8zM8 18h16v6H8z' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/*
+VOICE   calm, exact, admin-to-admin; facts over slogans
+IDEA    the page behaves like the app's own Windows 11 window: title strip, layer surface, status dots
+PICTURE the real demo-mode screenshot, framed as a window, as the first screen's subject
+COLOUR  Windows 11 neutrals, one accent (#005FB8 light, #60CDFF dark), status dots green/yellow/red/grey
+TYPE    Segoe UI Variable (system, no web fonts), four sizes; LAYOUT bands to 1180px, steps as a wrapping chain
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F3F3,#202020);--layer:light-dark(#F9F9F9,#272727);--card:light-dark(#FFFFFF,#2D2D2D);
+--line:light-dark(#E5E5E5,#3A3A3A);--ink:light-dark(#1A1A1A,#FFFFFF);--mute:light-dark(#5D5D5D,#C5C5C5);
+--acc:light-dark(#005FB8,#60CDFF);--acc2:light-dark(#003E92,#99EBFF);--on:light-dark(#FFFFFF,#000000);
+--ok:light-dark(#0F7B0F,#6CCB5F);--warn:light-dark(#C78500,#FCE100);--err:light-dark(#C42B1C,#FF99A4);--neu:light-dark(#8A8A8A,#9D9D9D);
+--shadow:light-dark(0 24px 60px rgba(0,0,0,.18),0 24px 60px rgba(0,0,0,.55))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+a{color:var(--acc)}a:hover{color:var(--acc2)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.2vw,34px)}h3{font-size:17px}
+p{margin:0}.mute{color:var(--mute)}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+/* title strip like the app's title bar */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px)}
+.top .wrap{display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);text-decoration:none}
+.logo span{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--acc)}
+.top nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.top nav a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:4px;font-size:14px}
+.top nav a:hover{background:var(--card)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.btn:hover{color:var(--ink);background:var(--layer)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on)}.btn.pri:hover{background:var(--acc2);border-color:var(--acc2);color:var(--on)}
+/* hero */
+.hero{padding-bottom:0}
+.hero .wrap{display:grid;gap:22px;justify-items:start}
+.lead{font-size:19px;max-width:62ch;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute)}
+.dot{display:inline-flex;align-items:center;gap:7px}.dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--neu))}
+.win{justify-self:stretch;margin-top:18px;border-radius:8px;border:1px solid var(--line);background:#202020;box-shadow:var(--shadow);overflow:hidden}
+.win img{display:block;width:100%;height:auto}
+.cap{font-size:13px;color:var(--mute);margin-top:10px}
+/* layer surface like the app's content area */
+.layer{background:var(--layer);border-top:1px solid var(--line)}
+.head{display:grid;gap:10px;margin-bottom:28px;max-width:70ch}
+/* workflow chain */
+.chain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;counter-reset:s}
+.chain li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 16px 18px;display:grid;gap:6px;align-content:start}
+.chain li b{font-size:16px}.chain li small{font-size:14px;color:var(--mute);line-height:1.45}
+.chain li .dot{font-size:13px;color:var(--mute)}
+/* features */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;display:grid;gap:8px;align-content:start}
+.card p{color:var(--mute);font-size:15px}
+.ic{width:24px;height:24px;stroke:var(--acc);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* safety */
+.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(24px,4vw,56px);align-items:start}
+.big{font-size:clamp(28px,3.6vw,40px)}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rules li{background:var(--card);border:1px solid var(--line);padding:14px 16px 14px 44px;position:relative;font-size:15px}
+.rules li:first-child{border-radius:8px 8px 0 0}.rules li:last-child{border-radius:0 0 8px 8px}
+.rules li::before{content:"";position:absolute;left:18px;top:21px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+/* dialog sample: default No */
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+.dlg header{padding:14px 18px;font-weight:600;border-bottom:1px solid var(--line)}
+.dlg .body{padding:16px 18px;display:grid;gap:10px;font-size:15px}
+.dlg .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;background:var(--layer);border-top:1px solid var(--line)}
+.dlg footer span{padding:8px 16px;border-radius:4px;border:1px solid var(--line);font-size:14px;font-weight:600}
+.dlg footer .no{outline:2px solid var(--acc);outline-offset:1px}
+/* download */
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.dl a{text-decoration:none;color:var(--ink)}.dl a:hover{border-color:var(--acc);color:var(--ink)}
+.dl .card b{font-size:17px}.size{font-size:13px;color:var(--mute)}
+.req{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 40px}
+.req ul{margin:8px 0 0;padding-left:20px;color:var(--mute);font-size:15px}.req li{margin:4px 0}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.9em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.ai{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:0;border-radius:8px;padding:16px 18px;font-size:15px;color:var(--mute)}
+.ai::before{content:"";flex:none;width:9px;height:9px;margin-top:8px;border-radius:50%;background:var(--warn)}
+footer.site{font-size:14px;color:var(--mute)}
+footer.site .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:600px){.top nav a.opt{display:none}.lead{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.win{animation:rise .7s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(18px)}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--on)" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4z"/></svg></span>Server Software Manager</a>
+    <nav aria-label="Sections">
+      <a class="opt" href="#how">How it works</a>
+      <a class="opt" href="#features">Features</a>
+      <a class="opt" href="#safety">Safety</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/Dernert/Server-Software-Manager">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="band hero">
+  <div class="wrap">
+    <h1>Know every installed version on your Windows servers. Update them with one confirmation.</h1>
+    <p class="lead">An agentless desktop tool for admins: it reads your servers from Active Directory, inventories their software, compares it with the latest releases, verifies the installers and installs updates remotely. Nothing to deploy on the servers.</p>
+    <div class="tags">
+      <span class="dot" style="--c:var(--ok)">No agent, WinRM or Remote Registry</span>
+      <span class="dot" style="--c:var(--ok)">Read-only by default</span>
+      <span class="dot" style="--c:var(--ok)">No telemetry</span>
+      <span class="dot" style="--c:var(--warn)">Beta, German user interface</span>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn pri" href="https://github.com/Dernert/Server-Software-Manager/releases/latest">Download latest release</a>
+      <a class="btn" href="https://github.com/Dernert/Server-Software-Manager">Source on GitHub</a>
+    </div>
+    <figure class="win" style="margin-bottom:0">
+      <img src="screenshots/f-19-server.png" width="1304" height="812" alt="Server list in demo mode: five servers with status dots, the selected server shows its installed software with installed and newest version and a status per entry.">
+    </figure>
+  </div>
+</section>
+<div class="wrap" style="padding:0 max(5vw,16px)"><p class="cap">Demo mode with sample data. Runs on any PC, no domain needed.</p></div>
+
+<section class="band layer" id="how" style="margin-top:clamp(28px,4vw,56px)">
+  <div class="wrap">
+    <div class="head">
+      <h2>From the domain to an installed update</h2>
+      <p class="mute">One pass covers the whole chain. Every step runs on its own as well, and every step that changes a server asks first.</p>
+    </div>
+    <ol class="chain">
+      <li><span class="dot" style="--c:var(--ok)">Read</span><b>Find servers</b><small>From Active Directory over LDAP, no RSAT. Clients optional, inventory only.</small></li>
+      <li><span class="dot" style="--c:var(--ok)">Read</span><b>Check reachability</b><small>Ping, WinRM 5985/5986, RPC and SMB per server.</small></li>
+      <li><span class="dot" style="--c:var(--ok)">Read</span><b>Inventory</b><small>Uninstall keys of the registry over WinRM or Remote Registry. Never <code>Win32_Product</code>.</small></li>
+      <li><span class="dot" style="--c:var(--ok)">Read</span><b>Compare</b><small>Latest versions from Evergreen, winget, GitHub releases and vendor pages; support end from endoflife.date.</small></li>
+      <li><span class="dot" style="--c:var(--ok)">Local</span><b>Download and verify</b><small>Installers into a local repository, checked by SHA256 where published and by Authenticode.</small></li>
+      <li><span class="dot" style="--c:var(--warn)">Change, asks first</span><b>Install</b><small>Update, install, uninstall or roll back over WinRM, optional PsExec fallback.</small></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <div class="head"><h2>What else it does</h2></div>
+    <div class="grid">
+      <div class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><h3>Server documentation</h3><p>System, patches, roles and services, SQL Server instances with build status, and event logs. One HTML report per server and per app.</p></div>
+      <div class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 3"/></svg><h3>Windows Updates</h3><p>Search for missing updates, install them through a one-time SYSTEM task, then reboot with a button. Never automatically.</p></div>
+      <div class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 14h3v3H8z"/></svg><h3>Maintenance windows</h3><p>Plan installs per server for a time slot. A reboot happens only where you ticked it and one is actually pending.</p></div>
+      <div class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5zM3 8v8l9 5 9-5V8M12 13v8"/></svg><h3>Own packages</h3><p>Wrap your own MSI or EXE with transforms, extra files and checksums, then roll it out like any catalog app.</p></div>
+      <div class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><h3>Pilot groups and history</h3><p>Install on pilot servers first. Every change lands in an append-only, hash-chained audit log with rollback from the history.</p></div>
+      <div class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M17 15l3 3-3 3"/></svg><h3>Command line</h3><p>Scheduled runs for AD, scan, version check, downloads and report, with exit codes for your monitoring.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band layer" id="safety">
+  <div class="wrap safe">
+    <div style="display:grid;gap:18px">
+      <h2 class="big">Read-only until you say yes</h2>
+      <p class="mute">Changing production servers should be boring. Every change shows what will happen on which server, and the default answer is No.</p>
+      <div class="dlg" aria-hidden="true">
+        <header>Installieren?</header>
+        <div class="body">
+          <div class="row"><span>7-Zip 19.00 → 24.09</span><span class="dot" style="--c:var(--warn)">2 servers</span></div>
+          <div class="row"><span>Eclipse Temurin 17.0.9 → 17.0.17</span><span class="dot" style="--c:var(--warn)">1 server</span></div>
+          <div class="row mute" style="font-size:14px"><span>Reboot</span><span>never automatically</span></div>
+        </div>
+        <footer><span>Installieren</span><span class="no">Nein</span></footer>
+      </div>
+    </div>
+    <ul class="rules">
+      <li>Never reboots on its own. The only exception is a maintenance window with "reboot afterwards" ticked for that server and a reboot actually pending.</li>
+      <li>A running installer is never cancelled or killed. Cancel acts between packages.</li>
+      <li>Installers run only after the SHA256 check (where the vendor publishes one) and the Authenticode signature check.</li>
+      <li>Credentials stay in memory or in the Windows Credential Manager. Never in files, logs or command lines.</li>
+      <li>No telemetry. HTTPS only. Network access only to the listed version sources and to your own servers.</li>
+      <li>Updates of the tool itself are checked against a signed file list and the SHA256 of every file.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="download">
+  <div class="wrap">
+    <div class="head"><h2>Download</h2><p class="mute">All files are on the <a href="https://github.com/Dernert/Server-Software-Manager/releases/latest">latest release</a> page. Later versions update from inside the app.</p></div>
+    <div class="dl">
+      <a class="card" href="https://github.com/Dernert/Server-Software-Manager/releases/latest"><b>First install</b><span class="size">ServerSoftwareManager-&lt;version&gt;.zip</span><p>EXE plus <code>config\</code>. Unpack into a folder of its own.</p></a>
+      <a class="card" href="https://github.com/Dernert/Server-Software-Manager/releases/latest"><b>Self-contained EXE</b><span class="size">ServerSoftwareManager.exe · about 65 MB</span><p>No prerequisites.</p></a>
+      <a class="card" href="https://github.com/Dernert/Server-Software-Manager/releases/latest"><b>Small EXE</b><span class="size">ServerSoftwareManager-small.exe · about 3 MB</span><p>Needs the .NET 8 Desktop Runtime.</p></a>
+    </div>
+    <div class="req">
+      <div><h3>Requirements</h3><ul>
+        <li>Admin PC or jump host in the domain, Windows 10/11 or Windows Server.</li>
+        <li>Local admin rights on the target servers; WinRM enabled, or Remote Registry for inventory only.</li>
+        <li>PowerShell module <code>Evergreen</code> on the admin PC. The tool can install and update it.</li>
+        <li>Optional: <code>PsExec64.exe</code> next to the EXE for servers without WinRM. Not included.</li>
+      </ul></div>
+      <div><h3>Good to know</h3><ul>
+        <li>The user interface is German.</li>
+        <li>Beta (0.x). Try it on a test server first.</li>
+        <li>Settings in <code>config\settings.json</code>, app catalog in <code>config\apps.json</code>.</li>
+        <li>Build from source with the .NET 8 SDK: <code>tools/check.ps1</code>.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap"><p class="ai"><span><b style="color:var(--ink)">Built with AI.</b> AI coding assistants wrote most of the code and reviewed each other's work, guided, tested and approved by a human admin. Read the code and test it in your own environment before you use it on production servers.</span></p></div>
+</section>
+</main>
+
+<footer class="band site layer">
+  <div class="wrap">
+    <span>MIT License · <a href="https://github.com/Dernert/Server-Software-Manager/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
+    <span><a href="https://github.com/Dernert/Server-Software-Manager">github.com/Dernert/Server-Software-Manager</a></span>
+  </div>
+</footer>
+</body>
+</html>
