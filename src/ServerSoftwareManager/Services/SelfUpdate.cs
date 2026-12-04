@@ -191,6 +191,13 @@ public static class SelfUpdate
     /// <summary>GET with checked redirects and a byte cap; the whole read runs under <paramref name="ct"/> (a deadline).</summary>
     private static async Task<byte[]> GetAsync(HttpClient http, string url, bool api, long maxBytes, CancellationToken ct)
     {
+        using var buffer = new MemoryStream();
+        await CopyAsync(http, url, api, maxBytes, buffer, ct);
+        return buffer.ToArray();
+    }
+
+    private static async Task<long> CopyAsync(HttpClient http, string url, bool api, long maxBytes, Stream destination, CancellationToken ct)
+    {
         var uri = new Uri(url);
         for (var hop = 0; hop <= 5; hop++)
         {
@@ -206,15 +213,16 @@ public static class SelfUpdate
             if (!resp.IsSuccessStatusCode) throw new HttpRequestException($"GitHub antwortet {(int)resp.StatusCode}");
             if (resp.Content.Headers.ContentLength > maxBytes) throw new InvalidOperationException("Datei größer als erwartet");
             await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            using var ms = new MemoryStream();
             var buf = new byte[81920];
+            long total = 0;
             int n;
             while ((n = await src.ReadAsync(buf, ct)) > 0)
             {
-                if (ms.Length + n > maxBytes) throw new InvalidOperationException("Datei größer als erwartet");
-                ms.Write(buf, 0, n);
+                total += n;
+                if (total > maxBytes) throw new InvalidOperationException("Datei größer als erwartet");
+                await destination.WriteAsync(buf.AsMemory(0, n), ct);
             }
-            return ms.ToArray();
+            return total;
         }
         throw new InvalidOperationException("zu viele Weiterleitungen");
     }
@@ -318,20 +326,37 @@ public static class SelfUpdate
             var plan = Plan(files, IsSmallBuild, exeName);
             if (plan == null) return $"Die Dateiliste des Releases ist unvollständig ({ExeAssetName}, apps.json, eventlogs.json).";
 
-            var verified = new List<(string Target, byte[] Bytes)>();
-            foreach (var (f, target) in plan)
+            var staged = new List<(string Target, string Temp)>();
+            try
             {
-                if (!rel.Assets.TryGetValue(f.Name, out var url)) return $"{f.Name} fehlt im Release.";
-                progress?.Report($"Update: lade {f.Name} …");
-                var bytes = await DownloadAsync(http, url, f.Size, deadline.Token);
-                if (bytes.LongLength != f.Size || Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant() != f.Sha256)
-                    return $"{f.Name}: Prüfsumme stimmt nicht. Update abgebrochen, nichts geändert.";
-                verified.Add((target, bytes));
-            }
+                foreach (var (f, target) in plan)
+                {
+                    if (!rel.Assets.TryGetValue(f.Name, out var url)) return $"{f.Name} fehlt im Release.";
+                    if (!IsAllowedAssetUrl(url)) throw new InvalidOperationException("Download-Adresse nicht erlaubt");
+                    progress?.Report($"Update: lade {f.Name} …");
+                    var dst = Path.Combine(baseDir, target);
+                    RefuseReparse(dst);
+                    var tmp = dst + "." + Guid.NewGuid().ToString("N") + NewSuffix;
+                    using var file = new FileStream(tmp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, useAsync: true);
+                    staged.Add((target, tmp));
+                    var size = await CopyAsync(http, url, api: false, f.Size, file, deadline.Token);
+                    await file.FlushAsync(deadline.Token);
+                    file.Position = 0;
+                    var hash = Convert.ToHexString(await SHA256.HashDataAsync(file, deadline.Token));
+                    if (size != f.Size || !string.Equals(hash, f.Sha256, StringComparison.OrdinalIgnoreCase))
+                        return $"{f.Name}: Prüfsumme stimmt nicht. Update abgebrochen, nichts geändert.";
+                    file.Flush(true);
+                }
 
-            progress?.Report("Update: ersetze Dateien …");
-            deadline.Token.ThrowIfCancellationRequested();
-            return Swap(baseDir, verified);
+                progress?.Report("Update: ersetze Dateien …");
+                deadline.Token.ThrowIfCancellationRequested();
+                return Swap(baseDir, staged);
+            }
+            finally
+            {
+                foreach (var (_, tmp) in staged)
+                    try { File.Delete(tmp); } catch { /* harmless leftover */ }
+            }
         }
         catch (OperationCanceledException) { return "Update abgebrochen (Zeitlimit), nichts geändert."; }
         catch (Exception ex)
@@ -353,37 +378,24 @@ public static class SelfUpdate
     public const string CliMutexName = @"Global\ServerSoftwareManager-Cli";
 
     /// <summary>
-    /// Writes each verified file to "*.update-new" next to its target (exclusive handle, from memory), then renames the
-    /// current file to "*.update-old" (a running EXE may be renamed) and the new one into place. On error every step
+    /// Renames each current file to "*.update-old" and moves the verified staged file into place. On error every step
     /// is undone; a failed undo is reported with its paths. The *.update-old files stay until the new version starts.
     /// </summary>
-    private static string? Swap(string baseDir, List<(string Target, byte[] Bytes)> items)
+    private static string? Swap(string baseDir, List<(string Target, string Temp)> items)
     {
-        var news = new List<string>();
         var done = new List<(string Dst, bool HadOld)>();
         try
         {
-            foreach (var (target, bytes) in items)
+            foreach (var (target, tmp) in items)
             {
                 var dst = Path.Combine(baseDir, target);
                 RefuseReparse(dst);
-                var tmp = dst + NewSuffix;
-                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    fs.Write(bytes);
-                    fs.Flush(true);
-                }
-                news.Add(tmp);
-            }
-            foreach (var (target, _) in items)
-            {
-                var dst = Path.Combine(baseDir, target);
                 var old = dst + OldSuffix;
                 if (File.Exists(old)) File.Delete(old);
                 var had = File.Exists(dst);
                 if (had) File.Move(dst, old);
                 done.Add((dst, had));
-                File.Move(dst + NewSuffix, dst);
+                File.Move(tmp, dst);
             }
             Log.Info("Update: Dateien ersetzt: " + string.Join(", ", items.Select(i => i.Target)));
             return null;
@@ -409,8 +421,6 @@ public static class SelfUpdate
                     Log.Error($"Update: Wiederherstellen von {dst} fehlgeschlagen", rex);
                 }
             }
-            foreach (var n in news)
-                try { if (File.Exists(n)) File.Delete(n); } catch { /* harmless leftover */ }
             var why = ex.Message.Split('\n')[0].Trim();
             return failed.Count == 0
                 ? $"Dateien konnten nicht ersetzt werden ({why}). Alter Stand wiederhergestellt."
@@ -451,18 +461,36 @@ public static class SelfUpdate
     /// </summary>
     public static void CleanupOld()
     {
+        // Review F-20: never clean while another instance updates (staged files, rollback backups) or runs headless
+        using var mtx = new Mutex(false, CliMutexName);
+        bool got;
+        try { got = mtx.WaitOne(TimeSpan.Zero); } catch (AbandonedMutexException) { got = true; }
+        if (!got) { Log.Info("Update: Aufräumen übersprungen, ein anderer Lauf ist aktiv"); return; }
         try
         {
             var dir = AppContext.BaseDirectory;
             var exe = Environment.ProcessPath is { } p ? Path.GetFileName(p) : FullExe;
             var targets = new[] { exe }.Concat(ConfigFiles.Select(c => Path.Combine("config", c)));
             foreach (var t in targets)
+            {
                 foreach (var suffix in new[] { OldSuffix, NewSuffix })
                 {
                     var f = Path.Combine(dir, t + suffix);
                     try { if (File.Exists(f)) File.Delete(f); } catch { /* still in use: next start */ }
                 }
+                // F-20: staged downloads are "<target>.<32 hex>.update-new"; a killed update leaves them behind
+                var folder = Path.GetDirectoryName(Path.Combine(dir, t))!;
+                var name = Path.GetFileName(t);
+                if (Directory.Exists(folder))
+                    foreach (var f in Directory.EnumerateFiles(folder, name + ".*" + NewSuffix))
+                    {
+                        var guid = Path.GetFileName(f)[(name.Length + 1)..^NewSuffix.Length];
+                        if (guid.Length != 32 || !guid.All(Uri.IsHexDigit)) continue;   // only names the updater creates
+                        try { File.Delete(f); } catch { /* still in use: next start */ }
+                    }
+            }
         }
         catch (Exception ex) { Log.Info("Update: Aufräumen nicht möglich: " + ex.Message); }
+        finally { mtx.ReleaseMutex(); }
     }
 }

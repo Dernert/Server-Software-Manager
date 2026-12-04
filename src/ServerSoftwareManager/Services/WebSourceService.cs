@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -42,51 +43,62 @@ public sealed class WebSourceService : IDisposable
     public async Task<Dictionary<string, LatestInfo>> QueryAsync(IEnumerable<(AppDefinition Def, string? Arch, string? Major)> needed,
         AppSettings settings, CancellationToken ct)
     {
-        var result = new Dictionary<string, LatestInfo>(StringComparer.OrdinalIgnoreCase);
-        var githubCache = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
+        var result = new ConcurrentDictionary<string, LatestInfo>(StringComparer.OrdinalIgnoreCase);
+        var githubCache = new ConcurrentDictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
         var urlCache = UrlCache.Load();
+        // Keep requests that share a cached release or installer sequential.
+        var groups = needed.GroupBy(n => n.Def.SourceKind switch
+        {
+            "github" => "github:" + n.Def.Repo,
+            "url" => "url:" + HttpsOnly(Resolve(n.Def.Url ?? "", n.Arch, n.Major)),
+            _ => "entry:" + UpdateMatcher.Key(n.Def, n.Arch, n.Major),
+        }, StringComparer.OrdinalIgnoreCase);
         try
         {
-            foreach (var (def, arch, major) in needed)
+            await Parallel.ForEachAsync(groups, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct },
+                async (group, token) =>
             {
-                ct.ThrowIfCancellationRequested();
-                var key = UpdateMatcher.Key(def, arch, major);
-                try
+                foreach (var (def, arch, major) in group)
                 {
-                    var info = def.SourceKind switch
+                    token.ThrowIfCancellationRequested();
+                    var key = UpdateMatcher.Key(def, arch, major);
+                    try
                     {
-                        "url" => await FromUrlAsync(def, arch, major, settings, urlCache, ct),
-                        "github" => await FromGitHubAsync(def, arch, major, githubCache, ct),
-                        "web" => await FromWebAsync(def, arch, major, ct),
-                        "package" => PackageStore.Latest(def),
-                        _ => new LatestInfo { Error = $"Quelle {def.Source} unbekannt" },
-                    };
-                    result[key] = info;
-                    if (info.Error != null) Log.Error($"{def.Id}: {info.Error}");
+                        var info = def.SourceKind switch
+                        {
+                            "url" => await FromUrlAsync(def, arch, major, settings, urlCache, token),
+                            "github" => await FromGitHubAsync(def, arch, major, githubCache, token),
+                            "web" => await FromWebAsync(def, arch, major, token),
+                            "package" => PackageStore.Latest(def),
+                            _ => new LatestInfo { Error = $"Quelle {def.Source} unbekannt" },
+                        };
+                        result[key] = info;
+                        if (info.Error != null) Log.Error($"{def.Id}: {info.Error}");
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error($"{def.Id}: {def.SourceLabel} fehlgeschlagen", ex);
+                        result[key] = new LatestInfo { Error = $"{def.SourceLabel}: {Unwrap(ex)}" };
+                    }
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    Log.Error($"{def.Id}: {def.SourceLabel} fehlgeschlagen", ex);
-                    result[key] = new LatestInfo { Error = $"{def.SourceLabel}: {Unwrap(ex)}" };
-                }
-            }
+            });
         }
         finally
         {
             foreach (var d in githubCache.Values) d.Dispose();
             urlCache.Save();
         }
-        return result;
+        return new Dictionary<string, LatestInfo>(result, StringComparer.OrdinalIgnoreCase);
     }
 
     // ---------- github ----------
 
     private async Task<LatestInfo> FromGitHubAsync(AppDefinition def, string? arch, string? major,
-        Dictionary<string, JsonDocument> cache, CancellationToken ct)
+        ConcurrentDictionary<string, JsonDocument> cache, CancellationToken ct)
     {
         if (!cache.TryGetValue(def.Repo!, out var doc))
         {
@@ -339,7 +351,7 @@ public sealed class WebSourceService : IDisposable
 
     private sealed class UrlCache
     {
-        public Dictionary<string, UrlCacheEntry> Entries { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public ConcurrentDictionary<string, UrlCacheEntry> Entries { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         public static UrlCache Load()
         {
@@ -351,10 +363,10 @@ public sealed class WebSourceService : IDisposable
                     if (c != null)
                     {
                         // Drop entries written before the F-04 fix that carry user info or a query (review F-04, round 3)
-                        c.Entries = c.Entries
+                        var entries = c.Entries
                             .Where(e => !(Uri.TryCreate(e.Key, UriKind.Absolute, out var k) && HasSecretParts(k))
-                                     && !(e.Value.FinalUrl != null && Uri.TryCreate(e.Value.FinalUrl, UriKind.Absolute, out var f) && HasSecretParts(f)))
-                            .ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase);
+                                     && !(e.Value.FinalUrl != null && Uri.TryCreate(e.Value.FinalUrl, UriKind.Absolute, out var f) && HasSecretParts(f)));
+                        c.Entries = new ConcurrentDictionary<string, UrlCacheEntry>(entries, StringComparer.OrdinalIgnoreCase);
                         return c;
                     }
                 }

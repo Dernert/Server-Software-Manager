@@ -89,7 +89,7 @@
                         <TextBox x:Name="SearchBox" Grid.Column="1" Margin="6,0" Background="Transparent" BorderThickness="0" Padding="2,0"
                                  Foreground="{DynamicResource B.TitleText}" CaretBrush="{DynamicResource B.TitleText}"
                                  AutomationProperties.Name="Suche"
-                                 Text="{Binding GlobalSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding GlobalSearch, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
                         <TextBlock Grid.Column="1" Text="Server oder Software suchen" Style="{StaticResource Placeholder}" Margin="9,0,0,0"
                                    Foreground="{DynamicResource B.TitleMuted}" FontSize="12">
                             <TextBlock.Visibility>
@@ -350,7 +350,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="10,10,10,8">
                             <Grid>
-                                <TextBox x:Name="FilterBox" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ServerFilterHint}" />
+                                <TextBox x:Name="FilterBox" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="{Binding ServerFilterHint}" />
                                 <TextBlock Text="{Binding ServerFilterHint}" Style="{StaticResource Placeholder}"
                                            Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                             </Grid>
@@ -1162,7 +1162,7 @@
                                                       IsChecked="{Binding DataContext.ShowIgnoredEvents, RelativeSource={RelativeSource AncestorType=Window}}" />
                                             <Grid Margin="8,0,0,0">
                                                 <TextBox x:Name="EventSearchBox" AutomationProperties.Name="Ereignisse filtern"
-                                                         Text="{Binding DataContext.EventSearch, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged}" />
+                                                         Text="{Binding DataContext.EventSearch, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
                                                 <TextBlock Text="Quelle, ID oder Text filtern" Style="{StaticResource Placeholder}"
                                                            Visibility="{Binding Text, ElementName=EventSearchBox, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                                             </Grid>
@@ -1249,7 +1249,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="10,10,10,8">
                             <Grid>
-                                <TextBox x:Name="SwFilterBox" Text="{Binding SoftwareFilterText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Software filtern" />
+                                <TextBox x:Name="SwFilterBox" Text="{Binding SoftwareFilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="Software filtern" />
                                 <TextBlock Text="Software filtern" Style="{StaticResource Placeholder}"
                                            Visibility="{Binding Text, ElementName=SwFilterBox, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                             </Grid>

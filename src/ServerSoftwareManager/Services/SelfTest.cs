@@ -1258,12 +1258,62 @@ public static class SelfTest
             Check("only successful 3010 installs after boot + skew", RebootFromHistory.Pending(h, "srv-01", boot).Count == 1);
             Check("unknown last boot: every 3010 install counts", RebootFromHistory.Pending(h, "SRV-01", null).Count == 3);
             Check("other servers ignored", RebootFromHistory.Pending(h, "SRV-03", boot).Count == 0);
+            var historyByServer = RebootFromHistory.IndexByServer(h);
+            Check("history index keeps only successful reboot records for the matching server",
+                historyByServer["srv-01"].Count() == 3 && !historyByServer["SRV-03"].Any());
+            Check("indexed history preserves pending records and their order",
+                RebootFromHistory.Pending(historyByServer["srv-01"], "srv-01", boot)
+                    .SequenceEqual(RebootFromHistory.Pending(h, "srv-01", boot)) &&
+                RebootFromHistory.Pending(historyByServer["srv-01"], "srv-01", null)
+                    .SequenceEqual(RebootFromHistory.Pending(h, "srv-01", null)));
             var text = RebootFromHistory.Text(RebootFromHistory.Pending(h, "SRV-01", boot));
             Check("text names the install", text == "Installation 7-Zip 24.09 am 20.11.2026 10:00", text);
             Check("a real 3010 three minutes after boot counts (review M6-04)", RebootFromHistory.Pending(new[] { R("SRV-09", boot.AddMinutes(3)) }, "SRV-09", boot).Count == 1);
             var srvR = new ServerInfo { Name = "SRV-01", HostName = "srv-01.demo.local" };
             srvR.SetHistoryReboot(text);
             Check("server shows pending with the source", srvR.RebootPending && srvR.RebootText.Contains("7-Zip") && srvR.AlertsText.Contains("Neustart"));
+        });
+
+        Guard("Inventory concurrent saves", () =>
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "ssm-inventory-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var path = Path.Combine(dir, "inventory.json");
+                File.WriteAllText(path, """{"Servers":[{"Name":"SRV-OLD"}]}""");
+                var old = InventoryStore.Load(out var firstReader, path);
+                InventoryStore.Load(out var secondReader, path);
+                Check("legacy inventory loads with a usable file stamp",
+                    old.Count == 1 && old[0].HostName == "SRV-OLD" && firstReader != null);
+
+                var replacement = InventoryStore.Capture(new[] { new ServerInfo { Name = "SRV-NEW", HostName = "srv-new.demo.local" } });
+                var saved = InventoryStore.Save(replacement, firstReader, path);
+                var staleRejected = false;
+                try { InventoryStore.Save(InventoryStore.Capture(old), secondReader, path); }
+                catch (InventoryStore.ConflictException cex) { staleRejected = cex.Actual == saved; }
+                var current = InventoryStore.Load(out var currentStamp, path);
+                Check("stale inventory writer cannot replace the new snapshot",
+                    staleRejected && saved == currentStamp && current.Count == 1 && current[0].Name == "SRV-NEW");
+
+                // F-20: an unreadable file must not block saving forever; a copy of it is kept
+                var broken = Path.Combine(dir, "broken.json");
+                File.WriteAllText(broken, "{ not json");
+                var none = InventoryStore.Load(out var brokenStamp, broken);
+                var repaired = false;
+                try { InventoryStore.Save(replacement, brokenStamp, broken); repaired = true; }
+                catch (IOException) { }
+                Check("unreadable inventory: empty list, next save replaces it, copy kept (F-20)",
+                    none.Count == 0 && brokenStamp != null && repaired &&
+                    InventoryStore.Load(out _, broken).Count == 1 &&
+                    Directory.EnumerateFiles(dir, "broken.json.broken-*").Any());
+
+                // F-20: the conflict can be resolved by saving against the current stamp (the "Überschreiben" answer)
+                var forced = InventoryStore.Save(InventoryStore.Capture(old), InventoryStore.CurrentStamp(path), path);
+                Check("overwrite after conflict uses the current stamp (F-20)",
+                    InventoryStore.Load(out var forcedStamp, path)[0].Name == "SRV-OLD" && forced == forcedStamp);
+            }
+            finally { Directory.Delete(dir, recursive: true); }
         });
 
         // --- Install picker rules (M9-07, round 2) -----------------------

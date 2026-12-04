@@ -13,6 +13,10 @@ public static class RebootFromHistory
     // Domain clocks are kept in sync (Kerberos), so one minute is enough (review M6-04: five minutes hid real 3010s)
     public static readonly TimeSpan Skew = TimeSpan.FromMinutes(1);
 
+    internal static ILookup<string, InstallRecord> IndexByServer(IEnumerable<InstallRecord> history) =>
+        history.Where(r => r.Success && r.RebootRequired)
+            .ToLookup(r => r.Server, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Successful installs on <paramref name="server"/> that asked for a reboot and are newer than the last boot.
     /// Unknown last boot: every such install counts. An install finishing within <see cref="Skew"/> after the

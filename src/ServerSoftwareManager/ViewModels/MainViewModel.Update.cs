@@ -13,6 +13,8 @@ public sealed partial class MainViewModel
 {
     private RelayCommand? _updateCommand;
     private ReleaseInfo? _release;
+    /// <summary>Self-update download or swap is running; it cannot be cancelled, closing must wait (review F-20).</summary>
+    public bool IsUpdating { get; private set; }
 
     public bool UpdateAvailable => _release != null;
     public string UpdateText => _release == null ? "" : $"Update {_release.Version}";
@@ -40,13 +42,14 @@ public sealed partial class MainViewModel
         if (!Dialog.Ask(text, "Update installieren", "Aktualisieren")) return;
 
         IsBusy = true;
+        IsUpdating = true;
         string? error;
         try
         {
             var progress = new Progress<string>(s => StatusText = s);
             error = await SelfUpdate.ApplyAsync(rel, progress, CancellationToken.None);
         }
-        finally { IsBusy = false; }
+        finally { IsUpdating = false; IsBusy = false; }
 
         if (error != null)
         {

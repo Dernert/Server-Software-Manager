@@ -16,6 +16,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly AdService _ad = new();
     private readonly ReachabilityService _reach = new();
     private readonly InventoryService _inventory = new();
+    private InventoryStore.FileStamp? _inventoryStamp;
     private readonly EvergreenService _evergreen = new();
     private readonly DownloadService _download = new();
     private readonly WebSourceService _webSources = new();
@@ -174,7 +175,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (!IsDemo)
         {
-            foreach (var s in InventoryStore.Load()) Servers.Add(s);
+            foreach (var s in InventoryStore.Load(out _inventoryStamp)) Servers.Add(s);
             EventService.LoadAll(Servers, _eventConfig);
             WindowsUpdateService.LoadAll(Servers);   // M15-01
             _sqlBuilds.Apply(Servers);
@@ -531,9 +532,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (IsDemo) return;
         // All records: a pending reboot must not drop out because other servers got newer entries (review M6-04)
-        var history = InstallHistory.LoadLast(int.MaxValue).Where(r => r.RebootRequired && r.Success).ToList();
+        var history = RebootFromHistory.IndexByServer(InstallHistory.LoadLast(int.MaxValue));
         foreach (var s in Servers)
-            s.SetHistoryReboot(RebootFromHistory.Text(RebootFromHistory.Pending(history, s.Name, s.SysInfo?.LastBoot)));
+            s.SetHistoryReboot(RebootFromHistory.Text(RebootFromHistory.Pending(history[s.Name], s.Name, s.SysInfo?.LastBoot)));
     }
 
     private void RefreshViews()
@@ -545,20 +546,89 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <returns>false when the inventory could not be written (callers that audit a change need the real outcome).</returns>
-    private bool Save()
+    private async Task<bool> SaveAsync()
     {
         if (IsDemo) return true;
+        InventoryStore.FileDto? snapshot = null;
+        InventoryStore.ConflictException conflict;
         try
         {
-            InventoryStore.Save(Servers);
+            snapshot = InventoryStore.Capture(Servers);
+            var expected = _inventoryStamp;
+            _inventoryStamp = await Task.Run(() => InventoryStore.Save(snapshot, expected));
+            return true;
+        }
+        catch (InventoryStore.ConflictException ex) { conflict = ex; }
+        catch (Exception ex)
+        {
+            ReportInventorySaveFailure(ex);
+            return false;
+        }
+
+        if (!ConfirmInventoryOverwrite())
+        {
+            ReportInventorySaveFailure(conflict);
+            return false;
+        }
+        // Save against the stamp seen at the conflict: a writer after the question is not overwritten (review F-20)
+        var seen = conflict.Actual;
+        try
+        {
+            _inventoryStamp = await Task.Run(() => InventoryStore.Save(snapshot!, seen));
+            AuditLog.Write("inventory-conflict", null, null, "überschrieben", null);
             return true;
         }
         catch (Exception ex)
         {
-            Log.Error("Inventar speichern fehlgeschlagen", ex);
-            StatusText = $"Speichern fehlgeschlagen: {ex.Message}";
+            AuditLog.Write("inventory-conflict", null, null, "Fehler", ex.Message);
+            ReportInventorySaveFailure(ex);
             return false;
         }
+    }
+
+    /// <summary>Set once the user kept the other run's inventory: later saves fail quietly until a restart loads it.</summary>
+    private bool _inventoryConflictDeclined;
+
+    /// <summary>
+    /// F-20: another run (maintenance window, command line, second window) wrote the inventory after this window loaded it.
+    /// Ask once; headless runs answer No, so a scheduled run never overwrites newer data. The caller audits the outcome.
+    /// </summary>
+    private bool ConfirmInventoryOverwrite()
+    {
+        if (_inventoryConflictDeclined) return false;
+        var yes = Dialog.Ask(
+            "Das Inventar wurde seit dem Start von einem anderen Lauf geändert (z. B. Wartungsfenster oder geplanter Scan)." +
+            $"{Environment.NewLine}{Environment.NewLine}Überschreiben speichert den Stand dieses Fensters. " +
+            "Behalten lässt die Datei unverändert; dieses Fenster speichert dann nicht mehr, bis das Tool neu gestartet ist.",
+            "Inventar geändert", "Überschreiben", "Behalten", DialogTone.Warn);
+        if (!yes)
+        {
+            _inventoryConflictDeclined = true;
+            AuditLog.Write("inventory-conflict", null, null, "behalten", null);
+        }
+        return yes;
+    }
+
+    /// <summary>
+    /// Manual server list (review F-20): settle a conflict before the list file is written, so both files are written
+    /// against the same known inventory state. Returns the stamp to save against, or throws when the user keeps the file.
+    /// </summary>
+    private InventoryStore.FileStamp? InventoryStampForWrite()
+    {
+        var current = InventoryStore.CurrentStamp();
+        if (current == _inventoryStamp) return _inventoryStamp;
+        if (!ConfirmInventoryOverwrite())
+            throw new InventoryStore.ConflictException("Das Inventar wurde inzwischen von einem anderen Lauf geändert.", current);
+        return current;
+    }
+
+    private void ReportInventorySaveFailure(Exception ex)
+    {
+        Log.Error("Inventar speichern fehlgeschlagen", ex);
+        _inventorySaveFailed = true;
+        StatusText = ex is InventoryStore.ConflictException
+            ? "Inventar nicht gespeichert: ein anderer Lauf hat es geändert. Tool neu starten, um den neuen Stand zu laden."
+            : $"Speichern fehlgeschlagen: {ex.Message}";
     }
 
     // ---------- Ereignisprotokolle (M18) ----------
@@ -623,6 +693,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ProgressValue = 0;
             StatusText = $"Lese Ereignisprotokolle ({_settings.EventDays} Tage) …";
 
+            Task pendingSave = Task.CompletedTask;
             var progress = new Progress<(ServerInfo Server, EventSnapshot Result)>(r =>
             {
                 var (srv, snap) = r;
@@ -637,7 +708,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 }
                 EventService.ApplyIgnore(snap, _eventConfig);
                 srv.Events = snap;
-                if (!IsDemo) EventService.Save(srv, snap);
+                if (!IsDemo)
+                    pendingSave = pendingSave.ContinueWith(_ => EventService.Save(srv, snap),
+                        CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 if (snap.Error == null) ok++; else failed++;
                 ProgressValue = ++done;
                 StatusText = $"Lese Ereignisprotokolle … {done}/{readable.Count}";
@@ -648,6 +721,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? await DemoData.SimulateEventsAsync(readable, _settings.EventDays, progress, ct)
                 : await EventService.CollectAsync(readable, _settings, _cred, _eventConfig, progress, ct);
             while (done < reported) await Task.Delay(20);
+            await pendingSave;
 
             // Konfiguration wurde neu geladen: Rauschfilter auf alle Server anwenden, nicht nur auf die gelesenen
             foreach (var s in Servers.Where(s => s.Events != null))
@@ -694,6 +768,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ProgressValue = 0;
             StatusText = "Suche fehlende Windows Updates (kann einige Minuten dauern) …";
 
+            Task pendingSave = Task.CompletedTask;
             var progress = new Progress<(ServerInfo Server, UpdateSnapshot Result)>(r =>
             {
                 var (srv, snap) = r;
@@ -708,9 +783,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 }
                 srv.WindowsUpdates = snap;
                 if (srv == SelectedServer) RefreshUpdateRows();
-                if (!IsDemo) WindowsUpdateService.Save(srv, snap);
                 if (snap.Error == null) ok++; else failed++;
-                AuditLog.Write("updates-search", srv.Name, null, snap.Error == null ? "ok" : "Fehler", WindowsUpdateService.Summary(snap));
+                pendingSave = pendingSave.ContinueWith(_ =>
+                {
+                    if (!IsDemo) WindowsUpdateService.Save(srv, snap);
+                    AuditLog.Write("updates-search", srv.Name, null, snap.Error == null ? "ok" : "Fehler", WindowsUpdateService.Summary(snap));
+                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 ProgressValue = ++done;
                 StatusText = $"Suche Windows Updates … {done}/{searchable.Count}";
             });
@@ -719,6 +797,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? await DemoData.SimulateUpdatesAsync(searchable, progress, ct)
                 : await WindowsUpdateService.SearchAsync(searchable, _settings, _cred, progress, ct);
             while (done < reported) await Task.Delay(20);
+            await pendingSave;
 
             var missing = searchable.Sum(s => s.WindowsUpdates?.Updates.Count ?? 0);
             var security = searchable.Sum(s => s.WindowsUpdates?.SecurityCount ?? 0);
@@ -983,14 +1062,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private bool _cancelRequested;
 
-    /// <summary>"Alles nacheinander": AD laden → Erreichbarkeit + Scan → Ereignisse. Abbruch stoppt die folgenden Schritte.</summary>
+    /// <summary>Loads AD, scans inventory and reads events in order. Cancellation or an inventory save error stops the sequence.</summary>
     private async Task RunAllAsync()
     {
         _cancelRequested = false;
+        _inventorySaveFailed = false;
         await LoadAdAsync();
-        if (_cancelRequested || Servers.Count == 0) return;
+        if (_cancelRequested || _inventorySaveFailed || Servers.Count == 0) return;
         await ScanAsync(Servers.ToList(), recheckAll: true);
-        if (_cancelRequested) return;
+        if (_cancelRequested || _inventorySaveFailed) return;
         await ReadEventsAsync(Servers.ToList());
     }
 
@@ -1131,13 +1211,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             if (!IsDemo)
             {
+                InventoryStore.FileStamp? expected;
+                try { expected = InventoryStampForWrite(); }
+                catch (Exception ex)
+                {
+                    ReportInventorySaveFailure(ex);
+                    throw new InvalidOperationException($"Inventar nicht gespeichert, Serverliste unverändert: {ex.Message}", ex);
+                }
+                var overwrite = expected != _inventoryStamp;
                 var before = ManualServers.Load();
                 ManualServers.Save(Servers.Where(s => s.IsManual).Select(s => s.HostName));
                 // Both files or neither: a removed server must not come back from the old inventory (review M6-01, round 3)
-                if (!Save())
+                try
                 {
+                    _inventoryStamp = InventoryStore.Save(InventoryStore.Capture(Servers), expected);
+                    if (overwrite) AuditLog.Write("inventory-conflict", null, null, "überschrieben", null);
+                }
+                catch (Exception ex)
+                {
+                    if (overwrite) AuditLog.Write("inventory-conflict", null, null, "Fehler", ex.Message);
+                    ReportInventorySaveFailure(ex);
                     ManualServers.Save(before);
-                    throw new InvalidOperationException("Inventar nicht gespeichert, Serverliste zurückgesetzt");
+                    throw new InvalidOperationException($"Inventar nicht gespeichert, Serverliste zurückgesetzt: {ex.Message}", ex);
                 }
             }
             AuditLog.Write(action, host, null, "ok", "manueller Server");
@@ -1206,11 +1301,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SelectedServer = Servers.FirstOrDefault(s => string.Equals(s.Name, selectedName, StringComparison.OrdinalIgnoreCase)) ?? FirstServer();
             RebuildSoftwareGroups();
 
-            var removed = old.Keys.Count(k => !list.Any(s => string.Equals(s.Name, k, StringComparison.OrdinalIgnoreCase)));
+            var removed = old.Keys.Except(list.Select(s => s.HostName), StringComparer.OrdinalIgnoreCase).Count();
             ApplyHistoryReboot();   // after AD load too (review M6-04)
             StatusText = $"{Servers.Count} Server geladen · {DateTime.Now:dd.MM.yyyy HH:mm}" +
                          (removed > 0 ? $" · {removed} nicht mehr im AD (entfernt)" : "");
-            Save();
+            await SaveAsync();
         }
         catch (OperationCanceledException)
         {
@@ -1243,7 +1338,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            Save();
+            await SaveAsync();
             ServersView.Refresh();
             EndCancelable();
             IsBusy = false;
@@ -1329,7 +1424,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             foreach (var s in scannable) s.IsScanning = false;
             RefreshViews();
-            Save();
+            await SaveAsync();
             EndCancelable();
             IsBusy = false;
         }
@@ -2150,7 +2245,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StatusText = "Lade SQL-Server-Build-Referenz …";
             var sqlText = await _sqlBuilds.EnsureAsync(_settings, force: false, ct);
             _sqlBuilds.Apply(Servers);
-            RefreshViews();
             var sqlOutdated = Servers.SelectMany(s => s.SqlInstances).Count(i => i.Status is SqlStatus.Outdated or SqlStatus.Unsupported);
             var sqlSummary = $"{sqlText} · {sqlOutdated} SQL-Instanz(en) veraltet/ohne Support";
 
@@ -2158,7 +2252,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StatusText = "Lade Supportende (endoflife.date) …";
             var eolText = await _eol.EnsureAsync(EolService.Needed(Servers, _catalog), _settings, force: false, ct);
             _eol.Apply(Servers, _catalog);
-            RefreshViews();
             var osEol = Servers.Count(s => s.OsEolReached);
             sqlSummary += $" · {eolText}" + (osEol > 0 ? $", {osEol} Server mit OS ohne Support" : "");
 
@@ -2171,8 +2264,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var needed = UpdateMatcher.Needed(Servers, _catalog);
             if (needed.Count == 0)
             {
-                Save();
-                StatusText = $"Keine zugeordnete Software im Inventar. {sqlSummary}";
+                if (await SaveAsync())
+                    StatusText = $"Keine zugeordnete Software im Inventar. {sqlSummary}";
                 return;
             }
 
@@ -2209,13 +2302,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var wingetText = await WingetPassAsync(needed, ct);
             _latest.Save();
             ApplyCatalog(Servers);
-            RefreshViews();
-            Save();
+            var saved = await SaveAsync();
 
             var errors = needed.Count(n => _latest.Entries.TryGetValue(UpdateMatcher.Key(n.Def, n.Arch, n.Major), out var li) && li.Error != null);
             _lastCheckErrors = errors;   // M7-01: exit code of the command-line mode
             var outdated = Servers.Sum(s => s.OutdatedCount);
-            StatusText = $"Updates geprüft {DateTime.Now:HH:mm} (Evergreen {result.ModuleVersion}, Apps {result.CacheVersion}" +
+            if (saved) StatusText = $"Updates geprüft {DateTime.Now:HH:mm} (Evergreen {result.ModuleVersion}, Apps {result.CacheVersion}" +
                          $"{(result.CacheUpdated ? ", aktualisiert" : "")}) · {needed.Count - errors} ok · " +
                          $"{errors} Fehler (Tooltip in Spalte Status) · {outdated} veraltete Installationen" +
                          (result.CacheError != null ? $" · Update-Evergreen: {result.CacheError}" : "") +
@@ -2229,9 +2321,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            ProgressValue = 1;
-            EndCancelable();
-            IsBusy = false;
+            try
+            {
+                ServersView.Refresh();
+                RebuildSoftwareGroups();
+                RefreshPackages();   // F-20: newest versions changed, the Pakete page compares against them
+                ApplyHistoryReboot();   // review F-20: a scheduled run may have written new reboot records
+            }
+            finally
+            {
+                ProgressValue = 1;
+                EndCancelable();
+                IsBusy = false;
+            }
         }
     }
 
@@ -2360,8 +2462,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _catalog = AppCatalog.Load();
         ApplyCatalog(Servers);
         RefreshViews();
-        Save();
         Log.Info($"Zuordnungs-Assistent: {w.Applied} Einträge übernommen");
+        IsBusy = true;
+        try { await SaveAsync(); }
+        finally { IsBusy = false; }
         await CheckUpdatesAsync();
     }
 
@@ -2558,6 +2662,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _cts?.Cancel();
+        Interlocked.Increment(ref _packageRefresh);
         _inventory.Dispose();
         _download.Dispose();
         _installer.Dispose();

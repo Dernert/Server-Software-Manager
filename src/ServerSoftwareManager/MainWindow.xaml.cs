@@ -16,9 +16,24 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _vm;
+        Closing += OnClosing;
         Closed += (_, _) => _vm.Dispose();
         PreviewKeyDown += OnPreviewKeyDown;
         Loaded += async (_, _) => await _vm.CheckForUpdateAsync();   // F-16
+    }
+
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_vm.IsBusy) return;
+
+        e.Cancel = true;
+        if (_vm.IsUpdating)
+        {
+            _vm.StatusText = "Das Update läuft und lässt sich nicht abbrechen. Bitte warten, das Tool startet danach neu.";
+            return;
+        }
+        if (_vm.CancelCommand.CanExecute(null)) _vm.CancelCommand.Execute(null);
+        _vm.StatusText = "Der laufende Vorgang wird beendet. Bitte das Fenster danach erneut schließen.";
     }
 
     /// <summary>Strg+K: Suche in der Titelzeile.</summary>
@@ -32,6 +47,7 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused)
         {
+            SearchBox.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "");
             _vm.GlobalSearch = "";
             e.Handled = true;
         }

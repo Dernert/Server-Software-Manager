@@ -219,13 +219,14 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(NavPackages));
         OnPropertyChanged(nameof(PackagesCountText));
 
-        var gen = ++_packageRefresh;
+        var gen = Interlocked.Increment(ref _packageRefresh);
         var rows = Packages.ToList();
         var demo = IsDemo;
         _ = Task.Run(() =>
         {
             foreach (var r in rows)
             {
+                if (gen != Volatile.Read(ref _packageRefresh)) return;
                 IntegrityResult res;
                 try { res = demo ? DemoData.PackageIntegrity(r.Newest) : PackageIntegrity.Check(r.M, r.Newest.Folder); }
                 catch (Exception ex) { res = new IntegrityResult(false, new[] { ex.Message }, false, null, false); }
@@ -341,7 +342,6 @@ public sealed partial class MainViewModel
         _catalog = AppCatalog.Load();
         ApplyCatalog(Servers);
         RefreshViews();
-        RefreshPackages();
         RefreshKpis();
     }
 

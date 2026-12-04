@@ -12,6 +12,7 @@ public sealed partial class MainViewModel
 {
     private int _lastCheckErrors;
     private int _lastDownloadFailed;
+    private bool _inventorySaveFailed;
 
     /// <summary>Runs the chosen steps in a fixed order: AD, scan, check, download, report. Returns the exit code.</summary>
     public async Task<int> RunCliAsync(CliOptions o)
@@ -23,11 +24,15 @@ public sealed partial class MainViewModel
             return CliOptions.ExitNotRun;
         }
         if (o.WindowId != null) return await RunWindowAsync(o.WindowId);   // M9-12
+        _inventorySaveFailed = false;
         var errors = 0;
+        // Review F-20: an inventory that cannot be saved (conflict, disk) stops the run; later steps would work on unsaved data
+        int Stopped() { Log.Error("Kommandozeile: Inventar nicht gespeichert, Lauf abgebrochen"); return CliOptions.ExitCode(errors + 1); }
         if (o.Ad)
         {
             await LoadAdAsync();
             Log.Info(StatusText);
+            if (_inventorySaveFailed) return Stopped();
         }
         if (Servers.Count == 0)
         {
@@ -38,6 +43,7 @@ public sealed partial class MainViewModel
         {
             await ScanAsync(Servers.ToList(), recheckAll: true);
             Log.Info(StatusText);
+            if (_inventorySaveFailed) return Stopped();
             // Every server the scan skipped (offline, ping only) or failed counts (review M7-01)
             var bad = Servers.Where(s => s.Status is not (ServerStatus.WinRm or ServerStatus.RpcSmb) && !LocalHost.IsLocal(s.HostName)
                                          || s.ScanError != null).ToList();
@@ -49,6 +55,7 @@ public sealed partial class MainViewModel
             _lastCheckErrors = 0;
             await CheckUpdatesAsync();
             Log.Info(StatusText);
+            if (_inventorySaveFailed) return Stopped();
             // Version sources plus SQL build reference and support end (review M7-01)
             errors += _lastCheckErrors + (_sqlBuilds.LastFailed ? 1 : 0) + _eol.LastErrors;
         }
@@ -64,6 +71,7 @@ public sealed partial class MainViewModel
             var path = ReportService.Write(Servers.ToList(), DomainText, _settings.ReportEventMessages);
             Log.Info($"Kommandozeile: Report {path}");
         }
+        if (_inventorySaveFailed) errors++;
         var code = CliOptions.ExitCode(errors);
         Log.Info($"Kommandozeile fertig: Exit {code}, {errors} Fehler");
         return code;
