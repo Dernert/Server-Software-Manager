@@ -68,8 +68,5 @@ dotnet publish src/ServerSoftwareManager -c Release -p:PublishProfile=SingleFile
 `check.ps1` builds with warnings as errors and runs the offline self-test
 (`ServerSoftwareManager.exe --self-test`).
 
-## Design decisions
-See [docs/decisions](docs/decisions).
-
 ## License
 [MIT](LICENSE). Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
