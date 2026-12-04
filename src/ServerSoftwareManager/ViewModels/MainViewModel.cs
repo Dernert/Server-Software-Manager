@@ -346,8 +346,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsPackagesPage));
             OnPropertyChanged(nameof(IsHistoryPage));
             OnPropertyChanged(nameof(IsWindowsPage));   // M9-11
+            OnPropertyChanged(nameof(PageTitle));   // F-19
         }
     }
+    /// <summary>F-19: big page title in the Windows 11 page header.</summary>
+    public string PageTitle => PageTitleFor(Page);
+    public static string PageTitleFor(string page) => page switch
+    {
+        "clients" => "Clients",
+        "software" => "Software",
+        "packages" => "Pakete",
+        "history" => "Verlauf",
+        "windows" => "Wartungsfenster",
+        "sql" => "SQL Server",
+        _ => "Server",
+    };
     public bool IsServerPage { get => Page == "server"; set { if (value) Page = "server"; } }
     public bool IsClientPage { get => Page == "clients"; set { if (value) Page = "clients"; } }   // F-12
     /// <summary>Server or Clients page: both use the same list and detail view.</summary>

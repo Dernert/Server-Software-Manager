@@ -57,6 +57,7 @@ public sealed class ServerInfo : ObservableObject
             if (!Set(ref _status, value)) return;
             OnPropertyChanged(nameof(AccessText));
             OnPropertyChanged(nameof(HintText));
+            OnPropertyChanged(nameof(HintDetail));
             OnPropertyChanged(nameof(HintKind));
         }
     }
@@ -381,14 +382,17 @@ public sealed class ServerInfo : ObservableObject
     public string? HintText => Status switch
     {
         ServerStatus.Unknown => "Noch nicht geprüft. \"Erreichbarkeit prüfen\" ausführen.",
-        ServerStatus.RpcSmb =>
-            "WinRM ist aus. Inventar läuft per Remote-Registry, Installation nur per PsExec-Fallback. " +
-            "Aktivierung per GPO: Computerkonfiguration > Richtlinien > Administrative Vorlagen > Windows-Komponenten > " +
-            "Windows-Remoteverwaltung > WinRM-Dienst > \"Remoteserververwaltung über WinRM zulassen\", " +
-            "dazu Dienst WinRM auf Automatisch und Firewall-Regel \"Windows-Remoteverwaltung (HTTP-In)\". " +
-            "Lokal alternativ: Enable-PSRemoting -Force",
+        ServerStatus.RpcSmb => "WinRM ist aus. Inventar läuft per Remote-Registry, Installation nur per PsExec-Fallback.",
         ServerStatus.Limited => "Server antwortet, aber 5985/5986, 135 und 445 sind zu. Firewall prüfen.",
         ServerStatus.Offline => "Server antwortet nicht auf Ping, 5985, 5986, 135, 445.",
         _ => null,
     };
+
+    /// <summary>F-19: how-to behind the InfoBar link "So aktivieren" (only when WinRM is off).</summary>
+    public string? HintDetail => Status == ServerStatus.RpcSmb
+        ? "Aktivierung per GPO: Computerkonfiguration > Richtlinien > Administrative Vorlagen > Windows-Komponenten > " +
+          "Windows-Remoteverwaltung > WinRM-Dienst > \"Remoteserververwaltung über WinRM zulassen\", " +
+          "dazu Dienst WinRM auf Automatisch und Firewall-Regel \"Windows-Remoteverwaltung (HTTP-In)\". " +
+          "Lokal alternativ: Enable-PSRemoting -Force"
+        : null;
 }

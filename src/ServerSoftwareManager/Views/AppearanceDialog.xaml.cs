@@ -20,12 +20,15 @@ public partial class AppearanceDialog : Window
     {
         InitializeComponent();
         var s = ThemeService.Settings;
-        // F-18: seasonal swatches share the radio group with the base themes; a fixed season stays selected.
-        _swatches = ThemeService.Choices.Where(c => c.Kind != "base")
-            .Select(c => new SwatchItem(c.Key, c.Name, c.Swatch) { IsChecked = c.Key == s.Theme }).ToList();
+        // F-19: base theme in the "App-Design" combo; seasonal swatches in their own group with "Keins" first.
+        _swatches = new[] { new SwatchItem("none", "Keins", System.Windows.Media.Brushes.Transparent) }
+            .Concat(ThemeService.Choices.Where(c => c.Kind != "base")
+                .Select(c => new SwatchItem(c.Key, c.Name, c.Swatch) { IsChecked = c.Key == s.Theme }))
+            .ToList();
+        if (!_swatches.Any(i => i.IsChecked)) _swatches[0].IsChecked = true;
         Swatches.ItemsSource = _swatches;
-        if (!_swatches.Any(i => i.IsChecked))
-            (s.Theme switch { "light" => Light, "dim" => Dim, "dark" => Dark, _ => Auto }).IsChecked = true;
+        var baseKey = s.Theme is "light" or "dim" or "dark" ? s.Theme : "auto";
+        BaseTheme.SelectedItem = BaseTheme.Items.Cast<System.Windows.Controls.ComboBoxItem>().First(i => (string)i.Tag == baseKey);
         Seasonal.IsChecked = s.SeasonalThemes;
         Seasons.IsChecked = s.Seasons;
         Holidays.IsChecked = s.Holidays;
@@ -52,8 +55,8 @@ public partial class AppearanceDialog : Window
     {
         ThemeService.Update(new UiSettings
         {
-            Theme = _swatches.FirstOrDefault(i => i.IsChecked)?.Key
-                    ?? (Light.IsChecked == true ? "light" : Dim.IsChecked == true ? "dim" : Dark.IsChecked == true ? "dark" : "auto"),
+            Theme = _swatches.FirstOrDefault(i => i.IsChecked && i.Key != "none")?.Key
+                    ?? (string)((System.Windows.Controls.ComboBoxItem)BaseTheme.SelectedItem).Tag,
             SeasonalThemes = Seasonal.IsChecked == true,
             Seasons = Seasons.IsChecked == true,
             Holidays = Holidays.IsChecked == true,

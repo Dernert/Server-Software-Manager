@@ -1,16 +1,31 @@
 <Window x:Class="ServerSoftwareManager.Views.AppearanceDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Darstellung" Icon="/ServerSoftwareManager;component/app.ico" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        Title="Einstellungen" Icon="/ServerSoftwareManager;component/app.ico" Width="680" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" Style="{StaticResource ThemedWindow}" ShowInTaskbar="False">
+    <!-- F-19: Windows 11 settings page look: one setting card per row, sub-options attached below -->
     <Window.Resources>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource B.Muted}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="Option" TargetType="FrameworkElement">
-            <Setter Property="Margin" Value="0,0,0,10" />
+        <Style x:Key="CardIcon" TargetType="Path">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Stroke" Value="{DynamicResource B.Text}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- attached row below a card: no top border, indented like the card text -->
+        <Style x:Key="SubCard" TargetType="Border" BasedOn="{StaticResource SettingCard}">
+            <Setter Property="BorderThickness" Value="1,0,1,1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="52,10,16,10" />
+            <Setter Property="MinHeight" Value="52" />
         </Style>
     </Window.Resources>
     <DockPanel>
@@ -21,75 +36,121 @@
                 <Button DockPanel.Dock="Right" Content="Abbrechen" IsCancel="True" Padding="14,5" />
             </DockPanel>
         </Border>
-    <StackPanel Margin="20,16,20,16">
-        <TextBlock Text="Gilt nur für diesen PC, gespeichert in data\ui.json." Style="{StaticResource Hint}" Margin="0,0,0,14" />
+    <StackPanel Margin="28,20,28,20">
+        <TextBlock FontSize="24" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,0,0,4">
+            <Run Text="Einstellungen" Foreground="{DynamicResource B.Muted}" /><Run Text=" › Darstellung" />
+        </TextBlock>
+        <TextBlock Text="Gilt nur für diesen PC, gespeichert in data\ui.json." Style="{StaticResource Hint}" Margin="0,0,0,16" />
 
-        <Border Style="{StaticResource Card}" Padding="14,12">
-            <StackPanel>
-                <TextBlock Text="Theme" FontWeight="SemiBold" Margin="0,0,0,10" />
-                <RadioButton x:Name="Auto" GroupName="Base" Style="{StaticResource {x:Type RadioButton}}" Margin="0,0,0,10">
-                    <StackPanel><TextBlock Text="Automatisch (wie Windows)" /><TextBlock Text="Hell oder Dunkel nach der Windows-Einstellung" Style="{StaticResource Hint}" /></StackPanel>
-                </RadioButton>
-                <RadioButton x:Name="Light" GroupName="Base" Margin="0,0,0,10">
-                    <StackPanel><TextBlock Text="Hell" /><TextBlock Text="Standard, gut für helle Räume und Beamer" Style="{StaticResource Hint}" /></StackPanel>
-                </RadioButton>
-                <RadioButton x:Name="Dim" GroupName="Base" Margin="0,0,0,10">
-                    <StackPanel><TextBlock Text="Leicht dunkel" /><TextBlock Text="Grau statt Schwarz, weniger Kontrast" Style="{StaticResource Hint}" /></StackPanel>
-                </RadioButton>
-                <RadioButton x:Name="Dark" GroupName="Base">
-                    <StackPanel><TextBlock Text="Dunkel" /><TextBlock Text="Für dunkle Räume" Style="{StaticResource Hint}" /></StackPanel>
-                </RadioButton>
-                <!-- F-18: fixed seasonal theme, moved here from the main window's side bar -->
-                <TextBlock Text="Oder ein Saison-Theme fest wählen" Margin="0,14,0,8" />
-                <ItemsControl x:Name="Swatches" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Width="66" Margin="0,0,4,6">
-                                <RadioButton Style="{StaticResource Swatch}" GroupName="Base" Background="{Binding Swatch}" Margin="0"
-                                             IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                                             ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
-                                <TextBlock Text="{Binding Name}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource B.Muted}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
-
-        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,12,0,0">
-            <StackPanel>
-                <TextBlock Text="Saisonale Themes" FontWeight="SemiBold" Margin="0,0,0,10" />
-                <CheckBox x:Name="Seasonal" Content="Automatisch nach Datum einblenden" Margin="0,0,0,10" Checked="OnSeasonalChanged" Unchecked="OnSeasonalChanged" />
-                <StackPanel x:Name="SeasonalOptions" Margin="24,0,0,0">
-                    <CheckBox x:Name="Seasons" Margin="0,0,0,10">
-                        <StackPanel><TextBlock Text="Jahreszeiten" /><TextBlock Text="Frühling ab 20.3., Sommer ab 21.6., Herbst ab 23.9., Winter ab 21.12." Style="{StaticResource Hint}" /></StackPanel>
-                    </CheckBox>
-                    <CheckBox x:Name="Holidays" Margin="0,0,0,10">
-                        <StackPanel><TextBlock Text="Feiertage (haben Vorrang)" /><TextBlock Text="Weihnachten 1.–26.12., Ostern Gründonnerstag bis Ostermontag, Halloween 24.–31.10." Style="{StaticResource Hint}" /></StackPanel>
-                    </CheckBox>
-                    <CheckBox x:Name="AccentOnly">
-                        <StackPanel><TextBlock Text="Nur Akzentfarbe und Deko" /><TextBlock Text="Grundfarben vom Basis-Theme behalten. Bei Dunkel und Leicht dunkel gilt das immer (außer Halloween)." Style="{StaticResource Hint}" /></StackPanel>
-                    </CheckBox>
+        <!-- App-Design -->
+        <Border Style="{StaticResource SettingCard}">
+            <DockPanel>
+                <ComboBox x:Name="BaseTheme" DockPanel.Dock="Right" MinWidth="180" VerticalAlignment="Center" AutomationProperties.Name="App-Design">
+                    <ComboBoxItem Content="Automatisch" Tag="auto" />
+                    <ComboBoxItem Content="Hell" Tag="light" />
+                    <ComboBoxItem Content="Leicht dunkel" Tag="dim" />
+                    <ComboBoxItem Content="Dunkel" Tag="dark" />
+                </ComboBox>
+                <Path Style="{StaticResource CardIcon}" Data="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="App-Design" />
+                    <TextBlock Text="Automatisch folgt Hell oder Dunkel aus den Windows-Einstellungen" Style="{StaticResource Hint}" />
                 </StackPanel>
-            </StackPanel>
+            </DockPanel>
         </Border>
 
-        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,12,0,0">
-            <CheckBox x:Name="Mica">
-                <StackPanel>
-                    <TextBlock Text="Mica-Hintergrund (Windows 11)" />
-                    <TextBlock x:Name="MicaHint" Text="Fensterfläche, Titelzeile und Navigation scheinen leicht durch, Karten bleiben deckend." Style="{StaticResource Hint}" />
+        <!-- Saison-Theme fest (F-18: moved here from the side bar) -->
+        <Border Style="{StaticResource SettingCard}" CornerRadius="6,6,0,0" Margin="0,4,0,0">
+            <DockPanel>
+                <Path Style="{StaticResource CardIcon}" Data="M12 3a9 9 0 1 0 9 9c0-1.7-1.3-2-2.5-2H16a2 2 0 0 1-2-2c0-1 .5-1.5.5-2.5S14 3 12 3zM7.5 11h.01M10 7h.01" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Saison-Theme" />
+                    <TextBlock Text="Optional fest wählen. Sonst gilt das App-Design." Style="{StaticResource Hint}" />
                 </StackPanel>
-            </CheckBox>
+            </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SubCard}" CornerRadius="0,0,6,6" Padding="52,12,16,8">
+            <ItemsControl x:Name="Swatches" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="62" Margin="0,0,2,6">
+                            <RadioButton Style="{StaticResource Swatch}" GroupName="Season" Background="{Binding Swatch}" Margin="0"
+                                         IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                         ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                            <TextBlock Text="{Binding Name}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource B.Muted}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </Border>
 
-        <Border Background="{DynamicResource B.Surface2}" CornerRadius="8" Padding="12,9" Margin="0,12,0,0">
-            <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource B.Text}"
-                       Text="Statusfarben bedeuten in jedem Theme dasselbe: grün aktuell, orange veraltet, rot offline oder kritisch, grau ungeprüft." />
+        <!-- Saisonale Themes automatisch -->
+        <Border Style="{StaticResource SettingCard}" CornerRadius="6,6,0,0" Margin="0,4,0,0">
+            <DockPanel>
+                <CheckBox x:Name="Seasonal" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Saisonale Themes automatisch"
+                          Checked="OnSeasonalChanged" Unchecked="OnSeasonalChanged" />
+                <Path Style="{StaticResource CardIcon}" Data="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="Saisonale Themes automatisch" />
+                    <TextBlock Text="Nach Datum einblenden, Feiertage haben Vorrang" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <StackPanel x:Name="SeasonalOptions">
+            <Border Style="{StaticResource SubCard}">
+                <DockPanel>
+                    <CheckBox x:Name="Seasons" DockPanel.Dock="Right" VerticalAlignment="Center" AutomationProperties.Name="Jahreszeiten" />
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Jahreszeiten" />
+                        <TextBlock Text="Frühling ab 20.3., Sommer ab 21.6., Herbst ab 23.9., Winter ab 21.12." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource SubCard}">
+                <DockPanel>
+                    <CheckBox x:Name="Holidays" DockPanel.Dock="Right" VerticalAlignment="Center" AutomationProperties.Name="Feiertage" />
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Feiertage" />
+                        <TextBlock Text="Weihnachten 1.–26.12., Ostern Gründonnerstag bis Ostermontag, Halloween 24.–31.10." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource SubCard}" CornerRadius="0,0,6,6">
+                <DockPanel>
+                    <CheckBox x:Name="AccentOnly" DockPanel.Dock="Right" VerticalAlignment="Center" AutomationProperties.Name="Nur Akzentfarbe und Deko" />
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Nur Akzentfarbe und Deko" />
+                        <TextBlock Text="Grundfarben vom App-Design behalten. Bei Dunkel und Leicht dunkel gilt das immer (außer Halloween)." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Mica -->
+        <Border Style="{StaticResource SettingCard}" Margin="0,4,0,0">
+            <DockPanel>
+                <CheckBox x:Name="Mica" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Mica-Hintergrund" />
+                <Path Style="{StaticResource CardIcon}" Data="M3 4h18v16H3zM3 9h18" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="Mica-Hintergrund" />
+                    <TextBlock x:Name="MicaHint" Text="Fensterfläche und Navigation scheinen leicht durch, Karten bleiben deckend (ab Windows 11 22H2)." Style="{StaticResource Hint}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Style="{StaticResource SettingCard}" MinHeight="0" Padding="16,10" Margin="0,12,0,0">
+            <DockPanel>
+                <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="2,0,14,0" VerticalAlignment="Center">
+                    <Ellipse Stroke="{DynamicResource B.Accent}" StrokeThickness="1.6" />
+                    <TextBlock Text="i" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource B.Accent}" />
+                </Grid>
+                <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource B.Text}" VerticalAlignment="Center"
+                           Text="Statusfarben bedeuten in jedem Theme dasselbe: grün aktuell, gelb oder orange veraltet, rot offline oder kritisch, grau ungeprüft." />
+            </DockPanel>
         </Border>
     </StackPanel>
     </DockPanel>

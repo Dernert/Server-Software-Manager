@@ -84,9 +84,9 @@ public static class ThemeService
     // Reihenfolge wie Keys. Kontrast Text/Hintergrund mindestens 4,5:1.
     public static readonly IReadOnlyList<ThemePalette> Palettes = new[]
     {
-        new ThemePalette("light", "Hell", false, "base", new[] { "#F4F5F7", "#FFFFFF", "#F3F4F6", "#E1E4E8", "#1B1E24", "#5B6270", "#2563C9", "#1D4FA3", "#FFFFFF", "#E7EFFC", "#FAFAFB", "#2A2E36", "#E7EFFC", "#1D4FA3", "#FFFFFF", "#1B1E24", "#5B6270", "#E1E4E8", "#F4F5F7", "#FFFFFF", "#EEF3FD", "#E5F3E8", "#1C6B33", "#FCEFD9", "#8A4A00", "#FBE7E7", "#A12828", "#EEF0F3", "#495061", "#2E9A4B", "#D9971A", "#D14343", "#A3A9B4", "#C6CBD3" }),
-        new ThemePalette("dim", "Leicht dunkel", true, "base", new[] { "#2A2E35", "#333842", "#3B414C", "#4A515D", "#ECEEF2", "#B5BBC6", "#8AB4FF", "#A9C8FF", "#13213A", "#3D4C66", "#2F343C", "#DDE1E7", "#3D4C66", "#D6E4FF", "#2F343C", "#ECEEF2", "#B5BBC6", "#4A515D", "#3B414C", "#2F343C", "#3A4659", "#2E4836", "#A8E2B6", "#53402A", "#F5CF8E", "#573636", "#F7B4B4", "#454B56", "#D0D5DD", "#5CC27A", "#E8B04A", "#EE7070", "#8E95A1", "#5A616E" }),
-        new ThemePalette("dark", "Dunkel", true, "base", new[] { "#0F1115", "#181B21", "#20242C", "#2C313B", "#E8EAEE", "#9CA3AF", "#6EA2FF", "#8FB8FF", "#0B1220", "#1C2B47", "#13161B", "#D4D8DF", "#1C2B47", "#B9D0FF", "#13161B", "#E8EAEE", "#9CA3AF", "#2C313B", "#1C2027", "#13161B", "#1A2538", "#14301F", "#7FD69A", "#3A2A10", "#F2BE6B", "#3B1717", "#F49B9B", "#252A33", "#B6BCC7", "#3FB866", "#E0A43A", "#E85C5C", "#6B7280", "#3A404B" }),
+        new ThemePalette("light", "Hell", false, "base", new[] { "#F3F3F3", "#FFFFFF", "#F9F9F9", "#E5E5E5", "#1A1A1A", "#5D5D5D", "#005FB8", "#003E92", "#FFFFFF", "#E3EEF9", "#F3F3F3", "#1A1A1A", "#EAEAEA", "#1A1A1A", "#F3F3F3", "#1A1A1A", "#5D5D5D", "#E5E5E5", "#FFFFFF", "#FFFFFF", "#EBEBEB", "#DFF6DD", "#0F7B0F", "#FFF4CE", "#9D5D00", "#FDE7E9", "#C42B1C", "#F3F3F3", "#5D5D5D", "#0F7B0F", "#C78500", "#C42B1C", "#8A8A8A", "#8A8A8A" }),
+        new ThemePalette("dim", "Leicht dunkel", true, "base", new[] { "#2C2C2C", "#383838", "#3E3E3E", "#474747", "#FFFFFF", "#C5C5C5", "#60CDFF", "#99EBFF", "#000000", "#24414E", "#2C2C2C", "#FFFFFF", "#383838", "#FFFFFF", "#2C2C2C", "#FFFFFF", "#BDBDBD", "#474747", "#383838", "#3E3E3E", "#444444", "#22412A", "#7FD677", "#4A3C1E", "#FCE100", "#4B2D2C", "#FFA5AE", "#3E3E3E", "#C5C5C5", "#6CCB5F", "#FCE100", "#FF99A4", "#A0A0A0", "#9A9A9A" }),
+        new ThemePalette("dark", "Dunkel", true, "base", new[] { "#202020", "#2D2D2D", "#333333", "#3A3A3A", "#FFFFFF", "#C5C5C5", "#60CDFF", "#99EBFF", "#000000", "#1E3A47", "#202020", "#FFFFFF", "#2D2D2D", "#FFFFFF", "#202020", "#FFFFFF", "#B5B5B5", "#3A3A3A", "#2D2D2D", "#323232", "#383838", "#193A1F", "#6CCB5F", "#433519", "#FCE100", "#442726", "#FF99A4", "#333333", "#C5C5C5", "#6CCB5F", "#FCE100", "#FF99A4", "#9D9D9D", "#9A9A9A" }),
         new ThemePalette("spring", "Frühling", false, "season", new[] { "#F6FAF4", "#FFFFFF", "#EEF5EB", "#DAE5D4", "#1F2A22", "#55624F", "#2F7D4F", "#24653F", "#FFFFFF", "#E2F1E6", "#F0F7EC", "#26331F", "#DCEED3", "#1E4A2C", "#FFFFFF", "#1F2A22", "#55624F", "#DAE5D4", "#F4F8F2", "#FFFFFF", "#EAF5E6", "#E3F2DF", "#2C6326", "#FBEFD3", "#7F4D00", "#FBE6EA", "#A0283E", "#EFF1EA", "#4E5547", "#3E9A4A", "#E0A52E", "#D64F6A", "#A9B0A2", "#C3D0BC" }),
         new ThemePalette("summer", "Sommer", false, "season", new[] { "#FFFAF1", "#FFFFFF", "#FFF3DE", "#EFE0C2", "#2A2216", "#665740", "#0A7BA0", "#076384", "#FFFFFF", "#E1F2F8", "#FFF6E6", "#3A2E1A", "#DDF0F7", "#075872", "#FFFFFF", "#2A2216", "#665740", "#EFE0C2", "#FFF8EC", "#FFFFFF", "#E8F5FA", "#E4F3E6", "#1D6533", "#FCEBCB", "#7E4500", "#FBE5E3", "#A0271F", "#F2EEE6", "#575043", "#2E9A4B", "#E39A12", "#D3433A", "#B0A898", "#E0CDA6" }),
         new ThemePalette("autumn", "Herbst", false, "season", new[] { "#FAF6F1", "#FFFFFF", "#F5ECE2", "#E6D8C8", "#2B1F17", "#6A5747", "#B0501A", "#913F10", "#FFFFFF", "#F8E6D8", "#3B2A20", "#F2E7DC", "#57392A", "#FFD7B0", "#3B2A20", "#F6ECE2", "#D1BEAD", "#57402F", "#4A3426", "#FFFFFF", "#FBECDF", "#E5F1E2", "#2A5F24", "#FBE9CC", "#7C4300", "#FAE3E0", "#9C2A1E", "#F1EAE2", "#574A3F", "#4A9A3E", "#D98E1E", "#C8402D", "#AA9C8E", "#D6C2AE" }),
@@ -244,6 +244,16 @@ public static class ThemeService
             b.Freeze();
             app.Resources["B." + Keys[i]] = b;
         }
+
+        // Content layer (Windows 11 style): halfway between window background and card surface,
+        // semi-transparent under Mica. Derived, so the palette arrays keep their shape.
+        var bg = (Color)ColorConverter.ConvertFromString(colors[Array.IndexOf(Keys, "Bg")]);
+        var sf = (Color)ColorConverter.ConvertFromString(colors[Array.IndexOf(Keys, "Surface")]);
+        var layer = Color.FromArgb(UseMica ? (byte)0x80 : (byte)0xFF,
+            (byte)((bg.R + sf.R) / 2), (byte)((bg.G + sf.G) / 2), (byte)((bg.B + sf.B) / 2));
+        var lb = new SolidColorBrush(layer);
+        lb.Freeze();
+        app.Resources["B.Layer"] = lb;
 
         var decorKey = (season ?? (pal.Kind != "base" ? pal : null))?.Key;
         app.Resources["Theme.Decor"] = decorKey != null && app.TryFindResource("Decor." + decorKey) is ImageSource img ? img : null;

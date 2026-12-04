@@ -61,8 +61,8 @@
 
     <DockPanel>
         <!-- ===== Titelzeile ===== -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource B.Title}" BorderBrush="{DynamicResource B.TitleBorder}"
-                BorderThickness="0,0,0,1" Padding="16,8" TextElement.Foreground="{DynamicResource B.TitleText}">
+        <!-- F-19: title, nav and status bar sit on the window background without divider lines -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource B.Title}" Padding="16,8" TextElement.Foreground="{DynamicResource B.TitleText}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource TitleButton}" Margin="10,0,0,0" Command="{Binding CredentialsCommand}"
                         ToolTip="Andere Anmeldedaten für AD, WinRM, SMB und PsExec (nur für diese Sitzung)">
@@ -78,7 +78,7 @@
                         </ContentControl>
                     </StackPanel>
                 </Button>
-                <Border DockPanel.Dock="Right" Width="320" Height="34" CornerRadius="8" Background="{DynamicResource B.TitleInput}"
+                <Border DockPanel.Dock="Right" Width="320" Height="34" CornerRadius="4" Background="{DynamicResource B.TitleInput}"
                         BorderBrush="{DynamicResource B.TitleBorder}" BorderThickness="1">
                     <Grid Margin="10,0">
                         <Grid.ColumnDefinitions>
@@ -129,8 +129,7 @@
         </Border>
 
         <!-- ===== Statusleiste ===== -->
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource B.Surface}" BorderBrush="{DynamicResource B.Border}"
-                BorderThickness="0,1,0,0" Padding="16,5">
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource B.Nav}" Padding="16,5">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Abbrechen" Style="{StaticResource Small}" Margin="10,0,0,0"
                         Command="{Binding CancelCommand}"
@@ -147,15 +146,16 @@
         </Border>
 
         <!-- ===== Navigation ===== -->
-        <Border DockPanel.Dock="Left" Width="224" Background="{DynamicResource B.Nav}" BorderBrush="{DynamicResource B.Border}"
-                BorderThickness="0,0,1,0" Padding="10,14" TextElement.Foreground="{DynamicResource B.NavText}">
+        <Border DockPanel.Dock="Left" Width="224" Background="{DynamicResource B.Nav}" Padding="8,4,8,10"
+                TextElement.Foreground="{DynamicResource B.NavText}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
-                    <!-- F-18: theme swatches moved into the Darstellung dialog -->
-                    <Button Style="{StaticResource NavAction}" Click="OnAppearance">
+                    <!-- F-18: theme swatches moved into the Darstellung dialog; F-19: Windows 11 "Einstellungen" entry -->
+                    <Button Style="{StaticResource NavAction}" Click="OnAppearance" ToolTip="Darstellung: App-Design, Saison-Themes, Mica"
+                            AutomationProperties.Name="Einstellungen">
                         <StackPanel Orientation="Horizontal">
-                            <Path Style="{StaticResource NavIcon}" Data="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4" />
-                            <TextBlock Text="Darstellung …" />
+                            <Path Style="{StaticResource NavIcon}" Data="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+                            <TextBlock Text="Einstellungen" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -243,20 +243,22 @@
         </Border>
 
         <!-- ===== Inhalt ===== -->
-        <Grid Margin="16,14,16,14">
+        <Border Background="{DynamicResource B.Layer}" BorderBrush="{DynamicResource B.Border}" BorderThickness="1,1,0,0" CornerRadius="8,0,0,0">
+        <Grid Margin="24,18,20,14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Befehlsleiste -->
-            <WrapPanel Margin="0,0,0,12">
-                <WrapPanel.Resources>
-                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                        <Setter Property="Margin" Value="0,0,8,0" />
-                    </Style>
-                </WrapPanel.Resources>
+            <!-- F-19: Windows 11 page header: big title and last run at left, commands at right -->
+            <DockPanel Margin="0,0,0,16">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Margin" Value="8,0,0,0" />
+                        </Style>
+                    </StackPanel.Resources>
                 <!-- Daten holen: alle Server -->
                 <Button Content="Daten holen ▾" Click="OnMenuButton" IsEnabled="{Binding IsIdle}"
                         ToolTip="AD laden, Erreichbarkeit prüfen, Software scannen, Ereignisse lesen">
@@ -272,8 +274,6 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <Button Content="Updates prüfen" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource Primary}" Margin="0,0,8,0"
-                        ToolTip="Neueste Versionen ermitteln: Evergreen, Hersteller-Quellen, winget (Zuordnung in config\apps.json)" />
                 <!-- Rollout: alle Server -->
                 <Button Content="Rollout ▾" Click="OnMenuButton" IsEnabled="{Binding IsIdle}"
                         ToolTip="Updates für alle Server laden oder installieren (immer mit Bestätigung)">
@@ -297,8 +297,14 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <TextBlock Text="{Binding LastRunText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0" />
-            </WrapPanel>
+                <Button Content="Updates prüfen" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource Primary}" Margin="8,0,0,0"
+                        ToolTip="Neueste Versionen ermitteln: Evergreen, Hersteller-Quellen, winget (Zuordnung in config\apps.json)" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PageTitle}" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" />
+                    <TextBlock Text="{Binding LastRunText}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
 
             <!-- Kennzahlen -->
             <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,-12,14">
@@ -523,26 +529,51 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <!-- Hinweis -->
-                            <Border DockPanel.Dock="Top" CornerRadius="8" Padding="10,7" Margin="16,0,16,10"
+                            <!-- Hinweis (F-19: Windows 11 InfoBar: tinted surface, thin border, colored status icon, normal text color) -->
+                            <Border DockPanel.Dock="Top" CornerRadius="4" Padding="12,9" Margin="16,0,16,10" BorderThickness="1"
                                     Visibility="{Binding HintText, Converter={StaticResource NullVis}}">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="{DynamicResource B.NeuBg}" />
-                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource B.NeuFg}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource B.Border}" />
+                                        <Setter Property="Tag" Value="{DynamicResource B.Accent}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HintKind}" Value="Warning">
                                                 <Setter Property="Background" Value="{DynamicResource B.WarnBg}" />
-                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource B.WarnFg}" />
+                                                <Setter Property="Tag" Value="{DynamicResource B.WarnFg}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding HintKind}" Value="Error">
                                                 <Setter Property="Background" Value="{DynamicResource B.ErrBg}" />
-                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource B.ErrFg}" />
+                                                <Setter Property="Tag" Value="{DynamicResource B.ErrFg}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="{Binding HintText}" TextWrapping="Wrap" FontSize="12" />
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,1,10,0" VerticalAlignment="Top">
+                                        <Ellipse Fill="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=1}}" />
+                                        <TextBlock Text="!" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{Binding Background, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=1}}" />
+                                    </Grid>
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding HintText}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource B.Text}" Margin="0,0,10,0" />
+                                            <ToggleButton x:Name="HintHowTo" Cursor="Hand" Focusable="True" AutomationProperties.Name="So aktivieren"
+                                                          Visibility="{Binding HintDetail, Converter={StaticResource NullVis}}">
+                                                <ToggleButton.Template>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <TextBlock Text="So aktivieren" FontSize="12" Foreground="{DynamicResource B.WarnFg}" TextDecorations="Underline" Background="Transparent" />
+                                                    </ControlTemplate>
+                                                </ToggleButton.Template>
+                                            </ToggleButton>
+                                        </WrapPanel>
+                                        <!-- review F-19: hidden with the detail too, so a server without one shows no empty box -->
+                                        <StackPanel Visibility="{Binding HintDetail, Converter={StaticResource NullVis}}">
+                                        <TextBox Text="{Binding HintDetail, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                                                 Visibility="{Binding IsChecked, ElementName=HintHowTo, Converter={StaticResource BoolVis}}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
                             </Border>
 
                             <!-- Eckdaten: eingeklappt eine Zeile, "Details" klappt das Raster auf (gespeichert in data\ui.json) -->
@@ -1654,5 +1685,6 @@
                 </DockPanel>
             </Border>
         </Grid>
+        </Border>
     </DockPanel>
 </Window>
