@@ -1,0 +1,108 @@
+<Window x:Class="ServerSoftwareManager.Views.PackageInstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}" Icon="/ServerSoftwareManager;component/app.ico" Width="1180" Height="700" MinWidth="860" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Style="{StaticResource ThemedWindow}" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style x:Key="Chip" TargetType="ToggleButton">
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource B.Text}" />
+            <Setter Property="Background" Value="{DynamicResource B.Control}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource B.Border}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="999" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource B.AccentSoft}" />
+                    <Setter Property="Foreground" Value="{DynamicResource B.AccentStrong}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource B.Accent}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource B.Accent}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="KindText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ok"><Setter Property="Foreground" Value="{DynamicResource B.OkFg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource B.WarnFg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="err"><Setter Property="Foreground" Value="{DynamicResource B.ErrFg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="neu"><Setter Property="Foreground" Value="{DynamicResource B.Muted}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Filter und Chips -->
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource B.Border}" BorderThickness="0,0,0,1" Padding="16,10">
+            <WrapPanel>
+                <Label Content="Filter" Target="{Binding ElementName=FilterBox}" Foreground="{DynamicResource B.Muted}" VerticalAlignment="Center" Padding="0,0,8,0" />
+                <TextBox x:Name="FilterBox" Width="240" Margin="0,0,12,0" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Name, OU, Betriebssystem oder Rolle" AutomationProperties.Name="Server filtern" />
+                <ToggleButton Style="{StaticResource Chip}" Content="{Binding OutdatedChip}" IsChecked="{Binding IsOutdatedChip}" />
+                <ToggleButton Style="{StaticResource Chip}" Content="{Binding MissingChip}" IsChecked="{Binding IsMissingChip}" />
+                <ToggleButton Style="{StaticResource Chip}" Content="{Binding CurrentChip}" IsChecked="{Binding IsCurrentChip}" />
+                <Button Content="Sichtbare wählen" Padding="10,4" Margin="8,0,8,0" Click="OnSelectAll" />
+                <Button Content="Keine" Padding="10,4" Click="OnSelectNone" />
+            </WrapPanel>
+        </Border>
+
+        <!-- Fuß -->
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
+            <DockPanel LastChildFill="False">
+                <TextBlock Text="{Binding FooterText}" Foreground="{DynamicResource B.Muted}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Content="Weiter zur Bestätigung …" Style="{StaticResource Primary}" Padding="16,4" Margin="8,0,0,0" Click="OnContinue" />
+                <Button DockPanel.Dock="Right" Content="Abbrechen" Padding="14,4" IsCancel="True" />
+            </DockPanel>
+        </Border>
+
+        <!-- Was passiert -->
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="16,8,16,10" Padding="14,10">
+            <StackPanel>
+                <TextBlock Text="Was passiert" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBlock TextWrapping="Wrap" Text="Vorher: Prüfsummen aller Paketdateien und Signatur prüfen · Speicher, ausstehender Neustart und laufende Programme je Server (Spalte rechts)." />
+                <TextBlock TextWrapping="Wrap" Text="Dann: Ordner kopieren, still installieren, Neuscan · Erfolg erst, wenn die Zielversion gefunden wird. Kein automatischer Neustart." />
+                <TextBlock TextWrapping="Wrap" Text="Gleiche App mehrfach installiert: Server nicht wählbar (F-05). Bleibt nach der Installation eine alte Version daneben, meldet die Zusammenfassung das; Entfernen folgt mit M6-06." />
+            </StackPanel>
+        </Border>
+
+        <DataGrid ItemsSource="{Binding View}" Background="Transparent" Margin="16,8,16,0" AutoGenerateColumns="False" CanUserAddRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34" SelectionMode="Single" AutomationProperties.Name="Server">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="40" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Selectable}"
+                                      HorizontalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Server" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="OU" Binding="{Binding Ou}" Width="1.4*" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Stand" Width="1.2*" SortMemberPath="StateText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding StateText}" Tag="{Binding StateKind}" Style="{StaticResource KindText}" Margin="4,0" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Weg" Binding="{Binding WayText}" Width="80" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Prüfung vor der Installation" Width="2.4*" SortMemberPath="CheckText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding CheckText}" Tag="{Binding CheckKind}" Style="{StaticResource KindText}" Margin="4,0" ToolTip="{Binding CheckText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

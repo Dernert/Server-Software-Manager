@@ -1,0 +1,164 @@
+<Window x:Class="ServerSoftwareManager.Views.MessageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:ServerSoftwareManager.Services"
+        Icon="/ServerSoftwareManager;component/app.ico" Width="580" SizeToContent="Height" MaxHeight="780" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Style="{StaticResource ThemedWindow}" ShowInTaskbar="False">
+    <!-- F-11: one themed dialog for every message, question and result (mockup approved 2026-11-27) -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis" />
+        <!-- Tone -> badge / pill / group colors -->
+        <Style x:Key="ToneBadge" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource B.AccentSoft}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource B.AccentStrong}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Ok}">
+                    <Setter Property="Background" Value="{DynamicResource B.OkBg}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource B.OkFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Warn}">
+                    <Setter Property="Background" Value="{DynamicResource B.WarnBg}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource B.WarnFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Error}">
+                    <Setter Property="Background" Value="{DynamicResource B.ErrBg}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource B.ErrFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Neutral}">
+                    <Setter Property="Background" Value="{DynamicResource B.NeuBg}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource B.NeuFg}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ToneText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource B.Text}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Ok}">
+                    <Setter Property="Foreground" Value="{DynamicResource B.OkFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Warn}">
+                    <Setter Property="Foreground" Value="{DynamicResource B.WarnFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Error}">
+                    <Setter Property="Foreground" Value="{DynamicResource B.ErrFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="{x:Static s:DialogTone.Neutral}">
+                    <Setter Property="Foreground" Value="{DynamicResource B.Muted}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource B.AccentStrong}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock x:Name="T" Text="{TemplateBinding Content}" Background="Transparent" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="T" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="T" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Button bar -->
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
+            <DockPanel LastChildFill="False">
+                <Button x:Name="LogLink" DockPanel.Dock="Left" Style="{StaticResource LinkButton}" Content="Log öffnen" VerticalAlignment="Center"
+                        Click="OnOpenLog" Visibility="Collapsed" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="CopyButton" Content="Kopieren" Padding="14,5" Margin="0,0,8,0" Click="OnCopy" ToolTip="Ganzen Text in die Zwischenablage" />
+                    <Button x:Name="YesButton" Padding="16,5" Margin="0,0,8,0" Click="OnYes" Visibility="Collapsed" />
+                    <!-- Default button: OK for messages, Abbrechen/Nein for questions (Enter and Esc both land here) -->
+                    <Button x:Name="NoButton" Content="OK" IsDefault="True" IsCancel="True" Style="{StaticResource Primary}" Padding="18,5" MinWidth="84" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,8">
+            <StackPanel>
+                <!-- Header: tone badge, title, subtitle -->
+                <DockPanel Margin="0,0,0,10">
+                    <Border Style="{StaticResource ToneBadge}" Width="36" Height="36" CornerRadius="18" VerticalAlignment="Top" Margin="0,0,12,0">
+                        <TextBlock x:Name="Glyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="SubtitleText" Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Count pills -->
+                <ItemsControl x:Name="PillList" ItemsSource="{Binding Pills}" Margin="48,0,0,10">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource ToneBadge}" CornerRadius="999" Padding="9,2,9,3" Margin="0,0,6,4">
+                                <TextBlock Text="{Binding Text}" FontSize="12" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Name="BodyText" Text="{Binding Text}" TextWrapping="Wrap" Margin="48,0,0,10" LineHeight="19" />
+
+                <!-- Grouped results: reason once, items below, long groups collapsed -->
+                <Border x:Name="GroupBox" BorderBrush="{DynamicResource B.Border}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,10">
+                    <ItemsControl x:Name="GroupList" AlternationCount="1000">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Row" BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0" Padding="12,9">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource ToneBadge}" CornerRadius="999" Padding="8,1,8,2" Margin="8,0,0,0" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding CountText}" FontSize="11" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Reason}" Style="{StaticResource ToneText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Shown}" Margin="0,5,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Style="{StaticResource LinkButton}" Content="{Binding MoreText}" FontSize="12" Margin="0,3,0,0" HorizontalAlignment="Left"
+                                                Click="OnMore" Visibility="{Binding HasMore, Converter={StaticResource BoolVis}}" />
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                        <Setter TargetName="Row" Property="BorderThickness" Value="0" />
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <ItemsControl x:Name="NoteList" Margin="0,0,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}" Style="{StaticResource ToneText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Optional check box (M15-03), off by default -->
+                <CheckBox x:Name="OptionBox" Content="{Binding Option}" IsChecked="{Binding OptionChecked, Mode=TwoWay}"
+                          Margin="0,4,0,6" Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

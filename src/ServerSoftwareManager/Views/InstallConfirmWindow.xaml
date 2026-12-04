@@ -1,0 +1,40 @@
+<Window x:Class="ServerSoftwareManager.Views.InstallConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Icon="/ServerSoftwareManager;component/app.ico" Width="860" SizeToContent="Height" MaxHeight="820" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Style="{StaticResource ThemedWindow}" ShowInTaskbar="False">
+    <!-- M6-09, Mockup M6-05 Board 7: one confirmation with ticks (all off), default button Abbrechen -->
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="OkButton" Content="Installieren" Padding="14,5" Margin="0,0,8,0" Click="OnOk" />
+                <!-- Abbrechen is the default button: Enter and Esc both cancel -->
+                <Button Content="Abbrechen" IsDefault="True" IsCancel="True" Style="{StaticResource Primary}" Padding="18,5" MinWidth="84" />
+            </StackPanel>
+        </Border>
+        <!-- Whole body scrolls, buttons stay visible (review M6-09: 80 locked rows pushed the override tick out of reach) -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,12">
+        <StackPanel>
+            <TextBlock x:Name="Header" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap" />
+            <Border BorderBrush="{DynamicResource B.Border}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="Lines" FontFamily="Consolas" FontSize="12" />
+                </ScrollViewer>
+            </Border>
+            <TextBlock x:Name="Locked" Foreground="{DynamicResource B.ErrFg}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <TextBlock x:Name="Skipped" Foreground="{DynamicResource B.ErrFg}" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <Separator Margin="0,10,0,6" />
+            <CheckBox x:Name="RebootTick" Margin="0,4,0,0" Checked="OnTick" Unchecked="OnTick">
+                <TextBlock x:Name="RebootLabel" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox x:Name="MaintTick" Margin="0,6,0,0" Checked="OnTick" Unchecked="OnTick">
+                <TextBlock x:Name="MaintLabel" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox x:Name="PilotTick" Margin="0,6,0,0" Checked="OnTick" Unchecked="OnTick">
+                <TextBlock Text="Pilot-Sperre für diesen Lauf aufheben (wird im Audit-Log vermerkt)" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock x:Name="Warnings" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0" />
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

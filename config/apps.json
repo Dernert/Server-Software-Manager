@@ -1,0 +1,238 @@
+{
+  // Zuordnung Registry-DisplayName -> Evergreen-App.
+  // Filterwerte geprüft gegen Evergreen 2611.2874.0 / Apps 26.11.16.160 (17.11.2026).
+  // Eigene Einträge prüfen mit:  Get-EvergreenApp -Name <Evergreen> | Format-Table
+  // "{arch}" wird durch die Architektur der Installation ersetzt (x64 oder x86).
+  "Apps": [
+    {
+      "Id": "7zip",
+      "Processes": [ "7zFM", "7zG" ],
+      "Match": "^7-Zip",
+      "Evergreen": "7zip",
+      "Filter": { "Architecture": "{arch}", "Type": "msi" },
+      // 7-Zip-Installer sind nicht signiert. Erlaubt nur, weil Evergreen einen SHA256 liefert, der geprüft wird.
+      "AllowUnsigned": true,
+      "Silent": "/qn /norestart"
+    },
+    {
+      "Id": "notepadplusplus",
+      "Processes": [ "notepad++" ],
+      "Match": "^Notepad\\+\\+",
+      "Evergreen": "NotepadPlusPlus",
+      "Filter": { "Architecture": "{arch}", "Type": "exe", "InstallerType": "Default" },
+      "Silent": "/S"
+    },
+    {
+      "Id": "googlechrome",
+      "Processes": [ "chrome" ],
+      "Match": "^Google Chrome$",
+      "Evergreen": "GoogleChrome",
+      "Filter": { "Architecture": "{arch}", "Channel": "Stable", "Type": "msi" },
+      "Silent": "/qn /norestart"
+    },
+    {
+      "Id": "mozillafirefox",
+      "Processes": [ "firefox" ],
+      "Match": "^Mozilla Firefox",
+      "Exclude": "ESR",
+      "Evergreen": "MozillaFirefox",
+      "Filter": { "Architecture": "{arch}", "Channel": "Current", "Language": "de", "Type": "msi" },
+      "Silent": "/qn /norestart"
+    },
+    {
+      "Id": "mozillafirefoxesr",
+      "Processes": [ "firefox" ],
+      "Match": "^Mozilla Firefox.*ESR",
+      "Evergreen": "MozillaFirefox",
+      "Filter": { "Architecture": "{arch}", "Channel": "Extended Support", "Language": "de", "Type": "msi" },
+      "Silent": "/qn /norestart"
+    },
+    {
+      "Id": "adobereader",
+      "Processes": [ "AcroRd32", "Acrobat" ],
+      "Match": "^Adobe Acrobat( Reader)?( DC)?( \\(64-bit\\))?$",
+      "Evergreen": "AdobeAcrobatReaderDC",
+      "Filter": { "Architecture": "{arch}", "Language": "German" },
+      "Silent": "/sAll /rs /msi EULA_ACCEPT=YES"
+    },
+    {
+      "Id": "vmwaretools",
+      "Match": "^VMware Tools$",
+      "Evergreen": "VMwareTools",
+      "Filter": { "Architecture": "x64" },
+      "Silent": "/S /v \"/qn REBOOT=R\""
+    },
+    {
+      "Id": "powershell7",
+      "Match": "^PowerShell 7",
+      "Evergreen": "MicrosoftPowerShell",
+      // LTS: Evergreen liefert für "Stable" derzeit nur msixbundle.
+      "Filter": { "Architecture": "{arch}", "Release": "LTS", "Type": "msi" },
+      "CompareParts": 3,
+      "Silent": "/qn /norestart"
+    },
+    {
+      "Id": "gitforwindows",
+      "Match": "^Git$|^Git version",
+      "Evergreen": "GitForWindows",
+      "Filter": { "Architecture": "{arch}", "Type": "exe", "InstallerType": "Default" },
+      "CompareParts": 3,
+      "Silent": "/VERYSILENT /NORESTART"
+    },
+    {
+      "Id": "winscp",
+      "Processes": [ "WinSCP" ],
+      "Match": "^WinSCP",
+      "Evergreen": "WinSCP",
+      "Filter": { "Type": "msi" },
+      "Silent": "/qn /norestart"
+    },
+    {
+      "Id": "keepass",
+      "Processes": [ "KeePass" ],
+      "Match": "^KeePass Password Safe 2",
+      "Evergreen": "KeePass",
+      "Filter": { "Type": "msi" },
+      "Silent": "/qn /norestart"
+    },
+    // SQL Server Management Studio und Treiber (der SQL Server selbst wird über die dbatools-Build-Referenz bewertet).
+    // Silent-Parameter vor dem ersten Einsatz testen (Roadmap T4).
+    {
+      "Id": "ssms22",
+      "Processes": [ "Ssms" ],
+      "Family": "ssms",
+      "FamilyMatch": "^(Microsoft )?SQL Server Management Studio",
+      "Match": "^(Microsoft )?SQL Server Management Studio( -)? ?22",
+      "Evergreen": "MicrosoftSsms",
+      "Filter": { "Type": "exe" },
+      "Silent": "--quiet --norestart"
+    },
+    {
+      "Id": "ssms21",
+      "Processes": [ "Ssms" ],
+      "Family": "ssms",
+      "FamilyMatch": "^(Microsoft )?SQL Server Management Studio",
+      "Match": "^(Microsoft )?SQL Server Management Studio( -)? ?21",
+      "Evergreen": "MicrosoftSsms21",
+      "Filter": { "Type": "exe" },
+      "Silent": "--quiet --norestart"
+    },
+    {
+      "Id": "ssms20",
+      "Processes": [ "Ssms" ],
+      // F-05: SSMS 18/19 stay next to 20 – the major upgrade is not offered (uninstall the old one first)
+      "SideBySide": true,
+      "Family": "ssms",
+      "FamilyMatch": "^(Microsoft )?SQL Server Management Studio",
+      "Match": "^(Microsoft )?SQL Server Management Studio( -)? ?(20|19|18)",
+      "Evergreen": "MicrosoftSsms20",
+      "Filter": { "Type": "exe", "Language": "German" },
+      "Silent": "/install /quiet /norestart"
+    },
+    {
+      "Id": "odbc18",
+      "Match": "^Microsoft ODBC Driver 18 for SQL Server",
+      "Evergreen": "MicrosoftODBCDriverForSQLServer",
+      "Filter": { "Architecture": "{arch}", "Language": "German", "Type": "msi" },
+      "Silent": "/qn /norestart IACCEPTMSODBCSQLLICENSETERMS=YES"
+    },
+    {
+      "Id": "odbc17",
+      "Match": "^Microsoft ODBC Driver 17 for SQL Server",
+      "Evergreen": "MicrosoftODBCDriverForSQLServer17",
+      "Filter": { "Architecture": "{arch}", "Language": "German", "Type": "msi" },
+      "Silent": "/qn /norestart IACCEPTMSODBCSQLLICENSETERMS=YES"
+    },
+    {
+      "Id": "oledb19",
+      "Match": "^Microsoft OLE DB Driver 19 for SQL Server",
+      "Evergreen": "MicrosoftOLEDBDriverForSQLServer",
+      "Filter": { "Architecture": "{arch}", "Language": "German", "Type": "msi" },
+      "Silent": "/qn /norestart IACCEPTMSOLEDBSQLLICENSETERMS=YES"
+    },
+    {
+      "Id": "oledb18",
+      "Match": "^Microsoft OLE DB Driver( 18)? for SQL Server",
+      "Exclude": "19",
+      "Evergreen": "MicrosoftOLEDBDriverForSQLServer18",
+      "Filter": { "Architecture": "{arch}", "Language": "German", "Type": "msi" },
+      "Silent": "/qn /norestart IACCEPTMSOLEDBSQLLICENSETERMS=YES"
+    },
+    { "Id": "edge", "Processes": [ "msedge" ], "Match": "^Microsoft Edge$", "Evergreen": "MicrosoftEdge", "Filter": { "Channel": "Stable", "Release": "Enterprise", "Architecture": "x64", "Type": "msi" }, "Silent": "/qn /norestart" },
+    { "Id": "webview2", "Match": "^Microsoft Edge WebView2", "Evergreen": "MicrosoftEdgeWebView2Runtime", "Filter": { "Channel": "Stable", "Architecture": "x64" }, "CheckOnly": true, "Note": "aktualisiert sich selbst" },
+    { "Id": "dotnet-runtime", "Match": "^Microsoft \\.NET Runtime - (8|9|1\\d)\\.", "Evergreen": "Microsoft.NET", "Filter": { "Installer": "runtime", "Architecture": "{arch}", "Version": "re:^{major}\\." }, "CompareParts": 3, "Silent": "/install /quiet /norestart" },
+    { "Id": "dotnet-desktop", "Match": "^Microsoft Windows Desktop Runtime -? ?(8|9|1\\d)\\.", "Evergreen": "Microsoft.NET", "Filter": { "Installer": "windowsdesktop", "Architecture": "{arch}", "Version": "re:^{major}\\." }, "CompareParts": 3, "Silent": "/install /quiet /norestart" },
+    { "Id": "dotnet-aspnet", "Match": "^Microsoft ASP\\.NET Core( Runtime -)? ?(8|9|1\\d)\\.", "Evergreen": "Microsoft.NET", "Filter": { "Installer": "aspnetcore-runtime", "Architecture": "{arch}", "Version": "re:^{major}\\.", "URI": "re:/aspnetcore-runtime-" }, "CompareParts": 3, "Silent": "/install /quiet /norestart" },
+    { "Id": "dotnet-hosting", "Match": "^Microsoft \\.NET (8|9|1\\d)\\.\\d+\\.\\d+ - Windows Server Hosting", "Evergreen": "Microsoft.NET", "Filter": { "Installer": "aspnetcore-runtime", "Version": "re:^{major}\\.", "URI": "re:/dotnet-hosting-" }, "CompareParts": 3, "Silent": "/install /quiet /norestart" },
+      { "Id": "zabbix-agent2", "Match": "^Zabbix Agent 2", "Evergreen": "ZabbixAgent2", "Filter": { "Architecture": "x64", "Type": "msi", "Encryption": "OpenSSL", "URI": "re:/zabbix_agent2-" }, "CheckOnly": true, "Note": "Evergreen kennt nur die neueste Reihe; Upgrade auf neue Hauptversion mit Zabbix-Server abstimmen" },
+    { "Id": "onedrive", "Match": "^Microsoft OneDrive$", "Evergreen": "MicrosoftOneDrive", "Filter": { "Ring": "Production", "Architecture": "x64", "Type": "exe" }, "CheckOnly": true, "Note": "aktualisiert sich selbst" },
+    { "Id": "putty", "Processes": [ "putty" ], "Match": "^PuTTY release", "Evergreen": "PuTTY", "Filter": { "Architecture": "{arch}", "Type": "msi" }, "Silent": "/qn /norestart" },
+    { "Id": "wireshark", "Match": "^Wireshark \\d", "Evergreen": "Wireshark", "Filter": { "Release": "Stable", "Architecture": "x64", "Type": "exe" }, "CheckOnly": true },
+    { "Id": "npcap", "Match": "^Npcap$", "Evergreen": "Npcap", "Filter": {}, "CheckOnly": true, "Note": "Silent-Install nur mit Npcap OEM" },
+    { "Id": "mremoteng", "Processes": [ "mRemoteNG" ], "Match": "^mRemoteNG$", "Evergreen": "mRemoteNG", "Filter": { "Type": "msi" }, "Silent": "/qn /norestart" },
+    { "Id": "treesize", "Match": "^TreeSize V\\d", "Evergreen": "JamTreeSizeProfessional", "Filter": {}, "CheckOnly": true },
+    { "Id": "teamviewer", "Match": "^TeamViewer( Host)?$", "Evergreen": "TeamViewer", "Filter": {}, "CheckOnly": true, "Note": "Update über TeamViewer-Konsole" },
+    { "Id": "totalcommander", "Match": "^Total Commander", "Evergreen": "GhislerTotalCommander", "Filter": { "Architecture": "x64" }, "CheckOnly": true },
+    { "Id": "storageexplorer", "Match": "^Microsoft Azure Storage Explorer", "Evergreen": "MicrosoftAzureStorageExplorer", "Filter": { "Architecture": "x64", "Type": "exe" }, "CheckOnly": true },
+    { "Id": "azurevmagent", "Match": "^Windows Azure VM Agent", "Evergreen": "MicrosoftAzureWindowsVMAgent", "Filter": { "Architecture": "x64", "Type": "msi" }, "CheckOnly": true, "Note": "aktualisiert sich selbst" },
+
+    // ---- Quellen außerhalb von Evergreen ("Source": url | github | web) ----
+    { "Id": "vcredist-x64", "Match": "^Microsoft Visual C\\+\\+ (2015-20\\d\\d|v14) Redistributable \\(x64\\)", "Source": "url", "Url": "https://aka.ms/vc14/vc_redist.x64.exe", "Silent": "/install /quiet /norestart", "Note": "Microsoft-Permalink, Version aus der Datei" },
+    { "Id": "vcredist-x86", "Match": "^Microsoft Visual C\\+\\+ (2015-20\\d\\d|v14) Redistributable \\(x86\\)", "Source": "url", "Url": "https://aka.ms/vc14/vc_redist.x86.exe", "Silent": "/install /quiet /norestart", "Note": "Microsoft-Permalink, Version aus der Datei" },
+    { "Id": "iis-urlrewrite", "Match": "^IIS URL Rewrite Module 2", "Source": "url", "Url": "https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi", "Silent": "/qn /norestart" },
+    { "Id": "iis-arr", "Match": "^Microsoft Application Request Routing 3", "Source": "url", "Url": "https://download.microsoft.com/download/E/9/8/E9849D6A-020E-47E4-9FD0-A023E99B54EB/requestRouter_amd64.msi", "Silent": "/qn /norestart", "Note": "Download-Version nutzt ein anderes Nummernschema als ältere Installationen (3.0.1988 = Web-PI-Stand); vor dem Update prüfen" },
+    { "Id": "sqlcmd15", "Match": "^Microsoft Command Line Utilities 15 for SQL Server", "Source": "url", "Url": "https://go.microsoft.com/fwlink/?linkid=2230791", "Silent": "/qn /norestart IACCEPTMSSQLCMDLNUTILSLICENSETERMS=YES" },
+    { "Id": "firebird", "Match": "^Firebird \\d+\\.\\d+\\.\\d+.*\\(x64\\)", "Source": "github", "Repo": "FirebirdSQL/firebird", "Tag": "^v{major}\\.", "Asset": "^Firebird-(?<version>{major}\\.\\d+\\.\\d+\\.\\d+)-\\d+-x64\\.exe$", "CheckOnly": true, "AllowUnsigned": true, "Note": "Datenbank-Server: Update mit dem Anwendungshersteller abstimmen" },
+    { "Id": "winlogbeat-oss", "Match": "^Beats winlogbeat-oss", "Source": "github", "Repo": "elastic/beats", "Tag": "^v{major}\\.\\d+\\.\\d+$", "UrlTemplate": "https://artifacts.elastic.co/downloads/beats/winlogbeat/winlogbeat-oss-{version}-windows-x86_64.msi", "CheckOnly": true, "Note": "Konfiguration vor dem Update sichern" },
+    { "Id": "lanconfig", "Match": "^LANconfig$", "Source": "web", "Url": "https://ftp.lancom.de/LANCOM-Releases/LANtools/", "Link": "LANconfig-(?<version>\\d+\\.\\d+\\.\\d+)(-RU\\d+)?\\.exe", "CompareParts": 3, "CheckOnly": true },
+    { "Id": "lanmonitor", "Match": "^LANmonitor", "Source": "web", "Url": "https://ftp.lancom.de/LANCOM-Releases/LANtools/", "Link": "LANmonitor-(?<version>\\d+\\.\\d+\\.\\d+)(-RU\\d+)?\\.exe", "CompareParts": 3, "CheckOnly": true },
+    { "Id": "advancedipscanner", "Match": "^Advanced IP Scanner", "Source": "web", "Url": "https://www.advanced-ip-scanner.com/download/", "Link": "https://download\\.advanced-ip-scanner\\.com/download/files/Advanced_IP_Scanner_(?<version>[\\d.]+)\\.exe", "CheckOnly": true },
+    { "Id": "nmap", "Match": "^Nmap \\d", "Source": "web", "Url": "https://nmap.org/download.html", "Link": "https://nmap\\.org/dist/nmap-(?<version>[\\d.]+)-setup\\.exe", "CheckOnly": true, "Note": "Silent-Install nur mit Nmap OEM" },
+    { "Id": "paessler-mib", "Match": "^Paessler MIB Importer", "Source": "web", "Url": "https://www.paessler.com/tools/mibimporter", "Link": "https://downloads\\.paessler\\.com/tools/Paessler\\+MIB\\+Importer\\+V(?<version>[\\d.]+)\\.zip", "CheckOnly": true, "Download": false, "Note": "unsigniertes ZIP, Download manuell" },
+    { "Id": "sistema", "Match": "^SISTEMA ", "Source": "web", "Url": "https://www.dguv.de/ifa/praxishilfen/praxishilfen-maschinenschutz/software-sistema/index.jsp", "Link": "(?<url>[^\"'\\s]*sistema_(?<version>\\d+_\\d+_\\d+)_build\\d*\\.zip)", "CheckOnly": true, "Download": false, "Note": "unsigniertes ZIP, Download manuell" },
+    {
+      "Id": "vscode",
+      "Match": "^Microsoft Visual Studio Code",
+      "Exclude": "User\\)",
+      "Evergreen": "MicrosoftVisualStudioCode",
+      "Filter": { "Channel": "Stable", "Platform": "win32-x64" },
+      "Silent": "/VERYSILENT /NORESTART /MERGETASKS=!runcode"
+    }
+  ],
+  // Einordnung ohne Versionsprüfung. Reihenfolge zählt: erste passende Regel gewinnt. Zuordnungen oben haben Vorrang.
+  "Categories": [
+    { "Category": "eol", "Match": "^Microsoft (\\.NET|ASP\\.NET|Windows Desktop)( Core)?( Runtime)?\\s*-?\\s*[1-7]\\.\\d+\\.\\d+", "Note": "ohne Support von Microsoft, Anwendung auf .NET 10 umstellen" },
+    { "Category": "eol", "Match": "^Azure Data Studio", "Note": "von Microsoft eingestellt (28.02.2026)" },
+    { "Category": "eol", "Match": "^Teams Machine-Wide Installer", "Note": "klassisches Teams eingestellt" },
+    { "Category": "eol", "Match": "^Local Administrator Password Solution", "Note": "Legacy-LAPS, durch Windows LAPS ersetzt" },
+    { "Category": "eol", "Match": "^Microsoft (SQL Server 2012 Native Client|ODBC Driver 13 for SQL Server|SQL Server 2008 Setup)", "Note": "ohne Support" },
+    { "Category": "component", "Match": "^Microsoft Visual C\\+\\+ ", "Note": "Laufzeitbibliothek, kommt mit der Anwendung" },
+    { "Category": "component", "Match": "SQL Server|^Browser f(o|ü)r SQL", "Publisher": "^Microsoft", "Note": "SQL-Komponente, Instanzen im Tab SQL Server" },
+    { "Category": "component", "Match": "^Microsoft (\\.NET SDK|Help Viewer|Report Viewer|Visual Studio (Installer|Tools for Applications))|^vs_|^Windows Assessment and Deployment Kit|^MSI to redistribute|^Mozilla Maintenance Service", "Note": "Komponente" },
+    { "Category": "component", "Match": "Genuine Service|Identity Manager|Single Sign On|Interoperability|^Autodesk Access$", "Publisher": "^Autodesk", "Note": "Autodesk-Komponente" },
+    { "Category": "managed", "Publisher": "^Veeam", "Note": "Update über Veeam Backup & Replication / Veeam ONE" },
+    { "Category": "managed", "Publisher": "^WithSecure", "Note": "Update über WithSecure Policy Manager" },
+    { "Category": "managed", "Match": "^Zabbix Agent", "Note": "Version passend zum Zabbix-Server" },
+    { "Category": "managed", "Match": "^Microsoft (365 Apps|Office)", "Note": "Click-to-Run, aktualisiert sich selbst" },
+    { "Category": "managed", "Match": "^Microsoft (Entra Connect|Azure AD Connect)|^Dependency Agent", "Note": "automatische Aktualisierung durch Microsoft" },
+    { "Category": "managed", "Publisher": "^Elastic", "Note": "Update über Elastic" },
+    { "Category": "managed", "Match": "^Autodesk Vault", "Note": "Update über Autodesk Account" },
+    { "Category": "managed", "Match": "^WEKA|^WekaUpdateCenter", "Note": "eigenes Update-Center" },
+    { "Category": "managed", "Match": "License (Manager|Server)|FLEXnet", "Note": "Lizenzserver, Version nach Hersteller" },
+    { "Category": "managed", "Match": "^LANconfig|^LANmonitor", "Note": "LANCOM-Tools" },
+    { "Category": "managed", "Match": "^Synology Guest Tool|^Virtio-win", "Note": "Gast-Treiber über den Hypervisor" }
+  ],
+  "Blocked": [],
+  "Eol": [
+    { "Product": "dotnet", "Match": "^Microsoft (\\.NET|ASP\\.NET|Windows Desktop)( Core)?( Runtime)?\\s*-?\\s*\\d+\\.\\d+\\.\\d+|^Microsoft \\.NET \\d+\\.\\d+\\.\\d+ - Windows Server Hosting", "Exclude": "SDK", "Cycle": "(?<cycle>\\d+\\.\\d+)\\.\\d+" },
+    { "Product": "eclipse-temurin", "Match": "^Eclipse Temurin|^AdoptOpenJDK" },
+    { "Product": "oracle-jdk", "Match": "^Java(\\(TM\\))?(\\s+SE)?(\\s+(Development Kit|Runtime Environment))?\\s+\\d+", "Publisher": "Oracle", "Cycle": "^Java\\D*?(?<cycle>\\d+)" },
+    { "Product": "python", "Match": "^Python \\d+\\.\\d+", "Exclude": "Launcher|Documentation|Test Suite|Tcl/Tk|pip|Add to Path|Development Libraries|Core Interpreter|Standard Library|Executables|Utility Scripts", "Cycle": "^Python (?<cycle>\\d+\\.\\d+)" },
+    { "Product": "nodejs", "Match": "^Node\\.js" },
+    { "Product": "php", "Match": "^PHP \\d" },
+    { "Product": "tomcat", "Match": "^Apache Tomcat" },
+    { "Product": "postgresql", "Match": "^PostgreSQL \\d+" },
+    { "Product": "mysql", "Match": "^MySQL Server \\d" },
+    { "Product": "veeam-backup-and-replication", "Match": "^Veeam Backup & Replication$" }
+  ]
+}

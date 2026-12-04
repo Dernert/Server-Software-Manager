@@ -1,0 +1,49 @@
+<Window x:Class="ServerSoftwareManager.Views.MappingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Software zuordnen" Icon="/ServerSoftwareManager;component/app.ico" Width="1180" Height="680"
+        WindowStartupLocation="CenterOwner" Style="{StaticResource ThemedWindow}" ShowInTaskbar="False">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
+            <DockPanel LastChildFill="False">
+                <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
+                <Button DockPanel.Dock="Right" Content="Schließen" IsCancel="True" Padding="14,5" Margin="8,0,0,0" />
+                <Button DockPanel.Dock="Right" x:Name="ApplyButton" Content="Übernehmen" IsDefault="True" Style="{StaticResource Primary}" Padding="18,5" Click="OnApply" />
+                <Button DockPanel.Dock="Right" Content="Alle offen lassen" Padding="14,5" Margin="0,0,8,0" Click="OnClear" />
+            </DockPanel>
+        </Border>
+    <DockPanel Margin="16,14,16,12">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10">
+            Nicht zugeordnete Software. Vorschläge stammen aus dem winget-Katalog (ProductCode bzw. Name und Hersteller).
+            Sichere Treffer sind vorausgewählt. Übernommene Zuordnungen landen in <Run FontFamily="{StaticResource MonoFont}">config\apps.local.json</Run>;
+            danach prüft das Tool die Versionen neu. Installiert wird nur nach eigener Bestätigung.
+        </TextBlock>
+        <Border Style="{StaticResource Card}"><DataGrid x:Name="Grid" Background="Transparent" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal" RowHeight="36" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Software" Binding="{Binding Name}" Width="2*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Hersteller" Binding="{Binding Publisher}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Versionen" Binding="{Binding Versions}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Server" Binding="{Binding ServerCount}" Width="55" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Zuordnung" Width="2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, UpdateSourceTrigger=PropertyChanged}"
+                                      VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="2*" IsReadOnly="True">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="ToolTip" Value="{Binding Detail}" />
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+        </DataGrid></Border>
+    </DockPanel>
+    </DockPanel>
+</Window>

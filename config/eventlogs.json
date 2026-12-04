@@ -1,0 +1,19 @@
+{
+  "_comment": "Ereignisprotokolle (M18). Standard immer, Roles nur wenn das Feature installiert ist (Name mit * erlaubt). Gelesen werden Kritisch, Fehler, Warnung; Security nur die SecurityIds. Ignore blendet Quelle+ID in Anzeige und Report aus. Eigene Ergänzungen in eventlogs.local.json (gleiches Format).",
+  "Standard": [ "System", "Application", "Setup" ],
+  "Roles": [
+    { "Feature": "AD-Domain-Services", "Logs": [ "Directory Service", "DFS Replication", "Active Directory Web Services", "Microsoft-Windows-GroupPolicy/Operational" ] },
+    { "Feature": "DNS", "Logs": [ "DNS Server" ] },
+    { "Feature": "DHCP", "Logs": [ "DhcpAdminEvents", "Microsoft-Windows-Dhcp-Server/Operational" ] },
+    { "Feature": "Hyper-V", "Logs": [ "Microsoft-Windows-Hyper-V-VMMS-Admin", "Microsoft-Windows-Hyper-V-Worker-Admin" ] },
+    { "Feature": "Failover-Clustering", "Logs": [ "Microsoft-Windows-FailoverClustering/Operational" ] },
+    { "Feature": "FS-DFS-Replication", "Logs": [ "DFS Replication" ] },
+    { "Feature": "RDS-*", "Logs": [ "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational", "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Admin" ] },
+    { "Feature": "Print-Services", "Logs": [ "Microsoft-Windows-PrintService/Admin" ] },
+    { "Feature": "Windows-Server-Backup", "Logs": [ "Microsoft-Windows-Backup" ] }
+  ],
+  "SecurityIds": [ 1102, 4625, 4697, 4719, 4720, 4726, 4728, 4732, 4740, 4756 ],
+  "Ignore": [
+    { "Provider": "Microsoft-Windows-DistributedCOM", "Id": 10016, "Note": "DCOM-Berechtigung, bekannt harmlos" }
+  ]
+}

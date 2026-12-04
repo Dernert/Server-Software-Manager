@@ -1,0 +1,26 @@
+# Build output
+bin/
+obj/
+/build/
+/publish/
+/publish-small/
+
+# Runtime data next to the EXE (never commit: inventory, server names, logs, downloads)
+/data/
+/logs/
+/Repo/
+/Reports/
+/modules/
+Packages/
+PsExec64.exe
+
+# Per-machine config
+/config/*.local.json
+/config/manual-servers.json
+
+# Tools / OS
+.vs/
+.vscode/
+*.user
+*.tmp
+Thumbs.db

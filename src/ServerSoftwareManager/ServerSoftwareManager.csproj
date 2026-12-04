@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ServerSoftwareManager</AssemblyName>
+    <RootNamespace>ServerSoftwareManager</RootNamespace>
+    <Version>0.9.0</Version>
+    <!-- Nur deutsche Ressourcen ausliefern (keine Sprachordner fr/ja/...). -->
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\icons\app.ico" Link="app.ico" />
+  </ItemGroup>
+
+  <!-- Veröffentlichen als eine EXE: dotnet publish -p:PublishProfile=SingleFile (siehe README). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.DirectoryServices" Version="8.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\config\settings.json" Link="config\settings.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\config\apps.json" Link="config\apps.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\config\eventlogs.json" Link="config\eventlogs.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+</Project>
