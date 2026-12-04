@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ServerSoftwareManager</AssemblyName>
     <RootNamespace>ServerSoftwareManager</RootNamespace>
-    <Version>0.9.0</Version>
+    <Version>0.10.0</Version>
     <!-- Nur deutsche Ressourcen ausliefern (keine Sprachordner fr/ja/...). -->
     <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
     <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>

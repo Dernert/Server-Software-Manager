@@ -57,6 +57,73 @@ public static class SelfTest
             Check("slow notice disposes cleanly", true);
         });
 
+        // --- F-16: updater (pure parts, no network) -------------------------
+        Guard("Updater (F-16)", () =>
+        {
+            Check("tag v0.10.0 → 0.10.0", SelfUpdate.NormalizeTag("v0.10.0") == "0.10.0");
+            Check("tag with suffix refused", SelfUpdate.NormalizeTag("v1.0.0-beta") == null && SelfUpdate.NormalizeTag("1.0") == null);
+            Check("0.10.0 newer than 0.9.0", SelfUpdate.IsNewer("v0.10.0", "0.9.0"));
+            Check("same or older not newer", !SelfUpdate.IsNewer("0.9.0", "0.9.0") && !SelfUpdate.IsNewer("0.8.9", "0.9.0"));
+            Check("current version has three parts", SelfUpdate.NormalizeTag(SelfUpdate.CurrentVersion) != null);
+
+            const string dl = "https://github.com/" + SelfUpdate.Repo + "/releases/download/v1.2.3/";
+            var rel = SelfUpdate.ParseRelease("{\"tag_name\":\"v1.2.3\",\"html_url\":\"https://github.com/" + SelfUpdate.Repo + "/releases/tag/v1.2.3\"," +
+                "\"body\":\"notes\",\"assets\":[{\"name\":\"apps.json\",\"browser_download_url\":\"" + dl + "apps.json\"}," +
+                "{\"name\":\"evil.exe\",\"browser_download_url\":\"https://evil.example/x.exe\"}]}");
+            Check("release parsed, foreign asset link dropped", rel != null && rel.Version == "1.2.3" && rel.Assets.ContainsKey("apps.json") && !rel.Assets.ContainsKey("evil.exe"));
+            Check("draft and pre-release ignored",
+                SelfUpdate.ParseRelease("{\"tag_name\":\"v9.0.0\",\"draft\":true}") == null && SelfUpdate.ParseRelease("{\"tag_name\":\"v9.0.0\",\"prerelease\":true}") == null);
+            Check("asset link of another repo refused", !SelfUpdate.IsAllowedAssetUrl("https://github.com/other/repo/releases/download/v1/x.exe")
+                  && !SelfUpdate.IsAllowedAssetUrl("http://github.com/" + SelfUpdate.Repo + "/releases/download/v1/x.exe"));
+            Check("redirect hosts", SelfUpdate.IsAllowedDownloadHost(new Uri("https://objects.githubusercontent.com/a"))
+                  && !SelfUpdate.IsAllowedDownloadHost(new Uri("https://githubusercontent.com.evil.example/a"))
+                  && !SelfUpdate.IsAllowedDownloadHost(new Uri("http://objects.githubusercontent.com/a")));
+            Check("targets: full build takes the full EXE and catalogs",
+                SelfUpdate.TargetOf(SelfUpdate.FullExe, false) == SelfUpdate.FullExe && SelfUpdate.TargetOf(SelfUpdate.SmallExe, false) == null
+                && SelfUpdate.TargetOf("apps.json", false) == Path.Combine("config", "apps.json") && SelfUpdate.TargetOf("settings.json", false) == null);
+            var h64 = new string('0', 64);
+            ReleaseFile Rf(string n) => new(n, h64, 1);
+            var full = new[] { Rf(SelfUpdate.FullExe), Rf(SelfUpdate.SmallExe), Rf("apps.json"), Rf("eventlogs.json") };
+            var plan = SelfUpdate.Plan(full, false, "SSM.exe");
+            Check("plan: EXE (own name) last, catalogs first", plan != null && plan.Count == 3 && plan[^1].Target == "SSM.exe"
+                  && plan[0].Target == Path.Combine("config", "apps.json"));
+            Check("plan: missing catalog refused (review F-16)", SelfUpdate.Plan(full.Take(3).ToList(), false, "SSM.exe") == null);
+            Check("plan: duplicate catalog refused (review F-16)", SelfUpdate.Plan(full.Append(Rf("apps.json")).ToList(), false, "SSM.exe") == null);
+            Check("plan: no EXE for this build refused", SelfUpdate.Plan(new[] { Rf(SelfUpdate.FullExe), Rf("apps.json"), Rf("eventlogs.json") }, true, "SSM.exe") == null);
+            Check("hops: API only api.github.com, assets only GitHub hosts",
+                SelfUpdate.IsAllowedHop(new Uri("https://api.github.com/repos/x"), true) && !SelfUpdate.IsAllowedHop(new Uri("https://objects.githubusercontent.com/a"), true)
+                && SelfUpdate.IsAllowedHop(new Uri("https://objects.githubusercontent.com/a"), false) && !SelfUpdate.IsAllowedHop(new Uri("https://evil.example/a"), false));
+            Check("targets: small build takes the small EXE",SelfUpdate.TargetOf(SelfUpdate.SmallExe, true) == SelfUpdate.FullExe && SelfUpdate.TargetOf(SelfUpdate.FullExe, true) == null);
+
+            // Vector signed by Windows PowerShell 5.1 (ECDsaCng, as tools/release.ps1 does) with a throwaway key
+            const string vPub = "owXWZWvFbcseV1dVJTf1chsPs5tJeCy1dEdTVv1O2PwXdwPoryKdR70dHqz7athBm2G6u8WT8siIGAwTkM3XMg==";
+            const string vSig = "6FH8tGwcvMdZkcRpwLvXu4u3mng3pE+1AtIgPqwBNGFUQCHHFc2Ga0s5YS8zJRv38ZWSfRP2ouEig76qGoE06A==";
+            var vMan = Convert.FromBase64String("ew0KICAgICJWZXJzaW9uIjogICIxLjIuMyIsDQogICAgIkZpbGVzIjogIFsNCiAgICAgICAgICAgICAgICAgIHsNCiAgICAgICAgICAgICAgICAgICAgICAiTmFtZSI6ICAiYXBwcy5qc29uIiwNCiAgICAgICAgICAgICAgICAgICAgICAiU2hhMjU2IjogICJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIiwNCiAgICAgICAgICAgICAgICAgICAgICAiU2l6ZSI6ICAxMA0KICAgICAgICAgICAgICAgICAgfQ0KICAgICAgICAgICAgICBdDQp9");
+            var files = SelfUpdate.VerifyManifest(vMan, vSig, "1.2.3", vPub);
+            Check("PowerShell-signed manifest verifies", files != null && files.Count == 1 && files[0].Name == "apps.json" && files[0].Size == 10);
+            Check("other version refused (no replay)", SelfUpdate.VerifyManifest(vMan, vSig, "1.2.4", vPub) == null);
+            var bad = (byte[])vMan.Clone();
+            bad[^3] ^= 1;
+            Check("changed manifest refused", SelfUpdate.VerifyManifest(bad, vSig, "1.2.3", vPub) == null);
+            Check("release key does not verify the test vector", SelfUpdate.VerifyManifest(vMan, vSig, "1.2.3") == null);
+            Check("garbage signature refused", SelfUpdate.VerifyManifest(vMan, "not base64!", "1.2.3", vPub) == null);
+
+            using var ec = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+            var q = ec.ExportParameters(false).Q;
+            var pub = Convert.ToBase64String(q.X!.Concat(q.Y!).ToArray());
+            byte[] Signed(string json, out string sig)
+            {
+                var b = System.Text.Encoding.UTF8.GetBytes(json);
+                sig = Convert.ToBase64String(ec.SignData(b, System.Security.Cryptography.HashAlgorithmName.SHA256));
+                return b;
+            }
+            var h = new string('a', 64);
+            var m1 = Signed("{\"Version\":\"1.2.3\",\"Files\":[{\"Name\":\"..\\\\x.exe\",\"Sha256\":\"" + h + "\",\"Size\":1}]}", out var s1);
+            Check("path in a file name refused", SelfUpdate.VerifyManifest(m1, s1, "1.2.3", pub) == null);
+            var m2 = Signed("{\"Version\":\"1.2.3\",\"Files\":[{\"Name\":\"apps.json\",\"Sha256\":\"xyz\",\"Size\":1}]}", out var s2);
+            Check("bad hash refused", SelfUpdate.VerifyManifest(m2, s2, "1.2.3", pub) == null);
+        });
+
         // --- VersionUtil -----------------------------------------------------
         Guard("VersionUtil", () =>
         {
@@ -499,7 +566,7 @@ public static class SelfTest
                 log.Append("mapping", null, "1 Zuordnung", "gespeichert");
                 var text = File.ReadAllText(log.FilePath);
                 Check("3 lines, chain intact", log.Verify() is { Ok: true, Lines: 3 }, log.Verify().Message);
-                Check("no secrets in the log", !text.Contains("S3cr3t!") && !text.Contains("Geheim1") && !text.Contains("abc\""), text);
+                Check("no secrets in the log", !text.Contains("S3cr3t!") && !text.Contains("Geheim1") && !text.Contains("token: abc") && text.Contains("token=***"), text);
                 Check("credential user recorded, not the password", text.Contains("\"CredentialUser\":\"DEMO\\\\admin\""), text);
                 Check("newline in a value stays one line", File.ReadAllLines(log.FilePath).Length == 3);
 

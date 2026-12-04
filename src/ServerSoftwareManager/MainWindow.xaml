@@ -114,6 +114,13 @@
                             Visibility="{Binding IsDemo, Converter={StaticResource BoolVis}}">
                         <TextBlock Text="Demo-Modus" />
                     </Border>
+                    <Button Style="{StaticResource TitleButton}" Margin="8,0,0,0" Padding="0" Command="{Binding UpdateCommand}"
+                            Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}"
+                            ToolTip="Neue Version auf GitHub. Klick: Änderungen ansehen und aktualisieren (mit Rückfrage).">
+                        <Border Style="{StaticResource PillOk}">
+                            <TextBlock Text="{Binding UpdateText}" />
+                        </Border>
+                    </Button>
                     <Image Source="{DynamicResource Theme.Decor}" Height="38" Margin="14,0,0,0" Stretch="Uniform"
                            RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False" />
                 </StackPanel>

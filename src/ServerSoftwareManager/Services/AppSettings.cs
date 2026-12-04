@@ -135,7 +135,10 @@ public sealed class AppSettings
     /// <summary>Index (source2.msix) neu laden, wenn älter als N Stunden.</summary>
     public int WingetIndexHours { get; set; } = 24;
 
-    public static string FilePath => Path.Combine(AppContext.BaseDirectory, "config", "settings.json");
+    /// <summary>F-16: at start, look for a newer release of this tool on GitHub and offer it (never installs on its own).</summary>
+    public bool UpdateCheck { get; set; } = true;
+
+    public static string FilePath =>Path.Combine(AppContext.BaseDirectory, "config", "settings.json");
 
     public static AppSettings Load()
     {

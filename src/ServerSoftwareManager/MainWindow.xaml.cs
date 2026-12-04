@@ -18,6 +18,7 @@ public partial class MainWindow : Window
         DataContext = _vm;
         Closed += (_, _) => _vm.Dispose();
         PreviewKeyDown += OnPreviewKeyDown;
+        Loaded += async (_, _) => await _vm.CheckForUpdateAsync();   // F-16
     }
 
     /// <summary>Strg+K: Suche in der Titelzeile.</summary>

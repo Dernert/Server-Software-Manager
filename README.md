@@ -7,6 +7,10 @@ roles, services, SQL Server, event logs) and handles Windows Updates.
 
 > The user interface is **German**. Status: beta (0.x). Use it on a test server first.
 
+> **Built with AI.** This tool was developed with the help of AI coding assistants: they wrote most of the code
+> and reviewed each other's work, guided, tested and approved by a human admin. Read the code and test it in
+> your own environment before you use it on production servers.
+
 ![Packages page (demo mode)](docs/screenshots/m9-04-pakete.png)
 
 ## Features
@@ -41,11 +45,19 @@ roles, services, SQL Server, event logs) and handles Windows Updates.
 - Optional: `PsExec64.exe` (Sysinternals) next to the EXE for servers without WinRM. Not included.
 
 ## Download
-See [Releases](../../releases). Two builds:
+See [Releases](../../releases).
+- **First install:** `ServerSoftwareManager-<version>.zip` (EXE plus `config\`), unpack into a folder of its own.
 - `ServerSoftwareManager.exe`: self-contained, about 65 MB, no prerequisites.
-- `ServerSoftwareManager-small.zip`: about 2 MB, needs the .NET 8 Desktop Runtime.
+- `ServerSoftwareManager-small.exe`: about 3 MB, needs the .NET 8 Desktop Runtime. The updater keeps the EXE name.
 
-Put `config\` next to the EXE. Settings: `config\settings.json`; app catalog: `config\apps.json`.
+Settings: `config\settings.json`; app catalog: `config\apps.json`.
+
+## Updates
+At start the tool asks GitHub for the latest release (`UpdateCheck` in `settings.json`, default on). A newer
+version shows up as a pill in the title bar; nothing is installed without your confirmation. The updater checks
+a signed file list (ECDSA P-256, public key built into the EXE) and the SHA256 of every file, then replaces the
+EXE and the shipped catalogs `config\apps.json` and `config\eventlogs.json`. `settings.json` and `*.local.json`
+stay as they are. The program folder must be writable for the user running the tool.
 
 ## Build
 .NET 8 SDK on Windows.

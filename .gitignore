@@ -4,6 +4,7 @@ obj/
 /build/
 /publish/
 /publish-small/
+/release/
 
 # Runtime data next to the EXE (never commit: inventory, server names, logs, downloads)
 /data/

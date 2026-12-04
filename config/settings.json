@@ -40,5 +40,6 @@
   "ReportEventMessages": true,
   "UseWinget": true,
   "WingetCdn": "https://cdn.winget.microsoft.com/cache",
-  "WingetIndexHours": 24
+  "WingetIndexHours": 24,
+  "UpdateCheck": true
 }

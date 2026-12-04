@@ -37,6 +37,7 @@ public partial class App : Application
             Environment.Exit(DialogPreview.Render(e.Args[1]));
         }
         base.OnStartup(e);
+        SelfUpdate.CleanupOld();   // F-16: files of the previous version
         new MainWindow().Show();
     }
 
@@ -52,7 +53,7 @@ public partial class App : Application
         Mutex? mtx = null;
         try
         {
-            mtx = new Mutex(false, @"Global\ServerSoftwareManager-Cli");
+            mtx = new Mutex(false, SelfUpdate.CliMutexName);   // F-16: the updater takes it too
             bool got;
             // A maintenance window waits up to 15 minutes for a scheduled scan to finish instead of being missed (M9-12)
             try { got = mtx.WaitOne(o.WindowId != null ? TimeSpan.FromMinutes(15) : TimeSpan.Zero); } catch (AbandonedMutexException) { got = true; }
