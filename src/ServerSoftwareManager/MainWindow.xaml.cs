@@ -37,11 +37,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnSwatch(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string key }) ThemeService.Choose(key);
-    }
-
     /// <summary>Menüknöpfe ("Daten holen ▾", "Rollout ▾", "⋯"): ihr ContextMenu unter dem Knopf öffnen.</summary>
     private void OnMenuButton(object sender, RoutedEventArgs e)
     {

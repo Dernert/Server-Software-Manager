@@ -11,7 +11,7 @@ roles, services, SQL Server, event logs) and handles Windows Updates.
 > and reviewed each other's work, guided, tested and approved by a human admin. Read the code and test it in
 > your own environment before you use it on production servers.
 
-![Packages page (demo mode)](docs/screenshots/m9-04-pakete.png)
+![Server list (demo mode)](docs/screenshots/f-18-server.png)
 
 ## Features
 - **Servers from AD** via LDAP (no RSAT needed), optional clients (inventory only).

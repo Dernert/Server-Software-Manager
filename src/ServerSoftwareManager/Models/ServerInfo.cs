@@ -113,13 +113,13 @@ public sealed class ServerInfo : ObservableObject
         OnPropertyChanged(nameof(KindText));
         OnPropertyChanged(nameof(OsKnown));
         OnPropertyChanged(nameof(PatchCritical));
-        OnPropertyChanged(nameof(PatchText));
+        OnPropertyChanged(nameof(PatchText)); OnPropertyChanged(nameof(PatchAgeText));
         OnPropertyChanged(nameof(RebootText));
         OnPropertyChanged(nameof(RebootPending)); OnPropertyChanged(nameof(ShowRebootButton));
         OnPropertyChanged(nameof(LowDisk));
         OnPropertyChanged(nameof(SqlOutdated));
         OnPropertyChanged(nameof(SqlInstances));
-        OnPropertyChanged(nameof(AlertsText));
+        OnPropertyChanged(nameof(AlertsText)); OnPropertyChanged(nameof(AlertsTip));
     }
 
     private Services.EolInfo? _osEol;
@@ -133,7 +133,7 @@ public sealed class ServerInfo : ObservableObject
             OnPropertyChanged(nameof(OsEolReached));
             OnPropertyChanged(nameof(OsEolSoon));
             OnPropertyChanged(nameof(OsSupportText));
-            OnPropertyChanged(nameof(AlertsText));
+            OnPropertyChanged(nameof(AlertsText)); OnPropertyChanged(nameof(AlertsTip));
         }
     }
 
@@ -150,7 +150,7 @@ public sealed class ServerInfo : ObservableObject
             OnPropertyChanged(nameof(WindowsUpdatesText));
             OnPropertyChanged(nameof(MissingSecurity));
             OnPropertyChanged(nameof(UpdatesTabHeader));
-            OnPropertyChanged(nameof(AlertsText));
+            OnPropertyChanged(nameof(AlertsText)); OnPropertyChanged(nameof(AlertsTip));
         }
     }
 
@@ -186,7 +186,7 @@ public sealed class ServerInfo : ObservableObject
         OnPropertyChanged(nameof(EventCritical));
         OnPropertyChanged(nameof(EventErrors));
         OnPropertyChanged(nameof(EventsText));
-        OnPropertyChanged(nameof(AlertsText));
+        OnPropertyChanged(nameof(AlertsText)); OnPropertyChanged(nameof(AlertsTip));
     }
 
     private int EventCount(int level) => Events?.Groups.Where(g => g.Level == level && !g.Ignored).Sum(g => g.Count) ?? 0;
@@ -227,7 +227,7 @@ public sealed class ServerInfo : ObservableObject
         OnPropertyChanged(nameof(HistoryRebootText));
         OnPropertyChanged(nameof(RebootPending)); OnPropertyChanged(nameof(ShowRebootButton));
         OnPropertyChanged(nameof(RebootText));
-        OnPropertyChanged(nameof(AlertsText));
+        OnPropertyChanged(nameof(AlertsText)); OnPropertyChanged(nameof(AlertsTip));
     }
 
     private string? _pilotText;
@@ -281,6 +281,29 @@ public sealed class ServerInfo : ObservableObject
         }
     }
 
+    /// <summary>F-18: tooltip of the warning icon in the server list, one alert per line in full words.</summary>
+    public string AlertsTip
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (PatchCritical) parts.Add(SysInfo?.DaysSincePatch is int d ? $"Letzter Patch vor {d} Tagen" : "Kein Patch gefunden");
+            if (RebootPending) parts.Add("Neustart ausstehend");
+            if (LowDisk) parts.Add("Wenig freier Speicher");
+            if (SqlOutdated) parts.Add("SQL Server veraltet oder ohne Support");
+            if (MissingSecurity > 0) parts.Add($"{MissingSecurity} Sicherheitsupdates fehlen");
+            if (EventCritical > 0) parts.Add($"{EventCritical} kritische Ereignisse");
+            if (EolCount > 0) parts.Add($"{EolCount} Programme ohne Support");
+            if (BlockedCount > 0) parts.Add($"{BlockedCount} unerwünschte Programme");
+            if (OsEolReached) parts.Add("Betriebssystem ohne Support");
+            else if (OsEolSoon) parts.Add("Betriebssystem-Support endet bald");
+            return string.Join("\n", parts);
+        }
+    }
+
+    /// <summary>F-18: days since the last patch for the server list, e.g. "vor 43 T"; empty when unknown.</summary>
+    public string PatchAgeText => SysInfo?.DaysSincePatch is int d ? $"vor {d} T" : "";
+
     public int OutdatedCount => Software.Count(s => s.Status == SoftwareStatus.Outdated);
     /// <summary>Installationen ohne Support (Software, ohne Betriebssystem).</summary>
     public int EolCount => Software.Count(s => s.SupportEnded);
@@ -292,7 +315,7 @@ public sealed class ServerInfo : ObservableObject
 
     public void RefreshCounts()
     {
-        OnPropertyChanged(nameof(AlertsText));
+        OnPropertyChanged(nameof(AlertsText)); OnPropertyChanged(nameof(AlertsTip));
         OnPropertyChanged(nameof(OutdatedCount));
         OnPropertyChanged(nameof(OutdatedBadge));
         OnPropertyChanged(nameof(EolCount));

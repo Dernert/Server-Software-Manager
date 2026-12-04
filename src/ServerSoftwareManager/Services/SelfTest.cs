@@ -784,6 +784,8 @@ public static class SelfTest
             Check("status text and tooltip", tv.StatusText == "unerwünscht" && tv.NoteText!.StartsWith("unerwünscht: Fernwartung"));
             Check("rule without reason gets a default text", rar.BlockedReason == "auf der Liste unerwünschter Software");
             Check("counts and alert", srv.BlockedCount == 2 && srv.OutdatedCount == 0 && srv.AlertsText.Contains("Unerwünscht 2"));
+            // F-18: server list tooltip (one alert per line) and patch age (empty without inventory)
+            Check("alert tooltip in full words", srv.AlertsTip.Split('\n').Contains("2 unerwünschte Programme") && srv.PatchAgeText == "");
             new AppCatalog().ApplyBlocked(new[] { srv });
             Check("rule removed = status back", tv.Status == SoftwareStatus.Outdated && srv.BlockedCount == 0);
 

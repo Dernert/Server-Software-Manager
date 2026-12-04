@@ -39,6 +39,24 @@
                 <RadioButton x:Name="Dark" GroupName="Base">
                     <StackPanel><TextBlock Text="Dunkel" /><TextBlock Text="Für dunkle Räume" Style="{StaticResource Hint}" /></StackPanel>
                 </RadioButton>
+                <!-- F-18: fixed seasonal theme, moved here from the main window's side bar -->
+                <TextBlock Text="Oder ein Saison-Theme fest wählen" Margin="0,14,0,8" />
+                <ItemsControl x:Name="Swatches" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="66" Margin="0,0,4,6">
+                                <RadioButton Style="{StaticResource Swatch}" GroupName="Base" Background="{Binding Swatch}" Margin="0"
+                                             IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                             ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                                <TextBlock Text="{Binding Name}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource B.Muted}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
 

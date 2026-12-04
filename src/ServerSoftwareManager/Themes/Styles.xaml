@@ -30,39 +30,61 @@
         <Setter Property="CornerRadius" Value="12" />
     </Style>
 
-    <Style x:Key="Pill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="999" />
-        <Setter Property="Padding" Value="8,1,8,2" />
+    <!-- F-18: status marks are a colored dot plus text (owner mockup T2), no box. The dot takes the text color,
+         so the old Background setters in derived styles and triggers have no visible effect.
+         BorderBrush overrides the dot color. -->
+    <Style x:Key="Pill" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="{DynamicResource B.NeuBg}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource B.NeuFg}" />
-        <Setter Property="TextElement.FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource B.NeuFg}" />
+        <!-- dot color; defaults to the text color, title bar and side bar set a Dot* brush with their own text color -->
+        <Setter Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Ellipse Width="7" Height="7" Margin="0,1,5,0" VerticalAlignment="Center" Fill="{TemplateBinding BorderBrush}" />
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
-    <Style x:Key="PillWarn" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <!-- F-18: counts (owner mockup Z1): plain warn-colored text instead of a round badge -->
+    <Style x:Key="CountText" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource B.WarnFg}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="PillWarn" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Setter Property="Background" Value="{DynamicResource B.WarnBg}" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource B.WarnFg}" />
     </Style>
-    <Style x:Key="PillOk" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style x:Key="PillOk" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Setter Property="Background" Value="{DynamicResource B.OkBg}" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource B.OkFg}" />
     </Style>
-    <Style x:Key="PillErr" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style x:Key="PillErr" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Setter Property="Background" Value="{DynamicResource B.ErrBg}" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource B.ErrFg}" />
     </Style>
-    <Style x:Key="PillInfo" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style x:Key="PillInfo" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Setter Property="Background" Value="{DynamicResource B.AccentSoft}" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource B.AccentStrong}" />
     </Style>
 
     <!-- Status-Pille Software (DataContext = SoftwareEntry) -->
     <!-- Ereignis-Stufe (M18): 1 kritisch, 2 Fehler, 3 Warnung, 0 Sicherheit -->
-    <Style x:Key="EventPill" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style x:Key="EventPill" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Style.Triggers>
             <DataTrigger Binding="{Binding Level}" Value="1">
-                <Setter Property="Background" Value="{DynamicResource B.ErrFg}" />
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource B.Surface}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource B.ErrFg}" />
+                <Setter Property="FontWeight" Value="Bold" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Level}" Value="2">
                 <Setter Property="Background" Value="{DynamicResource B.ErrBg}" />
@@ -78,7 +100,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="SoftwarePill" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style x:Key="SoftwarePill" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Style.Triggers>
             <DataTrigger Binding="{Binding Status}" Value="Current">
                 <Setter Property="Background" Value="{DynamicResource B.OkBg}" />
@@ -106,7 +128,7 @@
     </Style>
 
     <!-- Status-Pille SQL (DataContext = SqlInstance) -->
-    <Style x:Key="SqlPill" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style x:Key="SqlPill" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
         <Style.Triggers>
             <DataTrigger Binding="{Binding Status}" Value="Current">
                 <Setter Property="Background" Value="{DynamicResource B.OkBg}" />
@@ -356,21 +378,22 @@
         <Setter Property="Margin" Value="0,0,10,0" />
     </Style>
 
-    <!-- Farbkreis für die Theme-Wahl -->
-    <Style x:Key="Swatch" TargetType="Button">
-        <Setter Property="Width" Value="26" />
-        <Setter Property="Height" Value="26" />
+    <!-- Farbkreis für die Theme-Wahl (F-18: im Darstellung-Dialog, RadioButton in der Gruppe der Basis-Themes) -->
+    <Style x:Key="Swatch" TargetType="RadioButton">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Button">
+                <ControlTemplate TargetType="RadioButton">
                     <Grid>
                         <Ellipse x:Name="Ring" Stroke="Transparent" StrokeThickness="2" />
                         <Ellipse Margin="3" Fill="{TemplateBinding Background}" Stroke="{DynamicResource B.Control}" StrokeThickness="1" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource B.Muted}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource B.Accent}" /></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource B.Accent}" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -72,10 +72,10 @@
                                   Data="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" />
                         </Border>
                         <TextBlock Text="{Binding IdentityText}" VerticalAlignment="Center" FontSize="12" />
-                        <Border Style="{StaticResource PillInfo}" Margin="8,0,0,0"
+                        <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" Foreground="{DynamicResource B.TitleText}" BorderBrush="{DynamicResource B.DotWarn}"
                                 Visibility="{Binding HasAlternateCredential, Converter={StaticResource BoolVis}}">
                             <TextBlock Text="andere Anmeldedaten" />
-                        </Border>
+                        </ContentControl>
                     </StackPanel>
                 </Button>
                 <Border DockPanel.Dock="Right" Width="320" Height="34" CornerRadius="8" Background="{DynamicResource B.TitleInput}"
@@ -96,8 +96,9 @@
                                 <Binding Path="Text" ElementName="SearchBox" Converter="{StaticResource NullVis}" ConverterParameter="Invert" />
                             </TextBlock.Visibility>
                         </TextBlock>
-                        <Border Grid.Column="2" BorderBrush="{DynamicResource B.TitleBorder}" BorderThickness="1" CornerRadius="4" Padding="5,0">
-                            <TextBlock Text="Strg K" FontSize="11" Foreground="{DynamicResource B.TitleMuted}" />
+                        <Border Grid.Column="2" BorderBrush="{DynamicResource B.TitleBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1,5,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="Strg K" FontSize="10" Foreground="{DynamicResource B.TitleMuted}" />
                         </Border>
                     </Grid>
                 </Border>
@@ -110,16 +111,16 @@
                         <TextBlock Text="ServerSoftwareManager" FontWeight="SemiBold" FontSize="14" />
                         <TextBlock Text="{Binding DomainText}" FontSize="11" Foreground="{DynamicResource B.TitleMuted}" />
                     </StackPanel>
-                    <Border Style="{StaticResource PillWarn}" Margin="12,0,0,0"
+                    <ContentControl Style="{StaticResource PillWarn}" Margin="12,0,0,0" Foreground="{DynamicResource B.TitleText}" BorderBrush="{DynamicResource B.DotWarn}"
                             Visibility="{Binding IsDemo, Converter={StaticResource BoolVis}}">
                         <TextBlock Text="Demo-Modus" />
-                    </Border>
+                    </ContentControl>
                     <Button Style="{StaticResource TitleButton}" Margin="8,0,0,0" Padding="0" Command="{Binding UpdateCommand}"
                             Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}"
                             ToolTip="Neue Version auf GitHub. Klick: Änderungen ansehen und aktualisieren (mit Rückfrage).">
-                        <Border Style="{StaticResource PillOk}">
+                        <ContentControl Style="{StaticResource PillOk}" Foreground="{DynamicResource B.TitleText}" BorderBrush="{DynamicResource B.DotOk}">
                             <TextBlock Text="{Binding UpdateText}" />
-                        </Border>
+                        </ContentControl>
                     </Button>
                     <Image Source="{DynamicResource Theme.Decor}" Height="38" Margin="14,0,0,0" Stretch="Uniform"
                            RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False" />
@@ -150,25 +151,8 @@
                 BorderThickness="0,0,1,0" Padding="10,14" TextElement.Foreground="{DynamicResource B.NavText}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
-                    <Border Style="{StaticResource Card}" Padding="10,10,4,6">
-                        <StackPanel>
-                            <TextBlock Text="THEME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource B.Muted}" Margin="0,0,0,8" />
-                            <ItemsControl ItemsSource="{x:Static svc:ThemeService.Choices}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Style="{StaticResource Swatch}" Background="{Binding Swatch}" Tag="{Binding Key}"
-                                                ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" Click="OnSwatch" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Text="{DynamicResource Theme.Label}" FontSize="12" Foreground="{DynamicResource B.Text}"
-                                       TextWrapping="Wrap" Margin="0,0,6,2" />
-                        </StackPanel>
-                    </Border>
-                    <Button Style="{StaticResource NavAction}" Margin="0,6,0,0" Click="OnAppearance">
+                    <!-- F-18: theme swatches moved into the Darstellung dialog -->
+                    <Button Style="{StaticResource NavAction}" Click="OnAppearance">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource NavIcon}" Data="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4" />
                             <TextBlock Text="Darstellung …" />
@@ -234,10 +218,10 @@
                     <Button Style="{StaticResource NavAction}" Command="{Binding MapCommand}"
                             ToolTip="Vorschläge für nicht zugeordnete Software (winget) bestätigen oder als Komponente/extern verwaltet einordnen">
                         <DockPanel>
-                            <Border DockPanel.Dock="Right" Style="{StaticResource PillWarn}"
-                                    Visibility="{Binding NavMapping, Converter={StaticResource NullVis}}">
-                                <TextBlock Text="{Binding NavMapping}" />
-                            </Border>
+                            <!-- F-18: side bar can be dark in light themes: side bar text color, warn-colored dot -->
+                            <ContentControl DockPanel.Dock="Right" Style="{StaticResource PillWarn}" Foreground="{DynamicResource B.NavText}"
+                                            BorderBrush="{DynamicResource B.DotWarn}" Content="{Binding NavMapping}"
+                                            Visibility="{Binding NavMapping, Converter={StaticResource NullVis}}" />
                             <Path Style="{StaticResource NavIcon}" Data="M8 7h12M8 7l3-3M8 7l3 3M16 17H4M16 17l-3-3M16 17l-3 3" />
                             <TextBlock Text="Zuordnen …" VerticalAlignment="Center" />
                         </DockPanel>
@@ -426,27 +410,48 @@
                                 <DataTemplate>
                                     <DockPanel>
                                         <Ellipse Style="{StaticResource StatusDot}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                        <!-- M19: Client-Marke (nur Inventar) -->
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource PillInfo}" Margin="0,0,6,0" ToolTip="Client: nur Inventar und Doku, keine Installation"
-                                                Visibility="{Binding IsClient, Converter={StaticResource BoolVis}}">
-                                            <TextBlock Text="Client" FontWeight="Normal" FontSize="11" />
-                                        </Border>
-                                        <!-- M6-09: Pilot-Marke ("Pilot" von Hand, "Pilot (OU)" per Regel) -->
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource PillInfo}" Margin="0,0,6,0" ToolTip="Pilotgruppe: bekommt Updates zuerst"
-                                                Visibility="{Binding PilotText, Converter={StaticResource NullVis}}">
-                                            <TextBlock Text="{Binding PilotText}" FontWeight="Normal" FontSize="11" />
-                                        </Border>
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource PillWarn}" ToolTip="veraltete Software"
-                                                Visibility="{Binding OutdatedBadge, Converter={StaticResource NullVis}}">
-                                            <TextBlock Text="{Binding OutdatedBadge}" FontWeight="Normal" />
-                                        </Border>
+                                        <!-- F-18: right column = outdated count, warning icon with all alerts, days since last patch -->
+                                        <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding OutdatedBadge, StringFormat={}{0} veraltet}" Style="{StaticResource CountText}"
+                                                       HorizontalAlignment="Right" ToolTip="veraltete Software"
+                                                       Visibility="{Binding OutdatedBadge, Converter={StaticResource NullVis}}" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource B.WarnFg}" StrokeThickness="2"
+                                                      StrokeLineJoin="Round" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                      Data="M12 3L22 21H2Z M12 10V15 M12 18V18.5" ToolTip="{Binding AlertsTip}"
+                                                      AutomationProperties.Name="{Binding AlertsTip}"
+                                                      Visibility="{Binding AlertsTip, Converter={StaticResource NullVis}}" />
+                                                <TextBlock Text="{Binding PatchAgeText}" FontSize="11" FontWeight="Normal" ToolTip="Tage seit dem letzten Patch"
+                                                           Visibility="{Binding PatchAgeText, Converter={StaticResource NullVis}}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource B.Muted}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding PatchCritical}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource B.ErrFg}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </StackPanel>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Name}" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" />
+                                                <!-- M19: Client-Marke (nur Inventar); F-18: next to the name -->
+                                                <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" ToolTip="Client: nur Inventar und Doku, keine Installation"
+                                                        Visibility="{Binding IsClient, Converter={StaticResource BoolVis}}">
+                                                    <TextBlock Text="Client" FontWeight="Normal" FontSize="11" />
+                                                </ContentControl>
+                                                <!-- M6-09: Pilot-Marke ("Pilot" von Hand, "Pilot (OU)" per Regel) -->
+                                                <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" ToolTip="Pilotgruppe: bekommt Updates zuerst"
+                                                        Visibility="{Binding PilotText, Converter={StaticResource NullVis}}">
+                                                    <TextBlock Text="{Binding PilotText}" FontWeight="Normal" FontSize="11" />
+                                                </ContentControl>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding OperatingSystem}" FontSize="11" FontWeight="Normal"
                                                        Foreground="{DynamicResource B.Muted}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding AlertsText}" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource B.ErrFg}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Visibility="{Binding AlertsText, Converter={StaticResource NullVis}}" />
                                             <!-- M15-04: reboot wait state -->
                                             <TextBlock Text="{Binding RebootState}" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource B.Muted}"
                                                        TextTrimming="CharacterEllipsis"
@@ -493,26 +498,26 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" />
-                                        <Border Style="{StaticResource PillWarn}" Margin="10,2,0,0"
+                                        <ContentControl Style="{StaticResource PillWarn}" Margin="10,2,0,0"
                                                 Visibility="{Binding RebootPending, Converter={StaticResource BoolVis}}">
                                             <TextBlock Text="Neustart ausstehend" />
-                                        </Border>
-                                        <Border Style="{StaticResource PillInfo}" Margin="6,2,0,0"
+                                        </ContentControl>
+                                        <ContentControl Style="{StaticResource PillInfo}" Margin="6,2,0,0"
                                                 Visibility="{Binding RebootState, Converter={StaticResource NullVis}}">
                                             <TextBlock Text="{Binding RebootState}" />
-                                        </Border>
-                                        <Border Style="{StaticResource PillErr}" Margin="6,2,0,0"
+                                        </ContentControl>
+                                        <ContentControl Style="{StaticResource PillErr}" Margin="6,2,0,0"
                                                 Visibility="{Binding PatchCritical, Converter={StaticResource BoolVis}}">
                                             <TextBlock Text="Patch kritisch" />
-                                        </Border>
-                                        <Border Style="{StaticResource PillErr}" Margin="6,2,0,0" ToolTip="{Binding OsEol.Release.Label}"
+                                        </ContentControl>
+                                        <ContentControl Style="{StaticResource PillErr}" Margin="6,2,0,0" ToolTip="{Binding OsEol.Release.Label}"
                                                 Visibility="{Binding OsEolReached, Converter={StaticResource BoolVis}}">
                                             <TextBlock Text="OS ohne Support" />
-                                        </Border>
-                                        <Border Style="{StaticResource PillWarn}" Margin="6,2,0,0" ToolTip="{Binding OsSupportText}"
+                                        </ContentControl>
+                                        <ContentControl Style="{StaticResource PillWarn}" Margin="6,2,0,0" ToolTip="{Binding OsSupportText}"
                                                 Visibility="{Binding OsEolSoon, Converter={StaticResource BoolVis}}">
                                             <TextBlock Text="OS-Support endet bald" />
-                                        </Border>
+                                        </ContentControl>
                                     </StackPanel>
                                     <TextBlock Text="{Binding AccessText}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -709,9 +714,9 @@
                                                 <DataGridTemplateColumn Header="Status" Width="112" SortMemberPath="StatusText">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <Border Style="{StaticResource SoftwarePill}" ToolTip="{Binding NoteText}" ToolTipService.ShowOnDisabled="True">
+                                                            <ContentControl Style="{StaticResource SoftwarePill}" ToolTip="{Binding NoteText}" ToolTipService.ShowOnDisabled="True">
                                                                 <TextBlock Text="{Binding StatusText}" />
-                                                            </Border>
+                                                            </ContentControl>
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
@@ -958,10 +963,9 @@
                                                 <DataGridTemplateColumn Header="Schweregrad" Width="100" SortMemberPath="Severity">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="999" Padding="8,1,8,2">
-                                                                <Border.Style>
-                                                                    <Style TargetType="Border">
-                                                                        <Setter Property="Background" Value="Transparent" />
+                                                            <ContentControl>
+                                                                <ContentControl.Style>
+                                                                    <Style TargetType="ContentControl" BasedOn="{StaticResource Pill}">
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding Severity}" Value="Critical">
                                                                                 <Setter Property="Background" Value="{DynamicResource B.ErrBg}" />
@@ -973,9 +977,9 @@
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
-                                                                </Border.Style>
+                                                                </ContentControl.Style>
                                                                 <TextBlock Text="{Binding SeverityText}" FontSize="11" />
-                                                            </Border>
+                                                            </ContentControl>
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
@@ -1064,9 +1068,9 @@
                                                 <DataGridTemplateColumn Header="Status" Width="*" SortMemberPath="Status">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <Border Style="{StaticResource SqlPill}" ToolTip="{Binding StatusText}">
+                                                            <ContentControl Style="{StaticResource SqlPill}" ToolTip="{Binding StatusText}">
                                                                 <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
-                                                            </Border>
+                                                            </ContentControl>
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
@@ -1102,9 +1106,9 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Margin="4,2" ToolTip="{Binding Reason}">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                                                    <ContentControl Margin="4,2" ToolTip="{Binding Reason}">
+                                                        <ContentControl.Style>
+                                                            <Style TargetType="ContentControl" BasedOn="{StaticResource Pill}">
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding HasErrors}" Value="True">
                                                                         <Setter Property="Background" Value="{DynamicResource B.ErrBg}" />
@@ -1112,9 +1116,9 @@
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
-                                                        </Border.Style>
+                                                        </ContentControl.Style>
                                                         <TextBlock Text="{Binding Text}" />
-                                                    </Border>
+                                                    </ContentControl>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -1146,7 +1150,7 @@
                                                     <DataGridTemplateColumn Header="Stufe" Width="86" SortMemberPath="Level">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
-                                                                <Border Style="{StaticResource EventPill}"><TextBlock Text="{Binding LevelText}" /></Border>
+                                                                <ContentControl Style="{StaticResource EventPill}"><TextBlock Text="{Binding LevelText}" /></ContentControl>
                                                             </DataTemplate>
                                                         </DataGridTemplateColumn.CellTemplate>
                                                     </DataGridTemplateColumn>
@@ -1227,10 +1231,9 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource PillWarn}" ToolTip="veraltete Installationen"
-                                                Visibility="{Binding OutdatedBadge, Converter={StaticResource NullVis}}">
-                                            <TextBlock Text="{Binding OutdatedBadge}" FontWeight="Normal" />
-                                        </Border>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding OutdatedBadge, StringFormat={}{0} veraltet}" Style="{StaticResource CountText}"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="veraltete Installationen"
+                                                   Visibility="{Binding OutdatedBadge, Converter={StaticResource NullVis}}" />
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock FontSize="11" FontWeight="Normal" Foreground="{DynamicResource B.Muted}" TextTrimming="CharacterEllipsis">
@@ -1305,9 +1308,9 @@
                                         <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="Entry.StatusText">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border DataContext="{Binding Entry}" Style="{StaticResource SoftwarePill}" ToolTip="{Binding NoteText}">
+                                                    <ContentControl DataContext="{Binding Entry}" Style="{StaticResource SoftwarePill}" ToolTip="{Binding NoteText}">
                                                         <TextBlock Text="{Binding StatusText}" />
-                                                    </Border>
+                                                    </ContentControl>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -1322,7 +1325,7 @@
             <!-- ===== Seite: Pakete (M9-04, Mockup M9-03) ===== -->
             <Grid Grid.Row="2" Visibility="{Binding IsPackagesPage, Converter={StaticResource BoolVis}}">
                 <Grid.Resources>
-                    <Style x:Key="SignaturePill" TargetType="Border" BasedOn="{StaticResource Pill}">
+                    <Style x:Key="SignaturePill" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SignatureState}" Value="ok">
                                 <Setter Property="Background" Value="{DynamicResource B.OkBg}" />
@@ -1385,9 +1388,9 @@
                                                 <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource B.Muted}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                             <TextBlock Grid.Column="1" Text="{Binding NewestVersion}" VerticalAlignment="Center" FontWeight="Normal" />
-                                            <Border Grid.Column="2" Style="{StaticResource SignaturePill}" ToolTip="{Binding SignatureDetail}">
+                                            <ContentControl Grid.Column="2" Style="{StaticResource SignaturePill}" ToolTip="{Binding SignatureDetail}">
                                                 <TextBlock Text="{Binding SignatureText}" FontWeight="Normal" />
-                                            </Border>
+                                            </ContentControl>
                                             <TextBlock Grid.Column="3" Text="{Binding ServerText}" VerticalAlignment="Center" FontWeight="Normal" TextTrimming="CharacterEllipsis" />
                                         </Grid>
                                     </DataTemplate>
@@ -1531,9 +1534,9 @@
                                     <DataGridTemplateColumn Header="Ergebnis" Width="140" SortMemberPath="ResultText">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Border ToolTip="{Binding Record.Message}">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border" BasedOn="{StaticResource PillOk}">
+                                                <ContentControl ToolTip="{Binding Record.Message}">
+                                                    <ContentControl.Style>
+                                                        <Style TargetType="ContentControl" BasedOn="{StaticResource PillOk}">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding State}" Value="warn">
                                                                     <Setter Property="Background" Value="{DynamicResource B.WarnBg}" />
@@ -1545,9 +1548,9 @@
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </Border.Style>
+                                                    </ContentControl.Style>
                                                     <TextBlock Text="{Binding ResultText}" />
-                                                </Border>
+                                                </ContentControl>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -1628,9 +1631,9 @@
                                 <DataGridTemplateColumn Header="Status" Width="*" SortMemberPath="Instance.Status">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border DataContext="{Binding Instance}" Style="{StaticResource SqlPill}" ToolTip="{Binding StatusText}">
+                                            <ContentControl DataContext="{Binding Instance}" Style="{StaticResource SqlPill}" ToolTip="{Binding StatusText}">
                                                 <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
-                                            </Border>
+                                            </ContentControl>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
