@@ -202,7 +202,7 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
 
         // System und Patchstand (M8)
         sb.Append($"<h2>System and patch level</h2><p class=\"muted\">Patch level critical after {ServerInfo.PatchCriticalDays} days without a hotfix, " +
-                  $"disk space low below {ServerInfo.DiskWarnPercent:0.#} % free.</p>");
+                  string.Create(System.Globalization.CultureInfo.InvariantCulture, $"disk space low below {ServerInfo.DiskWarnPercent:0.#} % free.</p>"));
         sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>OS / Build</th><th>Platform</th><th>CPU / RAM</th>" +
                   "<th>Uptime</th><th>Last patch</th><th>Restart</th><th>Disk (min. free)</th><th>Services stopped</th></tr></thead><tbody>");
         foreach (var s in ordered)
@@ -213,7 +213,7 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
                 sb.Append($"<tr><td>{H(s.Name)}</td><td colspan=\"8\" class=\"muted\">no system data</td></tr>");
                 continue;
             }
-            var disk = si.MinFreePercent is double mf ? $"{mf:0.#} %" : "–";
+            var disk = si.MinFreePercent is double mf ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{mf:0.#} %") : "–";
             sb.Append("<tr>")
               .Append($"<td>{H(s.Name)}</td>")
               .Append($"<td>{H(si.OsCaption)}<br><span class=\"muted\">{H(si.OsDisplayVersion)} {H(si.OsBuildText)}</span></td>")

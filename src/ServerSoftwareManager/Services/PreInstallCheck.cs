@@ -88,7 +88,7 @@ public static class PreInstallCheck
         return new(true, null, notes.Count == 0 ? null : string.Join(", ", notes));
     }
 
-    private static string Gb(long bytes) => $"{bytes / 1073741824.0:0.0} GB";
+    private static string Gb(long bytes) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{bytes / 1073741824.0:0.0} GB");
 
     // ---------- Facts ----------
 

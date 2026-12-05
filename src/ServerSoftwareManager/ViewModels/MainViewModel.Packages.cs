@@ -189,7 +189,7 @@ public sealed partial class MainViewModel
         {
             var f = IsDemo ? DemoData.PreInstallFacts(r.Server) : await PreInstallCheck.CollectAsync(r.Server, new List<string>(), _settings, _cred, c);
             var d = PreInstallCheck.Evaluate(f, size, false, null, opt);
-            var free = f.FreeBytes is long b ? $" · {b / 1073741824.0:0.#} GB free" : "";
+            var free = f.FreeBytes is long b ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" · {b / 1073741824.0:0.#} GB free") : "";
             var text = d.Install
                 ? "ok" + free + (r.State.State == PackageState.Missing ? " · new installation" : "") + (d.Note != null ? " · " + d.Note : "")
                 : "will be skipped: " + d.Reason;

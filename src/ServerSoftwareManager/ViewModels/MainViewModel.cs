@@ -2592,11 +2592,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     if (p.Total is long t && t > 0)
                     {
                         ProgressValue = (int)(p.Done * 1000 / t);
-                        StatusText = $"Downloading {label} … {p.Done / 1048576.0:0.0} / {t / 1048576.0:0.0} MB";
+                        StatusText = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Downloading {label} … {p.Done / 1048576.0:0.0} / {t / 1048576.0:0.0} MB");
                     }
                     else
                     {
-                        StatusText = $"Downloading {label} … {p.Done / 1048576.0:0.0} MB";
+                        StatusText = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Downloading {label} … {p.Done / 1048576.0:0.0} MB");
                     }
                 });
 

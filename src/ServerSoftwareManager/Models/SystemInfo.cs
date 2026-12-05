@@ -78,7 +78,7 @@ public sealed class SystemInfo
         : $"{CpuName.Trim()} · {CpuSockets ?? 1}× socket · {CpuCores} cores · {CpuLogical} threads";
 
     [JsonIgnore]
-    public string RamText => RamBytes is long r ? $"{r / 1073741824.0:0.#} GB" : "–";
+    public string RamText => RamBytes is long r ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{r / 1073741824.0:0.#} GB") : "–";
 
     [JsonIgnore]
     public TimeSpan? Uptime => LastBoot is DateTime b ? Collected - b : null;
@@ -127,9 +127,9 @@ public sealed class DiskInfo
     [JsonIgnore]
     public bool IsLow => FreePercent < ServerInfo.DiskWarnPercent;
     [JsonIgnore]
-    public string SizeText => $"{SizeBytes / 1073741824.0:0.#} GB";
+    public string SizeText => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{SizeBytes / 1073741824.0:0.#} GB");
     [JsonIgnore]
-    public string FreeText => $"{FreeBytes / 1073741824.0:0.#} GB ({FreePercent:0.#} %)";
+    public string FreeText => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{FreeBytes / 1073741824.0:0.#} GB ({FreePercent:0.#} %)");
 }
 
 public sealed class HotfixInfo

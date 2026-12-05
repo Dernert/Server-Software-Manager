@@ -215,7 +215,7 @@ public sealed partial class MainViewModel
             if (batch.Count > 0 && batch.Count + items.Count > MaxCleanupPerRun) break;
             batch.AddRange(items);
         }
-        static string Size(long b) => b >= 1 << 20 ? $"{b / 1048576.0:0.#} MB" : $"{Math.Max(1, b / 1024)} KB";
+        static string Size(long b) => b >= 1 << 20 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{b / 1048576.0:0.#} MB") : $"{Math.Max(1, b / 1024)} KB";
         var text = $"Delete these {batch.Count} repo folders ({Size(batch.Sum(c => c.Bytes))})?{nl}{nl}" +
                    string.Join(nl, batch.Select(c => $"  {c.AppId} {c.Version}  ({Size(c.Bytes)})")) +
                    (all.Count > batch.Count ? $"{nl}{nl}{all.Count - batch.Count} more on the next cleanup." : "") +

@@ -14,7 +14,7 @@ public sealed class PackageFileRow : ObservableObject
     public string Source { get; init; } = "";
     public string Relative { get; init; } = "";
     public long Size { get; init; }
-    public string SizeText => Size >= 1 << 20 ? $"{Size / 1048576.0:0.0} MB" : $"{Math.Max(1, Size / 1024)} KB";
+    public string SizeText => Size >= 1 << 20 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Size / 1048576.0:0.0} MB") : $"{Math.Max(1, Size / 1024)} KB";
     public bool IsInstaller { get; set; }
 
     private string _hash = "";

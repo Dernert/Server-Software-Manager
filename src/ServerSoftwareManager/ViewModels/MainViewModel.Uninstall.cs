@@ -229,7 +229,7 @@ public sealed partial class MainViewModel
                 null => new ResultLine(DialogTone.Error, r.Result.Message, Item(r.Row) + $" · {r.Result.Method}"),
             };
         }).Concat(refused.Select(x => new ResultLine(DialogTone.Neutral, "Not possible: " + x.Reason, Item(x.Row))));
-        var pills = new List<DialogPill> { new($"{ok} entfernt", DialogTone.Ok) };
+        var pills = new List<DialogPill> { new($"{ok} removed", DialogTone.Ok) };
         if (open > 0) pills.Add(new($"{open} open", DialogTone.Warn));
         if (failed > 0) pills.Add(new($"{failed} errors", DialogTone.Error));
         if (refused.Count > 0) pills.Add(new($"{refused.Count} not possible", DialogTone.Neutral));

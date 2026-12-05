@@ -12,10 +12,10 @@ namespace ServerSoftwareManager.Services;
 public sealed class UiSettings
 {
     /// <summary>auto | light | dim | dark | spring | summer | autumn | winter | christmas | easter | halloween</summary>
-    public string Theme { get; set; } = "auto";
+    public string Theme { get; set; } = "dim";
 
     /// <summary>Saisonale Themes automatisch nach Datum.</summary>
-    public bool SeasonalThemes { get; set; } = true;
+    public bool SeasonalThemes { get; set; }
 
     /// <summary>Jahreszeiten (Frühling, Sommer, Herbst, Winter).</summary>
     public bool Seasons { get; set; } = true;
