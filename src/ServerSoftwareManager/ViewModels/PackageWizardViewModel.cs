@@ -56,10 +56,10 @@ public sealed class PackageWizardViewModel : ObservableObject
                 foreach (var (rel, hash) in m.Files.OrderBy(f => f.Key))
                     Files.Add(new PackageFileRow { Relative = rel, Source = Path.Combine(existing.Folder, rel), Hash = hash, IsInstaller = rel == m.Installer });
                 Installer = m.Installer;
-                DetectedText = $"{m.Kind.ToUpperInvariant()} · {m.Name} {m.Version}" + (m.Publisher != null ? $" · Firma {m.Publisher}" : "");
+                DetectedText = $"{m.Kind.ToUpperInvariant()} · {m.Name} {m.Version}" + (m.Publisher != null ? $" · company {m.Publisher}" : "");
                 // Demo: signature state from the demo list, not from the approval (review M9-04, round 3)
                 Signed = !DemoData.UnsignedPackages.Contains(m.Id) && m.UnsignedApproved == null;
-                SignerText = "Signatur wird geprüft …";
+                SignerText = "Checking signature …";
                 _ = LoadSignatureAsync(existing.InstallerPath);
                 ApproveUnsigned = PackageStore.IsDemo ? m.UnsignedApproved != null : PackageBuilder.ApprovalValid(m);   // demo approvals carry no hash
                 Step = 3;
@@ -71,16 +71,16 @@ public sealed class PackageWizardViewModel : ObservableObject
     private async Task LoadSignatureAsync(string installerPath)
     {
         var sig = await Task.Run(() => File.Exists(installerPath) ? Authenticode.Verify(installerPath) : null);
-        if (sig == null) { SignerText = "Datei nicht vorhanden (Demo)"; return; }
+        if (sig == null) { SignerText = "File not present (demo)"; return; }
         Signed = sig.Valid;
-        SignerText = sig.Valid ? $"{sig.Signer ?? "unbekannt"} · gültig" : sig.Message;
+        SignerText = sig.Valid ? $"{sig.Signer ?? "unknown"} · valid" : sig.Message;
     }
 
     public string Title => Mode switch
     {
-        PackageWizardMode.Edit => $"Paket bearbeiten – {Existing?.Manifest.Name} {Existing?.Manifest.Version}",
-        PackageWizardMode.NewVersion => $"Neue Version – {Existing?.Manifest.Name}",
-        _ => "Paket bauen",
+        PackageWizardMode.Edit => $"Edit package – {Existing?.Manifest.Name} {Existing?.Manifest.Version}",
+        PackageWizardMode.NewVersion => $"New version – {Existing?.Manifest.Name}",
+        _ => "Build package",
     };
 
     public bool IsEdit => Mode == PackageWizardMode.Edit;
@@ -109,11 +109,11 @@ public sealed class PackageWizardViewModel : ObservableObject
     public bool IsStep4 => Step == 4;
     public bool IsStep5 => Step == 5;
     public bool CanBack => Step > (IsEdit ? 3 : 1);
-    public string NextText => Step == 5 ? "Speichern" : "Weiter";
+    public string NextText => Step == 5 ? "Save" : "Next";
 
     public sealed record Chip(string Text, bool Done, bool Current);
 
-    public IReadOnlyList<Chip> StepChips => new[] { "Datei", "Angaben", "Installation & Erkennung", "Dateien & Prüfsummen", "Speichern" }
+    public IReadOnlyList<Chip> StepChips => new[] { "File", "Details", "Installation & detection", "Files & checksums", "Save" }
         .Select((t, i) => new Chip($"{i + 1} {t}{(i + 1 < Step ? " ✓" : "")}", i + 1 < Step, i + 1 == Step)).ToList();
 
     private string? _error;
@@ -155,7 +155,7 @@ public sealed class PackageWizardViewModel : ObservableObject
             var before = PackageIntegrity.HashFile(path);
             var facts = InstallerInspector.Inspect(path);
             // The file must not change while it is read: otherwise the approval could cover other bytes (review M9-04, round 3)
-            if (facts.Error == null && PackageIntegrity.HashFile(path) != before) facts.Error = "Die Datei hat sich beim Lesen geändert. Bitte erneut wählen.";
+            if (facts.Error == null && PackageIntegrity.HashFile(path) != before) facts.Error = "The file changed while it was read. Please choose it again.";
             var dir0 = Path.GetDirectoryName(path)!;
             var list = wholeFolder
                 ? Directory.EnumerateFiles(dir0, "*", SearchOption.AllDirectories)
@@ -180,13 +180,13 @@ public sealed class PackageWizardViewModel : ObservableObject
         Error = null;
         ApplyFacts(new InstallerFacts
         {
-            Kind = "exe", Name = "Lager-Client", Version = "2024.4", Publisher = "Lager GmbH", InstallerType = "inno",
-            Silent = InstallerInspector.SuggestSilent("inno"), DetectMatch = @"^Lager-Client v?\d+(\.\d+)*$", Signed = false,
-            SignatureMessage = "Signatur ungültig oder fehlt (Demo)",
-        }, @"C:\Pakete-Quelle\Lager\LagerSetup-2024.4.exe");
+            Kind = "exe", Name = "Stock Client", Version = "2024.4", Publisher = "Stock Ltd", InstallerType = "inno",
+            Silent = InstallerInspector.SuggestSilent("inno"), DetectMatch = @"^Warehouse-Client v?\d+(\.\d+)*$", Signed = false,
+            SignatureMessage = "Signature invalid or missing (demo)",
+        }, @"C:\PackageSource\Stock\StockSetup-2024.4.exe");
         Files.Clear();
-        Files.Add(new PackageFileRow { Source = @"C:\Pakete-Quelle\Lager\LagerSetup-2024.4.exe", Relative = "LagerSetup-2024.4.exe", Size = 48_300_000, IsInstaller = true });
-        Files.Add(new PackageFileRow { Source = @"C:\Pakete-Quelle\Lager\lager.ini", Relative = "lager.ini", Size = 2_048 });
+        Files.Add(new PackageFileRow { Source = @"C:\PackageSource\Stock\StockSetup-2024.4.exe", Relative = "StockSetup-2024.4.exe", Size = 48_300_000, IsInstaller = true });
+        Files.Add(new PackageFileRow { Source = @"C:\PackageSource\Stock\stock.ini", Relative = "stock.ini", Size = 2_048 });
     }
 
     private void ApplyFacts(InstallerFacts f, string path)
@@ -195,9 +195,9 @@ public sealed class PackageWizardViewModel : ObservableObject
         Kind = f.Kind;
         Installer = Path.GetFileName(path);
         DetectedText = $"{f.Kind.ToUpperInvariant()}" + (f.InstallerType != null ? $" · {TypeName(f.InstallerType)}" : "") +
-                       $" · {f.Name ?? "Name unbekannt"} {f.Version}" + (f.Publisher != null ? $" · Firma {f.Publisher}" : "");
+                       $" · {f.Name ?? "name unknown"} {f.Version}" + (f.Publisher != null ? $" · company {f.Publisher}" : "");
         Signed = f.Signed;
-        SignerText = f.Signed ? $"{f.Signer ?? "unbekannt"} · gültig" : f.SignatureMessage;
+        SignerText = f.Signed ? $"{f.Signer ?? "unknown"} · valid" : f.SignatureMessage;
         if (Mode == PackageWizardMode.New)
         {
             Name = f.Name ?? Path.GetFileNameWithoutExtension(path);
@@ -209,8 +209,8 @@ public sealed class PackageWizardViewModel : ObservableObject
         ProductCode = f.ProductCode;
         if (Mode == PackageWizardMode.New || string.IsNullOrWhiteSpace(Silent) || Existing?.Manifest.Kind != f.Kind) Silent = f.Silent;
         SilentHint = f.InstallerType == null && f.Kind == "exe"
-            ? "Setup-Typ nicht erkannt: Silent-Parameter beim Hersteller nachlesen."
-            : $"Vorschlag für {(f.Kind == "exe" ? TypeName(f.InstallerType) : "MSI")}. Für NSIS wäre es /S, für Inno /VERYSILENT, für MSI /qn /norestart.";
+            ? "Setup type not detected: look up the silent parameters at the vendor."
+            : $"Suggestion for {(f.Kind == "exe" ? TypeName(f.InstallerType) : "MSI")}. For NSIS it would be /S, for Inno /VERYSILENT, for MSI /qn /norestart.";
         ApproveUnsigned = false;
     }
 
@@ -221,20 +221,20 @@ public sealed class PackageWizardViewModel : ObservableObject
         "burn" => "WiX Burn",
         "installshield" => "InstallShield",
         "advancedinstaller" => "Advanced Installer",
-        _ => "unbekannter Setup-Typ",
+        _ => "unknown setup type",
     };
 
     public void AddFile(string source, string relative, bool isInstaller = false)
     {
         relative = relative.Replace('/', '\\');
-        if (Files.Any(f => string.Equals(f.Relative, relative, StringComparison.OrdinalIgnoreCase))) { Error = $"{relative} ist schon in der Liste."; return; }
+        if (Files.Any(f => string.Equals(f.Relative, relative, StringComparison.OrdinalIgnoreCase))) { Error = $"{relative} is already in the list."; return; }
         Files.Add(new PackageFileRow { Source = source, Relative = relative, Size = new FileInfo(source).Length, IsInstaller = isInstaller });
         SuggestTransforms();
     }
 
     public void RemoveFile(PackageFileRow row)
     {
-        if (row.IsInstaller) { Error = "Der Installer selbst bleibt im Paket."; return; }
+        if (row.IsInstaller) { Error = "The installer itself stays in the package."; return; }
         Files.Remove(row);
         SuggestTransforms();
     }
@@ -274,7 +274,7 @@ public sealed class PackageWizardViewModel : ObservableObject
     private string? _detectPreviewText;
     public string? DetectPreviewText { get => _detectPreviewText; set => Set(ref _detectPreviewText, value); }
 
-    private void RefreshDetectPreview() => DetectPreviewText = string.IsNullOrWhiteSpace(DetectMatch) ? "Erkennung fehlt" : _detectPreview(DetectMatch);
+    private void RefreshDetectPreview() => DetectPreviewText = string.IsNullOrWhiteSpace(DetectMatch) ? "detection missing" : _detectPreview(DetectMatch);
 
     private string _successCodes = "";
     public string SuccessCodes { get => _successCodes; set => Set(ref _successCodes, value); }
@@ -297,19 +297,19 @@ public sealed class PackageWizardViewModel : ObservableObject
     {
         foreach (var f in Files.Where(f => string.IsNullOrEmpty(f.Hash)).ToList())
         {
-            f.Hash = "wird berechnet …";
-            f.Hash = File.Exists(f.Source) ? await Task.Run(() => PackageIntegrity.HashFile(f.Source)) : "(Demo, keine Datei)";
+            f.Hash = "calculating …";
+            f.Hash = File.Exists(f.Source) ? await Task.Run(() => PackageIntegrity.HashFile(f.Source)) : "(demo, no file)";
         }
     }
 
     public string Summary => string.Join(Environment.NewLine, new[]
     {
-        $"{Name} {Version} ({Id}) · {Kind.ToUpperInvariant()} · {Files.Count} Datei(en)",
+        $"{Name} {Version} ({Id}) · {Kind.ToUpperInvariant()} · {Files.Count} file(s)",
         $"Ablage: {TargetText}",
-        $"Silent: {Silent}" + (IsMsi && TransformsText.Length > 0 ? $"  TRANSFORMS={TransformsText} (wird beim Installieren angehängt)" : ""),
+        $"Silent: {Silent}" + (IsMsi && TransformsText.Length > 0 ? $"  TRANSFORMS={TransformsText} (appended on install)" : ""),
         $"Erkennung: {DetectMatch}" + (ProductCode != null ? $" · ProductCode {ProductCode}" : ""),
-        $"Erfolgs-Codes: 0, 3010, 1641{(string.IsNullOrWhiteSpace(SuccessCodes) ? "" : ", " + SuccessCodes)}",
-        IsUnsigned ? (ApproveUnsigned ? "Unsigniert – freigegeben (Benutzer und Zeit werden vermerkt)" : "Unsigniert – NICHT freigegeben: das Paket wird beim Installieren gesperrt") : $"Signatur: {SignerText}",
+        $"Success codes: 0, 3010, 1641{(string.IsNullOrWhiteSpace(SuccessCodes) ? "" : ", " + SuccessCodes)}",
+        IsUnsigned ? (ApproveUnsigned ? "Unsigned – approved (user and time are recorded)" : "Unsigned – NOT approved: the package is locked on install") : $"Signature: {SignerText}",
     });
 
     public PackageDraft ToDraft() => new()
@@ -332,7 +332,7 @@ public sealed class PackageWizardViewModel : ObservableObject
         switch (Step)
         {
             case 1:
-                return Files.Count == 0 || string.IsNullOrEmpty(Installer) ? "Erst eine Installer-Datei wählen (.msi, .msp, .exe)." : null;
+                return Files.Count == 0 || string.IsNullOrEmpty(Installer) ? "Choose an installer file first (.msi, .msp, .exe)." : null;
             case 2:
                 var d = ToDraft();
                 var m = PackageBuilder.ToManifest(d, null, "-", DateTime.Now);

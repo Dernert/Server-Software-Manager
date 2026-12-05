@@ -22,7 +22,7 @@ public partial class PackageWizard : Window
 
     private async void OnPickInstaller(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "Installer (*.msi;*.msp;*.exe)|*.msi;*.msp;*.exe", Title = "Installer wählen" };
+        var dlg = new OpenFileDialog { Filter = "Installer (*.msi;*.msp;*.exe)|*.msi;*.msp;*.exe", Title = "Choose installer" };
         if (dlg.ShowDialog(this) != true) return;
         Cursor = System.Windows.Input.Cursors.Wait;
         try { await _vm.UseInstallerAsync(dlg.FileName, WholeFolder.IsChecked == true); }
@@ -34,8 +34,8 @@ public partial class PackageWizard : Window
 
     private void OnAddFile(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(_vm.Installer)) { _vm.Error = "Erst den Installer wählen."; return; }
-        var dlg = new OpenFileDialog { Multiselect = true, Title = "Weitere Dateien (MST, Konfiguration)" };
+        if (string.IsNullOrEmpty(_vm.Installer)) { _vm.Error = "Choose the installer first."; return; }
+        var dlg = new OpenFileDialog { Multiselect = true, Title = "More files (MST, configuration)" };
         if (dlg.ShowDialog(this) != true) return;
         var baseDir = Path.GetDirectoryName(_vm.SourceText ?? "") ?? "";
         foreach (var f in dlg.FileNames)

@@ -44,18 +44,21 @@ public sealed class WindowRunContext
 /// </summary>
 public sealed partial class MainViewModel
 {
+    /// <summary>Audit target of a window. Entries written before F-22 use the German "Fenster" prefix.</summary>
+    internal static bool IsWindowTarget(string? target, string id) => target == $"Window {id}" || target == $"Fenster {id}";
+
     /// <summary>Pure: why the approval evidence does not cover this plan, or null.</summary>
     public static string? ApprovalRefusal(MaintenanceWindow w, IReadOnlyList<AuditEntry> planned, IReadOnlyList<AuditEntry> started, string runAs,
         IReadOnlyList<AuditEntry>? deleted = null)
     {
         // A deleted window stays revoked, also when an old copy of its plan file comes back (re-review M9-11)
-        if (deleted is { Count: > 0 }) return "laut Verlauf gelöscht: Freigabe zurückgezogen";
+        if (deleted is { Count: > 0 }) return "deleted according to the history: approval withdrawn";
         var digest = MaintenanceWindowStore.Digest(w);
-        if (!string.Equals(digest, w.PlanDigest, StringComparison.OrdinalIgnoreCase)) return "Plan-Datei geändert seit der Freigabe";
-        if (!planned.Any(e => e.Result == "bestätigt" && (e.Detail ?? "").Contains("Plan " + digest, StringComparison.OrdinalIgnoreCase)))
-            return "keine Freigabe für diesen Plan im Verlauf";
-        if (started.Count > 0) return "laut Verlauf schon gestartet: kein zweiter Lauf";
-        if (!string.Equals(runAs, w.Account, StringComparison.OrdinalIgnoreCase)) return $"läuft als {runAs}, freigegeben für {w.Account}";
+        if (!string.Equals(digest, w.PlanDigest, StringComparison.OrdinalIgnoreCase)) return "plan file changed since the approval";
+        if (!planned.Any(e => e.Result is "confirmed" or "bestätigt" && (e.Detail ?? "").Contains("Plan " + digest, StringComparison.OrdinalIgnoreCase)))
+            return "no approval for this plan in the history";
+        if (started.Count > 0) return "already started according to the history: no second run";
+        if (!string.Equals(runAs, w.Account, StringComparison.OrdinalIgnoreCase)) return $"runs as {runAs}, approved for {w.Account}";
         return null;
     }
 
@@ -63,20 +66,21 @@ public sealed partial class MainViewModel
     {
         if (IsDemo)
         {
-            Log.Error("Wartungsfenster: im Demo-Modus nicht ausführbar");
+            Log.Error("Maintenance window: cannot run in demo mode");
             return CliOptions.ExitNotRun;
         }
+        var target = $"Window {id}";
         // Run and delete exclude each other; the plan is read again under the lock
         using var windowLock = ServerLock.TryAcquire(MaintenanceWindowStore.LockName(id));
         if (windowLock == null)
         {
-            Log.Error($"Wartungsfenster {id}: gesperrt (läuft schon oder wird gerade gelöscht) – nichts installiert");
+            Log.Error($"Maintenance window {id}: locked (already running or being deleted) – nothing installed");
             return CliOptions.ExitNotRun;
         }
         var w = MaintenanceWindowStore.Load(id);
         if (w == null)
         {
-            Log.Error($"Wartungsfenster {id}: nicht gefunden (gelöscht?) – nichts installiert");
+            Log.Error($"Maintenance window {id}: not found (deleted?) – nothing installed");
             return CliOptions.ExitNotRun;
         }
         var now = DateTime.Now;
@@ -86,29 +90,28 @@ public sealed partial class MainViewModel
             // A GUI append between reading the lines and the anchor can look like a mismatch: try again shortly
             var chain = AuditLog.Default.Verify();
             for (var i = 0; i < 3 && !chain.Ok; i++) { await Task.Delay(500); chain = AuditLog.Default.Verify(); }
-            if (!chain.Ok) refuse = "Verlauf (Audit-Log) beschädigt: " + chain.Message;
+            if (!chain.Ok) refuse = "History (audit log) damaged: " + chain.Message;
         }
         if (refuse == null)
         {
-            var target = $"Fenster {id}";
-            var planned = AuditLog.Default.Find(e => e.Action == "window-planned" && e.Target == target);
-            var started = AuditLog.Default.Find(e => e.Action == "window-start" && e.Target == target && e.Result == "gestartet");
+            var planned = AuditLog.Default.Find(e => e.Action == "window-planned" && IsWindowTarget(e.Target, id));
+            var started = AuditLog.Default.Find(e => e.Action == "window-start" && IsWindowTarget(e.Target, id) && e.Result is "started" or "gestartet");
             using var me = WindowsIdentity.GetCurrent();
-            var deleted = AuditLog.Default.Find(e => e.Action == "window-deleted" && e.Target == target && e.Result == "gelöscht");
+            var deleted = AuditLog.Default.Find(e => e.Action == "window-deleted" && IsWindowTarget(e.Target, id) && e.Result is "deleted" or "gelöscht");
             refuse = ApprovalRefusal(w, planned, started, me.Name, deleted);
         }
         if (refuse != null)
         {
-            Log.Error($"Wartungsfenster {id}: {refuse} – nichts installiert");
+            Log.Error($"Maintenance window {id}: {refuse} – nothing installed");
             if (w.Status == WindowStatus.Planned && now > w.LatestEnd) { w.Status = WindowStatus.Missed; w.Error = refuse; MaintenanceWindowStore.Save(w); }
-            AuditLog.Write("window-start", null, $"Fenster {id}", "abgelehnt", refuse);
+            AuditLog.Write("window-start", null, $"Window {id}", "refused", refuse);
             return CliOptions.ExitNotRun;
         }
         // The claim: once this entry is written the window never runs again, whatever the file says
-        if (!AuditLog.Write("window-start", null, $"Fenster {id}", "gestartet",
-                $"Plan {w.PlanDigest} · {w.ServerCount} Server, {w.Items.Count} Software, {w.Updates.Count} Windows Updates, Neustart {w.RebootHosts.Count}, bis {w.LatestEnd:HH:mm}"))
+        if (!AuditLog.Write("window-start", null, target, "started",
+                $"Plan {w.PlanDigest} · {w.ServerCount} servers, {w.Items.Count} software, {w.Updates.Count} Windows Updates, restart {w.RebootHosts.Count}, until {w.LatestEnd:HH:mm}"))
         {
-            Log.Error($"Wartungsfenster {id}: Verlauf nicht schreibbar – nichts installiert");
+            Log.Error($"Maintenance window {id}: history not writable – nothing installed");
             return CliOptions.ExitNotRun;
         }
         w.Status = WindowStatus.Running;
@@ -126,15 +129,15 @@ public sealed partial class MainViewModel
             var hosts = w.Items.Select(i => i.Host).Concat(w.Updates.Select(u => u.Host)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var servers = Servers.Where(s => hosts.Contains(s.HostName, StringComparer.OrdinalIgnoreCase)).ToList();
             bool Known(string host) => servers.Any(s => string.Equals(s.HostName, host, StringComparison.OrdinalIgnoreCase));
-            foreach (var i in w.Items.Where(i => !Known(i.Host))) ctx.Results.Add(Skip(i, "Server nicht mehr in der Liste"));
-            foreach (var u in w.Updates.Where(u => !Known(u.Host))) ctx.Results.Add(SkipUpdate(u, "Server nicht mehr in der Liste"));
+            foreach (var i in w.Items.Where(i => !Known(i.Host))) ctx.Results.Add(Skip(i, "server no longer in the list"));
+            foreach (var u in w.Updates.Where(u => !Known(u.Host))) ctx.Results.Add(SkipUpdate(u, "server no longer in the list"));
 
             // Each server is held from the scan to the end of the reboot wait: no GUI install, update or reboot lands
             // between the scan and the window's own steps (final review M9-12, M15-05)
             foreach (var s in servers.ToList())
             {
                 if (ServerLock.Hold(s.HostName) is { } l) { held.Add(l); continue; }
-                const string busy = "anderer Lauf ändert diesen Server gerade (GUI, Neustart oder zweites Tool)";
+                const string busy = "another run is changing this server right now (GUI, restart or second tool)";
                 foreach (var i in w.Items.Where(i => Same(i.Host, s))) ctx.Results.Add(Skip(i, busy));
                 foreach (var u in w.Updates.Where(u => Same(u.Host, s))) ctx.Results.Add(SkipUpdate(u, busy));
                 servers.Remove(s);
@@ -150,9 +153,9 @@ public sealed partial class MainViewModel
                 // The OS must come from this scan of the server itself, not from AD (re-review M9-12)
                 var fresh = s.ScanError == null && s.LastScan >= scanStart && s.SysInfo is { IsFull: true } si && si.Collected >= scanStart
                             && !string.IsNullOrWhiteSpace(si.OsCaption);
-                var why = !fresh ? "Server nicht vollständig gescannt (WinRM und Serverdoku nötig)"
-                    : !s.SysInfo!.OsCaption!.Contains("Server", StringComparison.OrdinalIgnoreCase) ? "kein Server laut Scan"
-                    : s.IsClient ? "Client laut Scan" : ChangeGate.Refusal(s);
+                var why = !fresh ? "server not fully scanned (WinRM and server documentation needed)"
+                    : !s.SysInfo!.OsCaption!.Contains("Server", StringComparison.OrdinalIgnoreCase) ? "not a server according to the scan"
+                    : s.IsClient ? "client according to the scan" : ChangeGate.Refusal(s);
                 if (why == null) { eligible.Add(s); continue; }
                 foreach (var i in w.Items.Where(i => Same(i.Host, s))) ctx.Results.Add(Skip(i, why));
                 foreach (var u in w.Updates.Where(u => Same(u.Host, s))) ctx.Results.Add(SkipUpdate(u, why));
@@ -166,7 +169,7 @@ public sealed partial class MainViewModel
             // A Windows update run without a confirmed end may still be active on the server: nothing else changes it
             foreach (var s in eligible.Where(s => ctx.UpdatesOpen.Contains(s.HostName)).ToList())
             {
-                foreach (var i in w.Items.Where(i => Same(i.Host, s))) ctx.Results.Add(Skip(i, "Windows-Update-Installation ohne bestätigtes Ende – Server nicht weiter geändert"));
+                foreach (var i in w.Items.Where(i => Same(i.Host, s))) ctx.Results.Add(Skip(i, "Windows Update installation without a confirmed end – server not changed further"));
                 eligible.Remove(s);
             }
             // An earlier update task of this tool (lost response, also from the GUI) may still run: no software beside it
@@ -175,7 +178,7 @@ public sealed partial class MainViewModel
             {
                 var busy = await RebootService.CheckAsync(s, _settings, _cred, CancellationToken.None);
                 if (busy.WuBusy == false) continue;
-                foreach (var i in w.Items.Where(i => Same(i.Host, s))) ctx.Results.Add(Skip(i, "Update-Installation des Tools läuft auf dem Server oder nicht prüfbar"));
+                foreach (var i in w.Items.Where(i => Same(i.Host, s))) ctx.Results.Add(Skip(i, "the tool's update installation is running on the server, or cannot be checked"));
                 eligible.Remove(s);
             }
 
@@ -193,8 +196,8 @@ public sealed partial class MainViewModel
                         continue;
                     }
                     var installed = s.Software.Any(x => string.Equals(x.AppId ?? x.Name, i.AppId, StringComparison.OrdinalIgnoreCase) && x.InstalledVersion == i.To);
-                    ctx.Results.Add(Skip(i, rows.Count > 1 ? "nicht eindeutig (mehrere Installationen passen)"
-                        : installed ? "schon auf der Zielversion" : "Stand geändert seit der Planung (Version, Zuordnung)"));
+                    ctx.Results.Add(Skip(i, rows.Count > 1 ? "not unique (several installations match)"
+                        : installed ? "already on the target version" : "state changed since planning (version, mapping)"));
                 }
                 if (list.Count > 0) request.Add((s, list));
             }
@@ -202,9 +205,9 @@ public sealed partial class MainViewModel
 
             // Every frozen item has exactly one result line
             foreach (var i in w.Items.Where(i => !ctx.Results.Any(r => r.ItemId == i.ItemId)))
-                ctx.Results.Add(Skip(i, "nicht ausgeführt (Grund im Log)"));
+                ctx.Results.Add(Skip(i, "not run (reason in the log)"));
             foreach (var u in w.Updates.Where(u => !ctx.Results.Any(r => r.ItemId == u.ItemId)))
-                ctx.Results.Add(SkipUpdate(u, "nicht ausgeführt (Grund im Log)"));
+                ctx.Results.Add(SkipUpdate(u, "not run (reason in the log)"));
 
             // 3. Reboot (ADR 0006): only ticked servers, only when a reboot is pending, one after another
             foreach (var s in eligible.Where(s => w.RebootHosts.Contains(s.HostName, StringComparer.OrdinalIgnoreCase)))
@@ -212,15 +215,15 @@ public sealed partial class MainViewModel
             // A ticked server left out above still gets its line (final review M15-05)
             foreach (var h in w.RebootHosts.Where(h => !ctx.Results.Any(r => r.ItemId == RebootItemId(h))))
                 ctx.Results.Add(new WindowItemResult { ItemId = RebootItemId(h), Server = w.Items.FirstOrDefault(i => Same(i.Host, h))?.Server
-                    ?? w.Updates.FirstOrDefault(u => Same(u.Host, h))?.Server ?? h, AppId = "Neustart", To = "", Outcome = "skipped",
-                    Detail = "kein Neustart: Server im Fenster übersprungen (Grund bei den Paketen)" });
+                    ?? w.Updates.FirstOrDefault(u => Same(u.Host, h))?.Server ?? h, AppId = "Restart", To = "", Outcome = "skipped",
+                    Detail = "no restart: server skipped in the window (reason at the packages)" });
 
             w.Results = ctx.Results;
             w.Status = ctx.Results.All(r => r.Outcome is "installed" or "rebooted" or "not-needed") ? WindowStatus.Done : WindowStatus.DoneWithErrors;
         }
         catch (Exception ex)
         {
-            Log.Error($"Wartungsfenster {id} abgebrochen", ex);
+            Log.Error($"Maintenance window {id} stopped", ex);
             w.Results = ctx.Results;
             w.Status = WindowStatus.Failed;
             w.Error = ex.Message.Split('\n')[0].Trim();
@@ -229,21 +232,21 @@ public sealed partial class MainViewModel
         {
             foreach (var l in held) l.Dispose();
             try { if (Directory.Exists(ctx.StageDir)) Directory.Delete(ctx.StageDir, recursive: true); }
-            catch (Exception ex) { Log.Error("Wartungsfenster: Kopien nicht gelöscht", ex); }
+            catch (Exception ex) { Log.Error("Maintenance window: copies not deleted", ex); }
         }
         try { ReportService.Write(Servers.ToList(), DomainText, _settings.ReportEventMessages); }
         catch (Exception ex)
         {
-            Log.Error("Report nach Wartungsfenster", ex);
-            reportError = "Report nicht geschrieben: " + ex.Message.Split('\n')[0].Trim();
+            Log.Error("Report after maintenance window", ex);
+            reportError = "Report not written: " + ex.Message.Split('\n')[0].Trim();
             w.Error = w.Error == null ? reportError : w.Error + " · " + reportError;
             if (w.Status == WindowStatus.Done) w.Status = WindowStatus.DoneWithErrors;
         }
         w.RunEnded = DateTime.Now;
         MaintenanceWindowStore.Save(w);
         var ok = w.Results.Count(r => r.Outcome == "installed");
-        AuditLog.Write("window-end", null, $"Fenster {id}", w.StatusText, $"{ok} von {w.TotalCount} installiert" + (w.Error != null ? " · " + w.Error : ""));
-        Log.Info($"Wartungsfenster {id}: {w.StatusText}, {ok} von {w.TotalCount} installiert");
+        AuditLog.Write("window-end", null, target, w.StatusText, $"{ok} of {w.TotalCount} installed" + (w.Error != null ? " · " + w.Error : ""));
+        Log.Info($"Maintenance window {id}: {w.StatusText}, {ok} of {w.TotalCount} installed");
         return w.Status == WindowStatus.Done ? CliOptions.ExitOk : w.Status == WindowStatus.Failed ? CliOptions.ExitNotRun : CliOptions.ExitPartial;
     }
 
@@ -265,26 +268,26 @@ public sealed partial class MainViewModel
         {
             var ups = w.Updates.Where(u => Same(u.Host, s)).ToList();
             if (ups.Count == 0) continue;
-            string? why = DateTime.Now > w.LatestEnd ? "nach „Spätestens bis“ nicht mehr begonnen" : UpdateInstallService.TargetSkipReason(s, false, LocalHost.IsElevated);
+            string? why = DateTime.Now > w.LatestEnd ? "not started after “Latest start”" : UpdateInstallService.TargetSkipReason(s, false, LocalHost.IsElevated);
             if (why == null)
             {
                 var size = s.WindowsUpdates?.Updates.Where(m => ups.Any(u => string.Equals(u.UpdateId, m.UpdateId, StringComparison.OrdinalIgnoreCase))).Sum(m => m.SizeBytes) ?? 0;
                 var facts = await PreInstallCheck.CollectAsync(s, Array.Empty<string>(), _settings, _cred, CancellationToken.None);
                 var d = UpdateInstallService.Precheck(facts, size, opt);
-                if (!d.Install) why = d.Reason ?? "Prüfung vor der Installation fehlgeschlagen";
+                if (!d.Install) why = d.Reason ?? "pre-install check failed";
             }
             if (why != null)
             {
                 foreach (var u in ups) ctx.Results.Add(SkipUpdate(u, why));
-                AuditLog.Write("updates-install-skip", s.Name, string.Join(", ", ups.Select(u => u.Kb)), "übersprungen", $"Wartungsfenster {w.Id}: {why}");
+                AuditLog.Write("updates-install-skip", s.Name, string.Join(", ", ups.Select(u => u.Kb)), "skipped", $"Maintenance window {w.Id}: {why}");
                 continue;
             }
             jobs.Add(new UpdateInstallJob(s, ups.Select(u => new MissingUpdate { UpdateId = u.UpdateId, Kb = u.Kb, Title = u.Title }).ToList()));
         }
         if (jobs.Count == 0) return;
         foreach (var j in jobs)
-            AuditLog.Write("updates-install-approved", j.Server.Name, string.Join(", ", j.Updates.Select(u => u.Kb)), "bestätigt",
-                $"Wartungsfenster {w.Id}, geplant {w.Created:yyyy-MM-dd HH:mm} von {w.CreatedBy}");
+            AuditLog.Write("updates-install-approved", j.Server.Name, string.Join(", ", j.Updates.Select(u => u.Kb)), "confirmed",
+                $"Maintenance window {w.Id}, planned {w.Created:yyyy-MM-dd HH:mm} by {w.CreatedBy}");
 
         var results = new List<UpdateInstallResult>();
         var progress = new Progress<UpdateInstallResult>(r => { lock (results) results.Add(r); });
@@ -295,12 +298,12 @@ public sealed partial class MainViewModel
         {
             var ups = w.Updates.Where(u => Same(u.Host, r.Server)).ToList();
             AuditLog.Write("updates-install", r.Server.Name, string.Join(", ", ups.Select(u => u.Kb)),
-                r.NotStarted ? "nicht ausgeführt" : r.Pending ? "offen" : r.Error != null ? "Fehler" : $"{r.InstalledCount}/{r.Items.Count} installiert" + (r.RebootRequired ? ", Neustart nötig" : ""),
-                $"Wartungsfenster {w.Id} · " + (r.RunId != null ? $"Lauf {r.RunId} · " : "") + (r.Error ?? string.Join("; ", r.Items.Select(i => $"{i.Kb}: {i.Outcome}"))));
+                r.NotStarted ? "not run" : r.Pending ? "open" : r.Error != null ? "error" : $"{r.InstalledCount}/{r.Items.Count} installed" + (r.RebootRequired ? ", restart needed" : ""),
+                $"Maintenance window {w.Id} · " + (r.RunId != null ? $"Run {r.RunId} · " : "") + (r.Error ?? string.Join("; ", r.Items.Select(i => $"{i.Kb}: {i.Outcome}"))));
             if (r.RunId != null && !r.Pending) UpdateInstallService.MarkLateSeen(r.RunId);
             foreach (var late in r.Late.Where(l => !UpdateInstallService.IsLateSeen(l.Run)))
             {
-                AuditLog.Write("updates-install-late", r.Server.Name, $"Lauf {late.Run}", "nachgetragen", late.Text);
+                AuditLog.Write("updates-install-late", r.Server.Name, $"Run {late.Run}", "added later", late.Text);
                 UpdateInstallService.MarkLateSeen(late.Run);
             }
             if (r.RebootRequired || r.Items.Any(i => i.Outcome == UpdateOutcome.InstalledReboot)) ctx.RebootNeeded.Add(r.Server.HostName);
@@ -311,13 +314,13 @@ public sealed partial class MainViewModel
                 var (outcome, detail) = item?.Outcome switch
                 {
                     UpdateOutcome.Installed => ("installed", (string?)null),
-                    UpdateOutcome.InstalledReboot => ("installed", "Neustart nötig"),
+                    UpdateOutcome.InstalledReboot => ("installed", "restart needed"),
                     UpdateOutcome.Failed => ("failed", item.Detail),
-                    UpdateOutcome.Unknown => ("failed", "Ergebnis offen: " + (item.Detail ?? r.Error)),
-                    UpdateOutcome.Eula => ("skipped", "Lizenzbestätigung nötig (das Tool bestätigt keine Lizenz)"),
-                    UpdateOutcome.NotOffered => ("skipped", item.Detail ?? "nicht mehr angeboten (schon installiert?)"),
+                    UpdateOutcome.Unknown => ("failed", "Result open: " + (item.Detail ?? r.Error)),
+                    UpdateOutcome.Eula => ("skipped", "license acceptance needed (the tool accepts no license)"),
+                    UpdateOutcome.NotOffered => ("skipped", item.Detail ?? "no longer offered (already installed?)"),
                     UpdateOutcome.NotRun => ("skipped", item.Detail ?? r.Error),
-                    _ => ("failed", r.Error ?? "kein Ergebnis"),
+                    _ => ("failed", r.Error ?? "no result"),
                 };
                 ctx.Results.Add(new WindowItemResult { ItemId = u.ItemId, Server = u.Server, AppId = u.Kb.Length > 0 ? u.Kb : u.Title, To = "Windows Update", Outcome = outcome, Detail = detail });
             }
@@ -333,7 +336,7 @@ public sealed partial class MainViewModel
     {
         var w = ctx.Window;
         WindowItemResult R(string outcome, string detail) =>
-            new() { ItemId = RebootItemId(s.HostName), Server = s.Name, AppId = "Neustart", To = "", Outcome = outcome, Detail = detail };
+            new() { ItemId = RebootItemId(s.HostName), Server = s.Name, AppId = "Restart", To = "", Outcome = outcome, Detail = detail };
         var facts = await PreInstallCheck.CollectAsync(s, Array.Empty<string>(), _settings, _cred, CancellationToken.None);
         // Pending now (registry) or required by this window (3010, WUA); the second only while the server has not booted
         // since the start of the run (checked below against the answering machine)
@@ -341,11 +344,11 @@ public sealed partial class MainViewModel
         var pending = facts.RebootPending == true || byWindow;
         if (!pending)
             return R(facts.RebootPending == null ? "skipped" : "not-needed",
-                facts.RebootPending == null ? "Neustart-Status nicht prüfbar: kein Neustart" : "kein Neustart nötig");
-        string? why = DateTime.Now > w.LatestEnd ? "Neustart nötig, aber „Spätestens bis“ vorbei – von Hand neu starten"
+                facts.RebootPending == null ? "restart status cannot be checked: no restart" : "no restart needed");
+        string? why = DateTime.Now > w.LatestEnd ? "restart needed, but “Latest start” has passed – restart by hand"
             : RebootService.TargetRefusal(s, _rebootHosts.Contains(s.HostName));
         using var sl = why == null ? ServerLock.TryAcquire(s.HostName) : null;
-        if (why == null && sl == null) why = "anderer Lauf ändert diesen Server gerade";
+        if (why == null && sl == null) why = "another run is changing this server right now";
         RebootCheck? check = null;
         if (why == null)
         {
@@ -355,29 +358,29 @@ public sealed partial class MainViewModel
         // The window's own requirement is used up by any boot since the start (installer 1641, someone else): no second reboot
         if (why == null && byWindow
             && !(ctx.BootAtStart.GetValueOrDefault(s.HostName) is DateTime b0 && check!.Boot is DateTime b1 && Math.Abs((b1 - b0).TotalMinutes) < 1))
-            return R("not-needed", "seit Fensterbeginn schon neu gestartet (oder Startzeit nicht lesbar), kein Neustart ausstehend");
+            return R("not-needed", "already restarted since the window began (or boot time not readable), no restart pending");
         if (why != null)
         {
-            AuditLog.Write("reboot", s.Name, $"Wartungsfenster {w.Id}", "abgelehnt", why);
+            AuditLog.Write("reboot", s.Name, $"Maintenance window {w.Id}", "refused", why);
             return R("skipped", why);
         }
-        if (!AuditLog.Write("reboot-approved", s.Name, $"Rechner {check!.Name}", "bestätigt",
-                $"Wartungsfenster {w.Id}, Neustart danach angehakt (ADR 0006), geplant {w.Created:yyyy-MM-dd HH:mm} von {w.CreatedBy}"))
-            return R("skipped", "Verlauf nicht schreibbar: kein Neustart");
+        if (!AuditLog.Write("reboot-approved", s.Name, $"Computer {check!.Name}", "confirmed",
+                $"Maintenance window {w.Id}, restart afterwards ticked (ADR 0006), planned {w.Created:yyyy-MM-dd HH:mm} by {w.CreatedBy}"))
+            return R("skipped", "history not writable: no restart");
         // The check and the audit take time: the deadline again right before the request, and on the server (final review)
         if (DateTime.Now > w.LatestEnd)
         {
-            AuditLog.Write("reboot", s.Name, $"Wartungsfenster {w.Id}", "abgelehnt", "„Spätestens bis“ vorbei");
-            return R("skipped", "Neustart nötig, aber „Spätestens bis“ vorbei – von Hand neu starten");
+            AuditLog.Write("reboot", s.Name, $"Maintenance window {w.Id}", "refused", "“Latest start” has passed");
+            return R("skipped", "restart needed, but “Latest start” has passed – restart by hand");
         }
         var requestedLocal = DateTime.UtcNow;
-        var req = await RebootService.RequestAsync(s, Environment.UserName + " Wartungsfenster", check.Name!, _settings, _cred, w.LatestEnd);
+        var req = await RebootService.RequestAsync(s, Environment.UserName + " maintenance window", check.Name!, _settings, _cred, w.LatestEnd);
         if (!req.Ok && !req.Uncertain)
         {
-            AuditLog.Write("reboot", s.Name, $"Wartungsfenster {w.Id}", req.Refused ? "abgelehnt" : "Fehler", req.Error);
-            return R(req.Refused ? "skipped" : "failed", req.Error ?? "Neustart nicht angefordert");
+            AuditLog.Write("reboot", s.Name, $"Maintenance window {w.Id}", req.Refused ? "refused" : "error", req.Error);
+            return R(req.Refused ? "skipped" : "failed", req.Error ?? "restart not requested");
         }
-        AuditLog.Write("reboot", s.Name, $"Wartungsfenster {w.Id}", req.Ok ? "angefordert" : "offen", req.Error ?? RebootService.Comment(Environment.UserName + " Wartungsfenster"));
+        AuditLog.Write("reboot", s.Name, $"Maintenance window {w.Id}", req.Ok ? "requested" : "open", req.Error ?? RebootService.Comment(Environment.UserName + " maintenance window"));
         var result = RebootWait.Waiting;
         while (result == RebootWait.Waiting)
         {
@@ -386,10 +389,10 @@ public sealed partial class MainViewModel
             result = RebootService.Evaluate(req.ServerUtc, check.Boot, requestedLocal, DateTime.UtcNow, boot);
         }
         var minutes = Math.Round((DateTime.UtcNow - requestedLocal).TotalMinutes);
-        AuditLog.Write("reboot", s.Name, $"Wartungsfenster {w.Id}", result == RebootWait.Back ? "wieder online" : "nicht zurück",
-            result == RebootWait.Back ? $"nach {minutes} min" : $"nach {RebootService.WaitMinutes} min keine neue Startzeit");
-        return result == RebootWait.Back ? R("rebooted", $"neu gestartet, wieder online nach {minutes} min")
-            : R("failed", $"nach {RebootService.WaitMinutes} min nicht zurück – bitte prüfen");
+        AuditLog.Write("reboot", s.Name, $"Maintenance window {w.Id}", result == RebootWait.Back ? "back online" : "not back",
+            result == RebootWait.Back ? $"after {minutes} min" : $"no new boot time after {RebootService.WaitMinutes} min");
+        return result == RebootWait.Back ? R("rebooted", $"restarted, back online after {minutes} min")
+            : R("failed", $"not back after {RebootService.WaitMinutes} min – please check");
     }
 
     private static WindowItemResult SkipUpdate(WindowUpdate u, string why) =>
@@ -409,17 +412,17 @@ public sealed partial class MainViewModel
             var copy = Path.Combine(dir, Path.GetFileName(source));
             File.Copy(source, copy);
             string? why = !string.Equals(MaintenanceWindowStore.Sha256Of(copy), frozenSha, StringComparison.OrdinalIgnoreCase)
-                ? "Installer im Repo nicht der beim Planen bestätigte (SHA256)" : null;
+                ? "installer in the repo is not the one confirmed when planning (SHA256)" : null;
             if (why == null && requireSignature && Authenticode.Verify(copy) is { Valid: false } sig && !(allowUnsigned && sig.NoSignature))
-                why = $"{sig.Message} – Kopie des Installers gesperrt";
+                why = $"{sig.Message} – copy of the installer locked";
             if (why == null) return (copy, null);
             File.Delete(copy);
             return (null, why);
         }
         catch (Exception ex)
         {
-            Log.Error($"Wartungsfenster: Installer {source} nicht kopiert", ex);
-            return (null, "Installer nicht kopiert: " + ex.Message.Split('\n')[0].Trim());
+            Log.Error($"Maintenance window: installer {source} not copied", ex);
+            return (null, "Installer not copied: " + ex.Message.Split('\n')[0].Trim());
         }
     }
 

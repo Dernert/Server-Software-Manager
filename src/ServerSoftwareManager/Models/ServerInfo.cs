@@ -87,8 +87,8 @@ public sealed class ServerInfo : ObservableObject
     public string ScanText => IsScanning
         ? "scanne …"
         : LastScan is DateTime d
-            ? $"{d:dd.MM.yyyy HH:mm} per {ScanMethod} · {Software.Count} Einträge"
-            : "noch nicht gescannt";
+            ? $"{d:yyyy-MM-dd HH:mm} via {ScanMethod} · {Software.Count} entries"
+            : "not scanned yet";
 
     // ---------- Serverdoku (M8) ----------
 
@@ -168,9 +168,9 @@ public sealed class ServerInfo : ObservableObject
         set { if (Set(ref _isSearchingUpdates, value)) OnPropertyChanged(nameof(WindowsUpdatesText)); }
     }
 
-    public string WindowsUpdatesText => IsSearchingUpdates ? "Windows Updates: suche …"
-        : WindowsUpdates == null ? "Windows Updates: noch nicht gesucht"
-        : $"Windows Updates {WindowsUpdates.Collected:dd.MM. HH:mm}: " + Services.WindowsUpdateService.Summary(WindowsUpdates);
+    public string WindowsUpdatesText => IsSearchingUpdates ? "Windows Updates: searching …"
+        : WindowsUpdates == null ? "Windows Updates: not searched yet"
+        : $"Windows Updates {WindowsUpdates.Collected:MM-dd HH:mm}: " + Services.WindowsUpdateService.Summary(WindowsUpdates);
 
     // ---------- Ereignisprotokolle (M18) ----------
 
@@ -196,27 +196,27 @@ public sealed class ServerInfo : ObservableObject
     public int EventCritical => EventCount(1);
     public int EventErrors => EventCount(2);
 
-    public string EventsText => IsReadingEvents ? "lese Ereignisse …"
-        : Events is not { } e ? "noch nicht gelesen (\"Ereignisse lesen\")"
-        : e.Error != null ? $"{e.Collected:dd.MM.yyyy HH:mm}: {e.Error}" + (e.DataFrom is DateTime df ? $" · angezeigt: Stand {df:dd.MM.yyyy HH:mm}" : "")
-        : $"Stand {e.Collected:dd.MM.yyyy HH:mm} per {e.Method} · letzte {e.Days} Tage · {e.Logs.Count} Protokolle";
+    public string EventsText => IsReadingEvents ? "reading events …"
+        : Events is not { } e ? "not read yet (\"Read events\")"
+        : e.Error != null ? $"{e.Collected:yyyy-MM-dd HH:mm}: {e.Error}" + (e.DataFrom is DateTime df ? $" · shown: state of {df:yyyy-MM-dd HH:mm}" : "")
+        : $"As of {e.Collected:yyyy-MM-dd HH:mm} via {e.Method} · last {e.Days} days · {e.Logs.Count} logs";
 
     public bool OsEolReached => OsEol?.Reached(DateTime.Today) == true;
     public bool OsEolSoon => OsEol?.Soon(DateTime.Today, Services.EolService.WarnDays) == true;
 
     /// <summary>"bis 09.01.2029", "beendet seit …" oder "unbekannt".</summary>
-    public string OsSupportText => OsEol is not { } e ? "unbekannt (\"Updates prüfen\")"
-        : OsEolReached ? (e.Release.EolFrom is DateTime d ? $"beendet seit {d:dd.MM.yyyy}" : "beendet")
-          + (e.Release.EoesFrom is DateTime x && x.Date > DateTime.Today ? $" · ESU bis {x:dd.MM.yyyy}" : "")
-        : e.Release.EolFrom is DateTime f ? $"bis {f:dd.MM.yyyy}" : "kein Ende angekündigt";
+    public string OsSupportText => OsEol is not { } e ? "unknown (\"Check for updates\")"
+        : OsEolReached ? (e.Release.EolFrom is DateTime d ? $"ended {d:yyyy-MM-dd}" : "ended")
+          + (e.Release.EoesFrom is DateTime x && x.Date > DateTime.Today ? $" · ESU until {x:yyyy-MM-dd}" : "")
+        : e.Release.EolFrom is DateTime f ? $"until {f:yyyy-MM-dd}" : "no end announced";
 
     public IReadOnlyList<SqlInstance> SqlInstances => SysInfo?.SqlInstances ?? (IReadOnlyList<SqlInstance>)Array.Empty<SqlInstance>();
 
     /// <summary>Nur bewertbar, wenn per WinRM erfasst (Remote-Registry liefert keine Hotfixes).</summary>
     public bool PatchCritical => SysInfo is { IsFull: true } si && (si.DaysSincePatch is not int d || d > PatchCriticalDays);
 
-    public string PatchText => SysInfo is not { IsFull: true } si ? "unbekannt"
-        : si.LastPatch is DateTime lp ? $"{lp:dd.MM.yyyy} (vor {si.DaysSincePatch} Tagen)" : "keine Hotfixes gefunden";
+    public string PatchText => SysInfo is not { IsFull: true } si ? "unknown"
+        : si.LastPatch is DateTime lp ? $"{lp:yyyy-MM-dd} ({si.DaysSincePatch} days ago)" : "no hotfixes found";
 
     /// <summary>Installs by the tool with 3010/1641 after the last boot (M6-04), set from the history.</summary>
     public string? HistoryRebootText { get; private set; }
@@ -255,8 +255,8 @@ public sealed class ServerInfo : ObservableObject
     public bool RebootPending => SysInfo?.RebootPending == true || HistoryRebootText != null;
 
     /// <summary>Reasons from the registry and from the history, e.g. "ja (Windows Update; Installation 7-Zip 24.09 am …)".</summary>
-    public string RebootText => HistoryRebootText == null ? SysInfo?.RebootText ?? "unbekannt"
-        : "ja (" + string.Join("; ", new[] { SysInfo?.RebootPending == true ? string.Join(", ", SysInfo.RebootReasons!) : null, HistoryRebootText }.Where(x => x != null)) + ")";
+    public string RebootText => HistoryRebootText == null ? SysInfo?.RebootText ?? "unknown"
+        : "yes (" + string.Join("; ", new[] { SysInfo?.RebootPending == true ? string.Join(", ", SysInfo.RebootReasons!) : null, HistoryRebootText }.Where(x => x != null)) + ")";
 
     public bool LowDisk => SysInfo?.MinFreePercent is double p && p < DiskWarnPercent;
 
@@ -268,16 +268,16 @@ public sealed class ServerInfo : ObservableObject
         get
         {
             var parts = new List<string>();
-            if (PatchCritical) parts.Add(SysInfo?.DaysSincePatch is int d ? $"Patch {d} T" : "Patch ?");
-            if (RebootPending) parts.Add("Neustart");
-            if (LowDisk) parts.Add("Speicher");
+            if (PatchCritical) parts.Add(SysInfo?.DaysSincePatch is int d ? $"Patch {d} d" : "Patch ?");
+            if (RebootPending) parts.Add("Restart");
+            if (LowDisk) parts.Add("Disk");
             if (SqlOutdated) parts.Add("SQL");
-            if (MissingSecurity > 0) parts.Add($"Sich. {MissingSecurity}");   // M15-02: missing security updates
-            if (EventCritical > 0) parts.Add($"Ereignisse {EventCritical} krit.");
-            if (EolCount > 0) parts.Add($"Software ohne Support {EolCount}");   // review F-02
-            if (BlockedCount > 0) parts.Add($"Unerwünscht {BlockedCount}");   // M6-08
+            if (MissingSecurity > 0) parts.Add($"Sec. {MissingSecurity}");   // M15-02: missing security updates
+            if (EventCritical > 0) parts.Add($"Events {EventCritical} crit.");
+            if (EolCount > 0) parts.Add($"Software out of support {EolCount}");   // review F-02
+            if (BlockedCount > 0) parts.Add($"Unwanted {BlockedCount}");   // M6-08
             if (OsEolReached) parts.Add("OS-EOL");
-            else if (OsEolSoon) parts.Add("OS-EOL bald");
+            else if (OsEolSoon) parts.Add("OS EOL soon");
             return string.Join(" · ", parts);
         }
     }
@@ -288,22 +288,22 @@ public sealed class ServerInfo : ObservableObject
         get
         {
             var parts = new List<string>();
-            if (PatchCritical) parts.Add(SysInfo?.DaysSincePatch is int d ? $"Letzter Patch vor {d} Tagen" : "Kein Patch gefunden");
-            if (RebootPending) parts.Add("Neustart ausstehend");
-            if (LowDisk) parts.Add("Wenig freier Speicher");
-            if (SqlOutdated) parts.Add("SQL Server veraltet oder ohne Support");
-            if (MissingSecurity > 0) parts.Add($"{MissingSecurity} Sicherheitsupdates fehlen");
-            if (EventCritical > 0) parts.Add($"{EventCritical} kritische Ereignisse");
-            if (EolCount > 0) parts.Add($"{EolCount} Programme ohne Support");
-            if (BlockedCount > 0) parts.Add($"{BlockedCount} unerwünschte Programme");
-            if (OsEolReached) parts.Add("Betriebssystem ohne Support");
-            else if (OsEolSoon) parts.Add("Betriebssystem-Support endet bald");
+            if (PatchCritical) parts.Add(SysInfo?.DaysSincePatch is int d ? $"Last patch {d} days ago" : "No patch found");
+            if (RebootPending) parts.Add("Restart pending");
+            if (LowDisk) parts.Add("Low free disk space");
+            if (SqlOutdated) parts.Add("SQL Server outdated or out of support");
+            if (MissingSecurity > 0) parts.Add($"{MissingSecurity} security updates missing");
+            if (EventCritical > 0) parts.Add($"{EventCritical} critical events");
+            if (EolCount > 0) parts.Add($"{EolCount} programs out of support");
+            if (BlockedCount > 0) parts.Add($"{BlockedCount} unwanted programs");
+            if (OsEolReached) parts.Add("Operating system out of support");
+            else if (OsEolSoon) parts.Add("Operating system support ends soon");
             return string.Join("\n", parts);
         }
     }
 
     /// <summary>F-18: days since the last patch for the server list, e.g. "vor 43 T"; empty when unknown.</summary>
-    public string PatchAgeText => SysInfo?.DaysSincePatch is int d ? $"vor {d} T" : "";
+    public string PatchAgeText => SysInfo?.DaysSincePatch is int d ? $"{d} d ago" : "";
 
     public int OutdatedCount => Software.Count(s => s.Status == SoftwareStatus.Outdated);
     /// <summary>Installationen ohne Support (Software, ohne Betriebssystem).</summary>
@@ -363,12 +363,12 @@ public sealed class ServerInfo : ObservableObject
 
     public string AccessText => Status switch
     {
-        ServerStatus.Checking => "prüfe …",
-        ServerStatus.WinRm => "WinRM erreichbar" + (WinRmHttps == true ? " (5986/HTTPS)" : " (5985)"),
-        ServerStatus.RpcSmb => "nur RPC/SMB – Inventar per Remote-Registry, Install per PsExec",
-        ServerStatus.Limited => "erreichbar, aber keine Verwaltungsports offen",
-        ServerStatus.Offline => "nicht erreichbar",
-        _ => "nicht geprüft",
+        ServerStatus.Checking => "checking …",
+        ServerStatus.WinRm => "WinRM reachable" + (WinRmHttps == true ? " (5986/HTTPS)" : " (5985)"),
+        ServerStatus.RpcSmb => "RPC/SMB only – inventory via Remote Registry, install via PsExec",
+        ServerStatus.Limited => "reachable, but no management ports open",
+        ServerStatus.Offline => "unreachable",
+        _ => "not checked",
     };
 
     public HintKind HintKind => Status switch
@@ -381,18 +381,18 @@ public sealed class ServerInfo : ObservableObject
 
     public string? HintText => Status switch
     {
-        ServerStatus.Unknown => "Noch nicht geprüft. \"Erreichbarkeit prüfen\" ausführen.",
-        ServerStatus.RpcSmb => "WinRM ist aus. Inventar läuft per Remote-Registry, Installation nur per PsExec-Fallback.",
-        ServerStatus.Limited => "Server antwortet, aber 5985/5986, 135 und 445 sind zu. Firewall prüfen.",
-        ServerStatus.Offline => "Server antwortet nicht auf Ping, 5985, 5986, 135, 445.",
+        ServerStatus.Unknown => "Not checked yet. Run \"Check reachability\".",
+        ServerStatus.RpcSmb => "WinRM is off. Inventory runs via Remote Registry, installation only via the PsExec fallback.",
+        ServerStatus.Limited => "Server answers, but 5985/5986, 135 and 445 are closed. Check the firewall.",
+        ServerStatus.Offline => "Server does not answer on ping, 5985, 5986, 135, 445.",
         _ => null,
     };
 
     /// <summary>F-19: how-to behind the InfoBar link "So aktivieren" (only when WinRM is off).</summary>
     public string? HintDetail => Status == ServerStatus.RpcSmb
-        ? "Aktivierung per GPO: Computerkonfiguration > Richtlinien > Administrative Vorlagen > Windows-Komponenten > " +
-          "Windows-Remoteverwaltung > WinRM-Dienst > \"Remoteserververwaltung über WinRM zulassen\", " +
-          "dazu Dienst WinRM auf Automatisch und Firewall-Regel \"Windows-Remoteverwaltung (HTTP-In)\". " +
-          "Lokal alternativ: Enable-PSRemoting -Force"
+        ? "Enable by GPO: Computer Configuration > Policies > Administrative Templates > Windows Components > " +
+          "Windows Remote Management > WinRM Service > \"Allow remote server management through WinRM\", " +
+          "plus the WinRM service set to Automatic and the firewall rule \"Windows Remote Management (HTTP-In)\". " +
+          "Locally instead: Enable-PSRemoting -Force"
         : null;
 }

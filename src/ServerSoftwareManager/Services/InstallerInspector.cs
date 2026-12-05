@@ -62,7 +62,7 @@ public static class InstallerInspector
             }
             else
             {
-                f.Error = "Nur .msi, .msp und .exe werden unterstützt.";
+                f.Error = "Only .msi, .msp and .exe are supported.";
                 return f;
             }
 
@@ -185,7 +185,7 @@ public static class InstallerInspector
 
     private static void Check(int rc, string what)
     {
-        if (rc != ERROR_SUCCESS) throw new InvalidOperationException($"{what} fehlgeschlagen (Fehler {rc})");
+        if (rc != ERROR_SUCCESS) throw new InvalidOperationException($"{what} failed (error {rc})");
     }
 
     /// <summary>Self-test fixture: a minimal MSI database with only a Property table (cannot be installed).</summary>

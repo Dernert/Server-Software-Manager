@@ -51,7 +51,7 @@ public static class UninstallPlanner
             return FromCommand("apps.json", def.UninstallSilent);
         // A plain UninstallString is never run: it opens a UI on the server and would hang (ADR 0004)
         return new UninstallPlan("-", null, null, "-",
-            "keine stille Deinstallation bekannt" + (string.IsNullOrWhiteSpace(e.UninstallString) ? "" : " (nur UninstallString mit Oberfläche)"));
+            "no silent uninstall known" + (string.IsNullOrWhiteSpace(e.UninstallString) ? "" : " (only an UninstallString with a user interface)"));
     }
 
     /// <summary>Splits and checks one command line from the registry or apps.json.</summary>
@@ -65,15 +65,15 @@ public static class UninstallPlanner
         if (IsMsiExecName(exe))
         {
             var m = MsiUninstallArgs.Match(args);
-            if (!m.Success) return Refuse("msiexec ohne /x {ProductCode} am Anfang – nicht zulässig");
+            if (!m.Success) return Refuse("msiexec without /x {ProductCode} at the start – not allowed");
             var code = m.Groups["g"].Value;
             return new UninstallPlan(method + " (MSI)", MsiExec, MsiArguments(code), $"msiexec /x {code.ToUpperInvariant()}", null);
         }
 
         if (CheckPath(exe) is string bad) return Refuse(bad);
         // A general-purpose interpreter would treat the registry text as code (review M6-06)
-        if (IsScriptHost(exe)) return Refuse("Programm ist ein Skript-Interpreter (" + System.IO.Path.GetFileName(exe) + ") – nicht zulässig");
-        if (InstallService.ForcesRestart(args)) return Refuse("Parameter erzwingen einen Neustart – nicht erlaubt");
+        if (IsScriptHost(exe)) return Refuse("program is a script interpreter (" + System.IO.Path.GetFileName(exe) + ") – not allowed");
+        if (InstallService.ForcesRestart(args)) return Refuse("parameters force a restart – not allowed");
         args = WithNoRestart(exe, args);
         return new UninstallPlan(method, exe, args.Length == 0 ? null : args, System.IO.Path.GetFileName(exe), null);
     }
@@ -85,17 +85,17 @@ public static class UninstallPlanner
     /// </summary>
     public static (string? Exe, string? Arguments, string? Error) Split(string? command)
     {
-        if (string.IsNullOrWhiteSpace(command)) return (null, null, "leerer Befehl");
+        if (string.IsNullOrWhiteSpace(command)) return (null, null, "empty command");
         var s = command.Trim();
-        if (s.Any(c => char.IsControl(c))) return (null, null, "Steuerzeichen im Befehl");
+        if (s.Any(c => char.IsControl(c))) return (null, null, "control character in the command");
         string exe, rest;
         if (s[0] == '"')
         {
             var end = s.IndexOf('"', 1);
-            if (end < 0) return (null, null, "Anführungszeichen nicht geschlossen");
+            if (end < 0) return (null, null, "quote not closed");
             exe = s[1..end];
             rest = s[(end + 1)..];
-            if (rest.Length > 0 && !char.IsWhiteSpace(rest[0])) return (null, null, "Anführungszeichen im Pfad");
+            if (rest.Length > 0 && !char.IsWhiteSpace(rest[0])) return (null, null, "quote in the path");
         }
         else if (UnquotedExe.Match(s) is { Success: true } m)
         {
@@ -104,7 +104,7 @@ public static class UninstallPlanner
         }
         else if (Regex.IsMatch(s, @"^[A-Za-z]:\\[^""]*""[^""]*?\.exe", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
         {
-            return (null, null, "Anführungszeichen im Pfad");
+            return (null, null, "quote in the path");
         }
         else
         {
@@ -112,8 +112,8 @@ public static class UninstallPlanner
             exe = sp < 0 ? s : s[..sp];
             rest = sp < 0 ? "" : s[sp..];
         }
-        if (exe.Length == 0) return (null, null, "kein Programm im Befehl");
-        if (exe.Contains('"')) return (null, null, "Anführungszeichen im Pfad");
+        if (exe.Length == 0) return (null, null, "no program in the command");
+        if (exe.Contains('"')) return (null, null, "quote in the path");
         return (exe, rest.Trim(), null);
     }
 
@@ -157,21 +157,21 @@ public static class UninstallPlanner
     /// </summary>
     public static string? CheckPath(string? exe)
     {
-        if (string.IsNullOrWhiteSpace(exe)) return "kein Programm";
-        if (exe.StartsWith(@"\\") || exe.StartsWith("//")) return "UNC-Pfad nicht zulässig";
-        if (!Regex.IsMatch(exe, @"^[A-Za-z]:\\", RegexOptions.None, TimeSpan.FromSeconds(1))) return "kein absoluter lokaler Pfad";
-        if (exe.Contains('~')) return "Kurzname (8.3) nicht zulässig";
-        if (exe.Contains('%')) return "Umgebungsvariable im Pfad nicht zulässig";
-        if (exe.Contains('/')) return "Schrägstrich im Pfad nicht zulässig";
-        if (exe.IndexOf(':', 2) >= 0) return "Doppelpunkt im Pfad nicht zulässig";
-        if (exe.IndexOfAny(new[] { '<', '>', '|', '*', '?', '"' }) >= 0) return "ungültiges Zeichen im Pfad";
+        if (string.IsNullOrWhiteSpace(exe)) return "no program";
+        if (exe.StartsWith(@"\\") || exe.StartsWith("//")) return "UNC path not allowed";
+        if (!Regex.IsMatch(exe, @"^[A-Za-z]:\\", RegexOptions.None, TimeSpan.FromSeconds(1))) return "not an absolute local path";
+        if (exe.Contains('~')) return "short name (8.3) not allowed";
+        if (exe.Contains('%')) return "environment variable in the path not allowed";
+        if (exe.Contains('/')) return "slash in the path not allowed";
+        if (exe.IndexOf(':', 2) >= 0) return "colon in the path not allowed";
+        if (exe.IndexOfAny(new[] { '<', '>', '|', '*', '?', '"' }) >= 0) return "invalid character in the path";
         var parts = exe[3..].Split('\\');
         if (parts.Any(p => p.Length == 0 || p == "." || p == ".." || p.EndsWith('.') || p.EndsWith(' ')))
-            return "relativer oder ungültiger Pfadteil (.., leer, Punkt/Leerzeichen am Ende)";
-        if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return "Programm ist keine .exe";
+            return "relative or invalid path part (.., empty, dot/space at the end)";
+        if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return "program is not an .exe";
         var tail = exe[3..];
         var root = AllowedRoots.FirstOrDefault(r => tail.StartsWith(r, StringComparison.OrdinalIgnoreCase));
-        if (root == null || tail.Length <= root.Length) return "Programm liegt nicht unter Program Files oder ProgramData";
+        if (root == null || tail.Length <= root.Length) return "program is not under Program Files or ProgramData";
         return null;
     }
 
@@ -179,13 +179,13 @@ public static class UninstallPlanner
     public static (bool Success, bool Reboot, bool NotInstalled, string Text) Interpret(int? code) => code switch
     {
         0 => (true, false, false, "deinstalliert"),
-        3010 => (true, true, false, "deinstalliert, Neustart erforderlich"),
-        1641 => (true, true, false, "deinstalliert, Deinstaller hat Neustart ausgelöst"),
-        1605 => (true, false, true, "nicht (mehr) installiert (1605)"),
-        1602 => (false, false, false, "abgebrochen (1602)"),
-        1603 => (false, false, false, "schwerer Fehler bei der Deinstallation (1603)"),
-        1618 => (false, false, false, "andere Installation läuft gerade (1618), später erneut versuchen"),
-        null => (false, false, false, "kein Exit-Code (Ergebnis offen, bitte prüfen)"),
+        3010 => (true, true, false, "uninstalled, restart required"),
+        1641 => (true, true, false, "uninstalled, the uninstaller triggered a restart"),
+        1605 => (true, false, true, "not (or no longer) installed (1605)"),
+        1602 => (false, false, false, "cancelled (1602)"),
+        1603 => (false, false, false, "fatal error during uninstall (1603)"),
+        1618 => (false, false, false, "another installation is running (1618), try again later"),
+        null => (false, false, false, "no exit code (result open, please check)"),
         _ => (false, false, false, $"Exit-Code {code}"),
     };
 
@@ -206,13 +206,13 @@ public static class UninstallPlanner
     /// </summary>
     public static InstallVerification Verify(bool success, bool reboot, bool? keyPresent, bool rescanOk, bool stillThere)
     {
-        if (!success) return new InstallVerification(null, null, "fehlgeschlagen");
+        if (!success) return new InstallVerification(null, null, "failed");
         if (keyPresent == true || (rescanOk && stillThere))
             return reboot
-                ? new InstallVerification(false, null, "Neustart nötig, Eintrag noch vorhanden")
-                : new InstallVerification(false, null, "Eintrag noch vorhanden – nicht bestätigt");
-        if (keyPresent == null) return new InstallVerification(false, null, "Uninstall-Schlüssel nicht prüfbar – nicht bestätigt");
-        if (!rescanOk) return new InstallVerification(false, null, "Schlüssel entfernt, Neuscan fehlgeschlagen – nicht bestätigt");
-        return new InstallVerification(true, null, "entfernt (Schlüssel weg, Neuscan bestätigt)");
+                ? new InstallVerification(false, null, "restart needed, entry still present")
+                : new InstallVerification(false, null, "entry still present – not confirmed");
+        if (keyPresent == null) return new InstallVerification(false, null, "uninstall key cannot be checked – not confirmed");
+        if (!rescanOk) return new InstallVerification(false, null, "key removed, rescan failed – not confirmed");
+        return new InstallVerification(true, null, "removed (key gone, rescan confirmed)");
     }
 }

@@ -37,18 +37,18 @@ public sealed class SqlBuildService : IDisposable
         LastFailed = false;
         var cacheAge = File.Exists(CachePath) ? DateTime.Now - File.GetLastWriteTime(CachePath) : TimeSpan.MaxValue;
         if (!force && cacheAge < TimeSpan.FromHours(Math.Max(1, s.SqlBuildRefMaxAgeHours)) && TryLoad(File.ReadAllText(CachePath)))
-            return $"SQL-Build-Referenz aus Cache (Stand {LastUpdated:dd.MM.yyyy}, {Count} Builds)";
+            return $"SQL build reference from cache (as of {LastUpdated:yyyy-MM-dd}, {Count} builds)";
 
         try
         {
             if (!Uri.TryCreate(s.SqlBuildRefUrl, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps)
-                throw new InvalidOperationException($"SqlBuildRefUrl muss eine https-Adresse sein: {s.SqlBuildRefUrl}");
+                throw new InvalidOperationException($"SqlBuildRefUrl must be an https address: {s.SqlBuildRefUrl}");
             var json = await _http.GetStringAsync(u, ct);
-            if (!TryLoad(json)) throw new InvalidDataException("Build-Referenz hat ein unerwartetes Format.");
+            if (!TryLoad(json)) throw new InvalidDataException("The build reference has an unexpected format.");
             Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
             await File.WriteAllTextAsync(CachePath, json, ct);
-            Log.Info($"SQL-Build-Referenz geladen: Stand {LastUpdated:yyyy-MM-dd}, {Count} Builds");
-            return $"SQL-Build-Referenz aktualisiert (Stand {LastUpdated:dd.MM.yyyy}, {Count} Builds)";
+            Log.Info($"SQL build reference loaded: as of {LastUpdated:yyyy-MM-dd}, {Count} builds");
+            return $"SQL build reference refreshed (as of {LastUpdated:yyyy-MM-dd}, {Count} builds)";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -57,10 +57,10 @@ public sealed class SqlBuildService : IDisposable
         catch (Exception ex)
         {
             LastFailed = true;   // M7-01: counts as a source error for the exit code
-            Log.Error("SQL-Build-Referenz laden fehlgeschlagen", ex);
+            Log.Error("Loading the SQL build reference failed", ex);
             if (File.Exists(CachePath) && TryLoad(File.ReadAllText(CachePath)))
-                return $"SQL-Build-Referenz: Download fehlgeschlagen ({ex.Message}), nutze Cache vom {LastUpdated:dd.MM.yyyy}";
-            return $"SQL-Build-Referenz nicht verfügbar: {ex.Message}";
+                return $"SQL build reference: download failed ({ex.Message}), using the cache of {LastUpdated:yyyy-MM-dd}";
+            return $"SQL build reference not available: {ex.Message}";
         }
     }
 
@@ -73,7 +73,7 @@ public sealed class SqlBuildService : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Error("SQL-Build-Cache nicht lesbar", ex);
+            Log.Error("SQL build cache not readable", ex);
         }
     }
 
@@ -127,21 +127,21 @@ public sealed class SqlBuildService : IDisposable
         var b = Normalize(ParseVersion(inst.PatchLevel) ?? ParseVersion(inst.Version));
         if (b == null)
         {
-            Set(inst, SqlStatus.Unknown, "Version nicht lesbar");
+            Set(inst, SqlStatus.Unknown, "version not readable");
             return;
         }
         inst.Build = $"{b.Value.Major}.{b.Value.Minor}.{b.Value.Build}";
 
         if (_entries == null)
         {
-            Set(inst, SqlStatus.Unknown, "Build-Referenz fehlt (\"Updates prüfen\")");
+            Set(inst, SqlStatus.Unknown, "build reference missing (\"Check for updates\")");
             return;
         }
 
         var major = _entries.Where(e => e.Major == b.Value.Major && e.Minor == b.Value.Minor).ToList();
         if (major.Count == 0)
         {
-            Set(inst, SqlStatus.Unknown, "Hauptversion nicht in der Build-Referenz");
+            Set(inst, SqlStatus.Unknown, "major version not in the build reference");
             return;
         }
         var name = major.FirstOrDefault(e => e.Name != null)?.Name;
@@ -166,14 +166,14 @@ public sealed class SqlBuildService : IDisposable
         var valid = labeled.Where(x => !x.E.Retired).ToList();
         if (valid.Count == 0)
         {
-            Set(inst, SqlStatus.Unknown, "Keine Builds in der Referenz");
+            Set(inst, SqlStatus.Unknown, "no builds in the reference");
             return;
         }
 
         var current = labeled.LastOrDefault(x => x.E.Build <= b.Value.Build);
         if (current.E == null)
         {
-            Set(inst, SqlStatus.Unknown, "Build älter als die Referenz");
+            Set(inst, SqlStatus.Unknown, "build older than the reference");
             return;
         }
         var exact = current.E.Build == b.Value.Build;
@@ -195,7 +195,7 @@ public sealed class SqlBuildService : IDisposable
                 if (gdr.E != null)
                 {
                     target = gdr;
-                    gdrNote = $" (GDR-Zweig; CU-Zweig: {latestCu.Label} {latestCu.E.Version})";
+                    gdrNote = $" (GDR branch; CU branch: {latestCu.Label} {latestCu.E.Version})";
                 }
             }
         }
@@ -208,13 +208,13 @@ public sealed class SqlBuildService : IDisposable
 
         if (inst.SupportedUntil is DateTime su && su.Date < DateTime.Today)
         {
-            Set(inst, SqlStatus.Unsupported, $"Support endete am {su:dd.MM.yyyy}");
+            Set(inst, SqlStatus.Unsupported, $"support ended on {su:yyyy-MM-dd}");
             return;
         }
         if (b.Value.Build >= target.E.Build)
-            Set(inst, SqlStatus.Current, "aktuell" + gdrNote);
+            Set(inst, SqlStatus.Current, "current" + gdrNote);
         else
-            Set(inst, SqlStatus.Outdated, $"veraltet · neueste: {target.Label} ({target.E.Version}, KB{target.E.Kb})" + gdrNote);
+            Set(inst, SqlStatus.Outdated, $"outdated · latest: {target.Label} ({target.E.Version}, KB{target.E.Kb})" + gdrNote);
     }
 
     private static void Set(SqlInstance i, SqlStatus s, string text)

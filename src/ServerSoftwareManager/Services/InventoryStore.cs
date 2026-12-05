@@ -127,7 +127,7 @@ public static class InventoryStore
         using var saveLock = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var actual = ReadStamp(path);
         if (actual != expected)
-            throw new ConflictException("Das Inventar wurde inzwischen von einem anderen Lauf geändert.", actual);
+            throw new ConflictException("Another run has changed the inventory meanwhile.", actual);
 
         var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -201,7 +201,7 @@ public static class InventoryStore
         }
         catch (JsonException ex)
         {
-            Log.Error($"Inventar nicht lesbar ({path})", ex);
+            Log.Error($"Inventory not readable ({path})", ex);
             // F-20: a corrupt file must not block saving forever. Only when the exact corrupt bytes are backed up and
             // the file did not change meanwhile may the next save replace it (review F-20: fail closed otherwise).
             try
@@ -214,13 +214,13 @@ public static class InventoryStore
                     stamp = before;
                 }
             }
-            catch (Exception cex) { Log.Error("Kopie des unlesbaren Inventars fehlgeschlagen, Inventar bleibt gesperrt", cex); }
+            catch (Exception cex) { Log.Error("Copy of the unreadable inventory failed, the inventory stays locked", cex); }
             return new List<ServerInfo>();
         }
         catch (Exception ex)
         {
             // I/O or sharing error: no stamp, so a save is a conflict and never silently replaces a valid file
-            Log.Error($"Inventar nicht lesbar ({path})", ex);
+            Log.Error($"Inventory not readable ({path})", ex);
             return new List<ServerInfo>();
         }
     }

@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
                 RefuseReboot(srv, why);
                 return;
             }
-            StatusText = $"Prüfe {srv.Name} vor dem Neustart …";
+            StatusText = $"Checking {srv.Name} before the restart …";
             check = IsDemo ? DemoData.RebootCheck(srv) : await RebootService.CheckAsync(srv, _settings, _cred, ct);
             if (RebootService.BusyReason(check, Environment.MachineName) is string busy)
             {
@@ -57,34 +57,34 @@ public sealed partial class MainViewModel
 
             var confirm = new DialogContent
             {
-                Title = "Server neu starten?",
+                Title = "Restart server?",
                 // The machine that answered the check; the request must reach the same one (re-review M15-04)
-                Subtitle = string.Equals(check.Name, srv.Name, StringComparison.OrdinalIgnoreCase) ? srv.Name : $"{srv.Name} (meldet sich als {check.Name})",
+                Subtitle = string.Equals(check.Name, srv.Name, StringComparison.OrdinalIgnoreCase) ? srv.Name : $"{srv.Name} (reports as {check.Name})",
                 Tone = DialogTone.Question,
-                Text = $"Grund: {(srv.RebootPending ? srv.RebootText : "kein ausstehender Neustart bekannt")}{Environment.NewLine}" +
-                       $"Angemeldet: {(check.Users is int u ? (u == 1 ? "1 Benutzer" : $"{u} Benutzer") : "unbekannt")}{Environment.NewLine}" +
-                       $"Ablauf: Warnung an angemeldete Benutzer, Neustart nach {RebootService.DelaySeconds} Sekunden.",
+                Text = $"Reason: {(srv.RebootPending ? srv.RebootText : "no pending restart known")}{Environment.NewLine}" +
+                       $"Logged on: {(check.Users is int u ? (u == 1 ? "1 user" : $"{u} users") : "unknown")}{Environment.NewLine}" +
+                       $"Sequence: warning to logged-on users, restart after {RebootService.DelaySeconds} seconds.",
                 Notes = new[]
                 {
-                    ("Dienste auf dem Server sind ein paar Minuten nicht erreichbar. Ein angeforderter Neustart wird vom Tool nicht abgebrochen.", DialogTone.Warn),
+                    ("Services on the server are unreachable for a few minutes. The tool does not cancel a requested restart.", DialogTone.Warn),
                 },
-                Yes = "Neu starten",
+                Yes = "Restart",
             };
             if (!Dialog.Show(confirm))
             {
-                StatusText = "Neustart abgebrochen.";
+                StatusText = "Restart cancelled.";
                 return;
             }
             // No reboot without a durable approval in the history (review M15-04)
-            if (!IsDemo && !AuditLog.Write("reboot-approved", srv.Name, $"Rechner {check.Name}", "bestätigt", srv.RebootPending ? srv.RebootText : null))
+            if (!IsDemo && !AuditLog.Write("reboot-approved", srv.Name, $"Computer {check.Name}", "confirmed", srv.RebootPending ? srv.RebootText : null))
             {
-                StatusText = $"{srv.Name}: kein Neustart – Verlauf (Audit-Log) nicht schreibbar.";
+                StatusText = $"{srv.Name}: no restart – history (audit log) not writable.";
                 Dialog.Show(new DialogContent
                 {
-                    Title = "Neustart nicht angefordert",
+                    Title = "Restart not requested",
                     Subtitle = srv.Name,
                     Tone = DialogTone.Error,
-                    Text = "Die Freigabe konnte nicht im Verlauf gespeichert werden. Ohne Eintrag startet das Tool keinen Neustart.",
+                    Text = "The approval could not be saved in the history. Without an entry the tool starts no restart.",
                     LogPath = Log.TodayFile,
                 });
                 return;
@@ -98,7 +98,7 @@ public sealed partial class MainViewModel
                 var sl = ServerLock.TryAcquire(srv.HostName);
                 if (sl == null)
                 {
-                    RefuseReboot(srv, "anderer Lauf ändert diesen Server gerade (Wartungsfenster oder zweites Tool)");
+                    RefuseReboot(srv, "another run is changing this server right now (maintenance window or second tool)");
                     return;
                 }
                 _rebootLocks[srv.HostName] = sl;
@@ -111,13 +111,13 @@ public sealed partial class MainViewModel
             }
             _rebootHosts.Add(srv.HostName);
             ApplyRebootState();
-            StatusText = $"Fordere Neustart von {srv.Name} an …";
+            StatusText = $"Requesting restart of {srv.Name} …";
             requestedLocal = DateTime.UtcNow;
             req = IsDemo ? DemoData.SimulateReboot(srv) : await RebootService.RequestAsync(srv, Environment.UserName, check.Name!, _settings, _cred);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Neustart abgebrochen (vor der Anforderung).";
+            StatusText = "Restart cancelled (before the request).";
             return;
         }
         finally
@@ -129,9 +129,9 @@ public sealed partial class MainViewModel
         if (req == null || check == null) return;
         if (!req.Ok)
         {
-            var result = req.Refused ? "abgelehnt" : req.Uncertain ? "offen" : "Fehler";
+            var result = req.Refused ? "refused" : req.Uncertain ? "open" : "error";
             AuditUpdates("reboot", srv.Name, null, result, req.Error);
-            StatusText = $"{srv.Name}: Neustart {(req.Refused ? "abgelehnt" : req.Uncertain ? "unklar" : "fehlgeschlagen")}: {req.Error}";
+            StatusText = $"{srv.Name}: restart {(req.Refused ? "refused" : req.Uncertain ? "unclear" : "failed")}: {req.Error}";
             Log.Info(StatusText);
             // Release or start the wait before the modal dialog: an unattended dialog must not hold the server lock
             // (re-review M9-12)
@@ -139,19 +139,19 @@ public sealed partial class MainViewModel
             else ClearRebootHost(srv);
             Dialog.Show(new DialogContent
             {
-                Title = req.Refused ? "Neustart nicht möglich" : req.Uncertain ? "Neustart unklar" : "Neustart fehlgeschlagen",
+                Title = req.Refused ? "Restart not possible" : req.Uncertain ? "Restart unclear" : "Restart failed",
                 Subtitle = srv.Name,
                 Tone = req.Uncertain || req.Refused ? DialogTone.Warn : DialogTone.Error,
                 Text = req.Error,
                 Notes = req.Uncertain
-                    ? new[] { ("Keine eindeutige Antwort vom Server. Der Neustart wurde evtl. angefordert: das Tool wartet auf eine neue Startzeit.", DialogTone.Warn) }
+                    ? new[] { ("No clear answer from the server. The restart may have been requested: the tool waits for a new boot time.", DialogTone.Warn) }
                     : Array.Empty<(string, DialogTone)>(),
                 LogPath = Log.TodayFile,
             });
             return;
         }
         AuditUpdates("reboot", srv.Name, null, "angefordert", RebootService.Comment(Environment.UserName));
-        StatusText = $"{srv.Name}: Neustart angefordert (in {RebootService.DelaySeconds} s). Das Tool wartet, bis der Server zurück ist.";
+        StatusText = $"{srv.Name}: restart requested (in {RebootService.DelaySeconds} s). The tool waits until the server is back.";
         Log.Info(StatusText);
         _ = WaitForRebootAsync(srv, req.ServerUtc, check.Boot, requestedLocal);
     }
@@ -169,11 +169,11 @@ public sealed partial class MainViewModel
 
     private void RefuseReboot(ServerInfo srv, string why)
     {
-        AuditUpdates("reboot", srv.Name, null, "abgelehnt", why);
-        StatusText = $"{srv.Name}: kein Neustart – {why}";
+        AuditUpdates("reboot", srv.Name, null, "refused", why);
+        StatusText = $"{srv.Name}: no restart – {why}";
         Dialog.Show(new DialogContent
         {
-            Title = "Neustart nicht möglich",
+            Title = "Restart not possible",
             Subtitle = srv.Name,
             Tone = DialogTone.Warn,
             Text = why,
@@ -205,7 +205,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Log.Error($"{srv.Name}: Warten auf Neustart", ex);
+            Log.Error($"{srv.Name}: waiting for restart", ex);
             failed = true;
             result = RebootWait.Timeout;
         }
@@ -214,11 +214,11 @@ public sealed partial class MainViewModel
             ClearRebootHost(srv);
         }
         row = RebootRow(srv);
-        if (failed) row.RebootState = "Neustart: Warten abgebrochen – bitte prüfen";
+        if (failed) row.RebootState = "Restart: waiting stopped – please check";
         var minutes = Math.Round((DateTime.UtcNow - requestedLocalUtc).TotalMinutes);
-        AuditUpdates("reboot", srv.Name, null, result == RebootWait.Back ? "wieder online" : "nicht zurück",
-            result == RebootWait.Back ? $"nach {minutes} min"
-            : failed ? "Warten mit Fehler abgebrochen (Log)" : $"nach {RebootService.WaitMinutes} min keine neue Startzeit");
+        AuditUpdates("reboot", srv.Name, null, result == RebootWait.Back ? "back online" : "not back",
+            result == RebootWait.Back ? $"after {minutes} min"
+            : failed ? "waiting stopped with an error (log)" : $"no new boot time after {RebootService.WaitMinutes} min");
         Log.Info($"{srv.Name}: {row.RebootState}");
         if (result != RebootWait.Back) return;
 
@@ -230,12 +230,12 @@ public sealed partial class MainViewModel
             if (!IsBusy) await ScanAsync(new[] { RebootRow(srv) }, recheckAll: true);
             // ScanAsync reports failures without throwing: only fresh system data counts (re-review M15-04)
             row = RebootRow(srv);
-            if (row.SysInfo is not { } si || si.Collected < started) row.RebootState += " · Status bitte neu scannen";
+            if (row.SysInfo is not { } si || si.Collected < started) row.RebootState += " · please rescan the status";
         }
         catch (Exception ex)
         {
-            Log.Error($"{srv.Name}: Scan nach Neustart", ex);
-            RebootRow(srv).RebootState += " · Status bitte neu scannen";
+            Log.Error($"{srv.Name}: scan after restart", ex);
+            RebootRow(srv).RebootState += " · please rescan the status";
         }
     }
 }

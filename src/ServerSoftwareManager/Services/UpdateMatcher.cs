@@ -53,7 +53,7 @@ public sealed class LatestCache
         }
         catch (Exception ex)
         {
-            Log.Error($"latest.json nicht lesbar ({FilePath})", ex);
+            Log.Error($"latest.json not readable ({FilePath})", ex);
         }
         return new LatestCache();
     }
@@ -135,7 +135,7 @@ public static class UpdateMatcher
             var key = Key(def, arch, major);
             if (!result.Apps.TryGetValue(def.Evergreen, out var ar))
             {
-                cache.Entries[key] = new LatestInfo { Error = $"Evergreen: keine Antwort für {def.Evergreen}" };
+                cache.Entries[key] = new LatestInfo { Error = $"Evergreen: no answer for {def.Evergreen}" };
                 continue;
             }
             if (ar.Error != null)
@@ -150,7 +150,7 @@ public static class UpdateMatcher
                 var filter = string.Join(", ", def.Filter.Select(f => $"{f.Key}={EvergreenService.ResolveFilter(f.Value, arch, major)}"));
                 cache.Entries[key] = new LatestInfo
                 {
-                    Error = $"Evergreen {def.Evergreen}: kein Eintrag passt zum Filter ({filter}). {ar.Items.Count} Einträge geliefert.",
+                    Error = $"Evergreen {def.Evergreen}: no entry matches the filter ({filter}). {ar.Items.Count} entries returned.",
                 };
                 continue;
             }
@@ -202,8 +202,8 @@ public static class UpdateMatcher
                     sw.Category = SoftwareCategory.Checked;
                     sw.Downloadable = def.Download;
                     sw.IsPackage = def.SourceKind == "package";
-                    var extra = (def.CheckOnly ? " · nur Versionsprüfung, Update manuell" : "") +
-                                (!def.Download && !sw.IsPackage ? " · kein Download über das Tool" : "") +
+                    var extra = (def.CheckOnly ? " · version check only, update by hand" : "") +
+                                (!def.Download && !sw.IsPackage ? " · no download through the tool" : "") +
                                 (def.Note != null ? " · " + def.Note : "");
                     // Own packages: the newest version in Packages is "latest", no "Updates prüfen" needed (M9-06)
                     var li = sw.IsPackage ? PackageStore.Latest(def) : Lookup(cache, def, sw.Architecture, MajorOf(sw.InstalledVersion));
@@ -215,22 +215,22 @@ public static class UpdateMatcher
                         sw.LatestArch = li.Arch;   // M9-09
                         sw.LatestFromWinget = li.WingetId != null;
                         if (li.WingetId != null && def.SourceKind != "winget")
-                            extra += $" · Evergreen lieferte nichts, Ersatz aus winget {li.WingetId}";
+                            extra += $" · Evergreen returned nothing, fallback from winget {li.WingetId}";
                         sw.LatestVersion = li.Version;
                         if (li.Eol)
                         {
                             sw.Category = SoftwareCategory.Eol;
-                            sw.UpdateNote = $"Support beendet laut Evergreen (letzte Version dieser Reihe: {li.Version}){extra}";
+                            sw.UpdateNote = $"Support ended according to Evergreen (last version of this line: {li.Version}){extra}";
                         }
                         else
                         {
-                            sw.UpdateNote = $"{def.SourceLabel} · geprüft {cache.Checked:dd.MM.yyyy HH:mm}{extra}";
+                            sw.UpdateNote = $"{def.SourceLabel} · checked {cache.Checked:yyyy-MM-dd HH:mm}{extra}";
                         }
                     }
                     else
                     {
                         sw.LatestVersion = null;
-                        sw.UpdateNote = (li?.Error ?? "Noch nicht geprüft (\"Updates prüfen\")") + extra;
+                        sw.UpdateNote = (li?.Error ?? "Not checked yet (\"Check for updates\")") + extra;
                     }
                 }
                 else
@@ -250,7 +250,7 @@ public static class UpdateMatcher
                     else
                     {
                         sw.Category = SoftwareCategory.Unmapped;
-                        sw.UpdateNote = "Keine Zuordnung in apps.json";
+                        sw.UpdateNote = "No mapping in apps.json";
                     }
                 }
                 // F-05: a new major that would install next to the old one is never offered (also own packages)

@@ -65,7 +65,7 @@
         <Border DockPanel.Dock="Top" Background="{DynamicResource B.Title}" Padding="16,8" TextElement.Foreground="{DynamicResource B.TitleText}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource TitleButton}" Margin="10,0,0,0" Command="{Binding CredentialsCommand}"
-                        ToolTip="Andere Anmeldedaten für AD, WinRM, SMB und PsExec (nur für diese Sitzung)">
+                        ToolTip="Other credentials for AD, WinRM, SMB and PsExec (this session only)">
                     <StackPanel Orientation="Horizontal">
                         <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource B.Accent}" Margin="0,0,8,0">
                             <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource B.OnAccent}" StrokeThickness="2"
@@ -74,7 +74,7 @@
                         <TextBlock Text="{Binding IdentityText}" VerticalAlignment="Center" FontSize="12" />
                         <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" Foreground="{DynamicResource B.TitleText}" BorderBrush="{DynamicResource B.DotWarn}"
                                 Visibility="{Binding HasAlternateCredential, Converter={StaticResource BoolVis}}">
-                            <TextBlock Text="andere Anmeldedaten" />
+                            <TextBlock Text="other credentials" />
                         </ContentControl>
                     </StackPanel>
                 </Button>
@@ -88,9 +88,9 @@
                               Data="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" />
                         <TextBox x:Name="SearchBox" Grid.Column="1" Margin="6,0" Background="Transparent" BorderThickness="0" Padding="2,0"
                                  Foreground="{DynamicResource B.TitleText}" CaretBrush="{DynamicResource B.TitleText}"
-                                 AutomationProperties.Name="Suche"
+                                 AutomationProperties.Name="Search"
                                  Text="{Binding GlobalSearch, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
-                        <TextBlock Grid.Column="1" Text="Server oder Software suchen" Style="{StaticResource Placeholder}" Margin="9,0,0,0"
+                        <TextBlock Grid.Column="1" Text="Search servers or software" Style="{StaticResource Placeholder}" Margin="9,0,0,0"
                                    Foreground="{DynamicResource B.TitleMuted}" FontSize="12">
                             <TextBlock.Visibility>
                                 <Binding Path="Text" ElementName="SearchBox" Converter="{StaticResource NullVis}" ConverterParameter="Invert" />
@@ -98,7 +98,7 @@
                         </TextBlock>
                         <Border Grid.Column="2" BorderBrush="{DynamicResource B.TitleBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1,5,2"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="Strg K" FontSize="10" Foreground="{DynamicResource B.TitleMuted}" />
+                            <TextBlock Text="Ctrl K" FontSize="10" Foreground="{DynamicResource B.TitleMuted}" />
                         </Border>
                     </Grid>
                 </Border>
@@ -113,11 +113,11 @@
                     </StackPanel>
                     <ContentControl Style="{StaticResource PillWarn}" Margin="12,0,0,0" Foreground="{DynamicResource B.TitleText}" BorderBrush="{DynamicResource B.DotWarn}"
                             Visibility="{Binding IsDemo, Converter={StaticResource BoolVis}}">
-                        <TextBlock Text="Demo-Modus" />
+                        <TextBlock Text="Demo mode" />
                     </ContentControl>
                     <Button Style="{StaticResource TitleButton}" Margin="8,0,0,0" Padding="0" Command="{Binding UpdateCommand}"
                             Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}"
-                            ToolTip="Neue Version auf GitHub. Klick: Änderungen ansehen und aktualisieren (mit Rückfrage).">
+                            ToolTip="New version on GitHub. Click: view changes and update (with confirmation).">
                         <ContentControl Style="{StaticResource PillOk}" Foreground="{DynamicResource B.TitleText}" BorderBrush="{DynamicResource B.DotOk}">
                             <TextBlock Text="{Binding UpdateText}" />
                         </ContentControl>
@@ -131,10 +131,10 @@
         <!-- ===== Statusleiste ===== -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource B.Nav}" Padding="16,5">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Abbrechen" Style="{StaticResource Small}" Margin="10,0,0,0"
+                <Button DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource Small}" Margin="10,0,0,0"
                         Command="{Binding CancelCommand}"
                         Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"
-                        ToolTip="Laufende Aktion abbrechen. Eine gerade laufende Installation wird noch zu Ende geführt." />
+                        ToolTip="Cancel the running action. An installation already running is finished first." />
                 <ProgressBar DockPanel.Dock="Right" Width="180" VerticalAlignment="Center" Margin="10,0,0,0"
                              Maximum="{Binding ProgressMax}" Value="{Binding ProgressValue}"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
@@ -150,12 +150,12 @@
                 TextElement.Foreground="{DynamicResource B.NavText}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
-                    <!-- F-18: theme swatches moved into the Darstellung dialog; F-19: Windows 11 "Einstellungen" entry -->
-                    <Button Style="{StaticResource NavAction}" Click="OnAppearance" ToolTip="Darstellung: App-Design, Saison-Themes, Mica"
-                            AutomationProperties.Name="Einstellungen">
+                    <!-- F-18: theme swatches moved into the Darstellung dialog; F-19: Windows 11 "Settings" entry -->
+                    <Button Style="{StaticResource NavAction}" Click="OnAppearance" ToolTip="Appearance: app theme, seasonal themes, Mica"
+                            AutomationProperties.Name="Settings">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource NavIcon}" Data="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
-                            <TextBlock Text="Einstellungen" />
+                            <TextBlock Text="Settings" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -165,7 +165,7 @@
                         <DockPanel Width="182">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding NavServers}" Style="{StaticResource NavCount}" />
                             <Path Style="{StaticResource NavIcon}" Data="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01" />
-                            <TextBlock Text="Server" VerticalAlignment="Center" />
+                            <TextBlock Text="Servers" VerticalAlignment="Center" />
                         </DockPanel>
                     </RadioButton>
                     <!-- F-12: clients on their own page (only when clients are loaded) -->
@@ -188,21 +188,21 @@
                         <DockPanel Width="182">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding NavPackages}" Style="{StaticResource NavCount}" />
                             <Path Style="{StaticResource NavIcon}" Data="M3 8l9-5 9 5-9 5zM3 8v8l9 5 9-5V8M12 13v8M7.5 5.5l9 5" />
-                            <TextBlock Text="Pakete" VerticalAlignment="Center" />
+                            <TextBlock Text="Packages" VerticalAlignment="Center" />
                         </DockPanel>
                     </RadioButton>
                     <!-- M6-07: Verlauf mit Rollback, Audit-Log prüfen, Repo aufräumen -->
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Page" IsChecked="{Binding IsHistoryPage}">
                         <DockPanel Width="182">
                             <Path Style="{StaticResource NavIcon}" Data="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 3" />
-                            <TextBlock Text="Verlauf" VerticalAlignment="Center" />
+                            <TextBlock Text="History" VerticalAlignment="Center" />
                         </DockPanel>
                     </RadioButton>
                     <!-- M9-11: Wartungsfenster -->
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Page" IsChecked="{Binding IsWindowsPage}">
                         <DockPanel Width="182">
                             <Path Style="{StaticResource NavIcon}" Data="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 14h3v3H8z" />
-                            <TextBlock Text="Wartungsfenster" VerticalAlignment="Center" />
+                            <TextBlock Text="Maintenance windows" VerticalAlignment="Center" />
                         </DockPanel>
                     </RadioButton>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Page" IsChecked="{Binding IsSqlPage}">
@@ -216,23 +216,23 @@
                     <Border Height="1" Background="{DynamicResource B.Border}" Margin="6,10" />
 
                     <Button Style="{StaticResource NavAction}" Command="{Binding MapCommand}"
-                            ToolTip="Vorschläge für nicht zugeordnete Software (winget) bestätigen oder als Komponente/extern verwaltet einordnen">
+                            ToolTip="Confirm suggestions for unmapped software (winget) or classify as component/managed elsewhere">
                         <DockPanel>
                             <!-- F-18: side bar can be dark in light themes: side bar text color, warn-colored dot -->
                             <ContentControl DockPanel.Dock="Right" Style="{StaticResource PillWarn}" Foreground="{DynamicResource B.NavText}"
                                             BorderBrush="{DynamicResource B.DotWarn}" Content="{Binding NavMapping}"
                                             Visibility="{Binding NavMapping, Converter={StaticResource NullVis}}" />
                             <Path Style="{StaticResource NavIcon}" Data="M8 7h12M8 7l3-3M8 7l3 3M16 17H4M16 17l-3-3M16 17l-3 3" />
-                            <TextBlock Text="Zuordnen …" VerticalAlignment="Center" />
+                            <TextBlock Text="Map …" VerticalAlignment="Center" />
                         </DockPanel>
                     </Button>
-                    <Button Style="{StaticResource NavAction}" Command="{Binding ReportCommand}" ToolTip="HTML-Report erzeugen und öffnen">
+                    <Button Style="{StaticResource NavAction}" Command="{Binding ReportCommand}" ToolTip="Create and open the HTML report">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource NavIcon}" Data="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />
                             <TextBlock Text="Report" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource NavAction}" Command="{Binding OpenRepoCommand}" ToolTip="Download-Ordner öffnen">
+                    <Button Style="{StaticResource NavAction}" Command="{Binding OpenRepoCommand}" ToolTip="Open download folder">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource NavIcon}" Data="M3 6h6l2 2h10v11H3z" />
                             <TextBlock Text="Repo" VerticalAlignment="Center" />
@@ -260,45 +260,45 @@
                         </Style>
                     </StackPanel.Resources>
                 <!-- Daten holen: alle Server -->
-                <Button Content="Daten holen ▾" Click="OnMenuButton" IsEnabled="{Binding IsIdle}"
-                        ToolTip="AD laden, Erreichbarkeit prüfen, Software scannen, Ereignisse lesen">
+                <Button Content="Collect data ▾" Click="OnMenuButton" IsEnabled="{Binding IsIdle}"
+                        ToolTip="Load AD, check reachability, scan software, read events">
                     <Button.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="AD laden" InputGestureText="Serverliste aus dem AD" Command="{Binding LoadAdCommand}" />
-                            <MenuItem Header="Erreichbarkeit prüfen" InputGestureText="Ping, WinRM, RPC, SMB" Command="{Binding CheckCommand}" />
-                            <MenuItem Header="Software scannen" InputGestureText="Inventar und Serverdoku" Command="{Binding ScanCommand}" />
-                            <MenuItem Header="Ereignisse lesen" InputGestureText="Standard, Rollen, Security" Command="{Binding EventsCommand}" />
-                            <MenuItem Header="Windows Updates suchen" InputGestureText="nur lesen, per WinRM" Command="{Binding SearchUpdatesCommand}" />
+                            <MenuItem Header="Load AD" InputGestureText="Server list from AD" Command="{Binding LoadAdCommand}" />
+                            <MenuItem Header="Check reachability" InputGestureText="Ping, WinRM, RPC, SMB" Command="{Binding CheckCommand}" />
+                            <MenuItem Header="Scan software" InputGestureText="Inventory and server documentation" Command="{Binding ScanCommand}" />
+                            <MenuItem Header="Read events" InputGestureText="Standard, roles, security" Command="{Binding EventsCommand}" />
+                            <MenuItem Header="Search Windows Updates" InputGestureText="read only, via WinRM" Command="{Binding SearchUpdatesCommand}" />
                             <Separator />
-                            <MenuItem Header="Alles nacheinander" InputGestureText="AD → Prüfen → Scan → Ereignisse" Command="{Binding RunAllCommand}" FontWeight="SemiBold" />
+                            <MenuItem Header="Everything in sequence" InputGestureText="AD → Check → Scan → Events" Command="{Binding RunAllCommand}" FontWeight="SemiBold" />
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
                 <!-- Rollout: alle Server -->
                 <Button Content="Rollout ▾" Click="OnMenuButton" IsEnabled="{Binding IsIdle}"
-                        ToolTip="Updates für alle Server laden oder installieren (immer mit Bestätigung)">
+                        ToolTip="Download or install updates for all servers (always with confirmation)">
                     <Button.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="Alle Updates laden" InputGestureText="Installer ins Repo" Command="{Binding DownloadAllCommand}" />
-                            <MenuItem Header="Alle installieren …" InputGestureText="{Binding InstallAllMenuText}" Command="{Binding InstallAllCommand}"
-                                      ToolTip="Ausgegraut, solange eine andere Aktion läuft oder keine Server geladen sind" ToolTipService.ShowOnDisabled="True" />
+                            <MenuItem Header="Download all updates" InputGestureText="Installers to the repo" Command="{Binding DownloadAllCommand}" />
+                            <MenuItem Header="Install all …" InputGestureText="{Binding InstallAllMenuText}" Command="{Binding InstallAllCommand}"
+                                      ToolTip="Greyed out while another action runs or no servers are loaded" ToolTipService.ShowOnDisabled="True" />
                             <Separator />
-                            <MenuItem Header="Nur Pilotgruppe installieren …" InputGestureText="{Binding PilotMenuText}" Command="{Binding InstallPilotCommand}"
-                                      ToolTip="Angehakte veraltete Software nur auf Pilot-Servern installieren (M6-09) · ausgegraut ohne Pilot-Server" ToolTipService.ShowOnDisabled="True" />
-                            <MenuItem Header="Im Wartungsfenster planen …" InputGestureText="folgt mit M9" IsEnabled="False" />
+                            <MenuItem Header="Install pilot group only …" InputGestureText="{Binding PilotMenuText}" Command="{Binding InstallPilotCommand}"
+                                      ToolTip="Install the ticked outdated software on pilot servers only (M6-09) · greyed out without pilot servers" ToolTipService.ShowOnDisabled="True" />
+                            <MenuItem Header="Plan in maintenance window …" InputGestureText="comes with M9" IsEnabled="False" />
                             <Separator />
-                            <MenuItem Header="Sicherheitsupdates auf allen Servern installieren …" InputGestureText="Windows Updates, mit Bestätigung"
+                            <MenuItem Header="Install security updates on all servers …" InputGestureText="Windows Updates, with confirmation"
                                       Command="{Binding InstallSecurityUpdatesAllCommand}"
-                                      ToolTip="Fehlende Windows-Sicherheitsupdates (M15) auf allen Servern mit „Sich. N“ · Clients nie · kein Neustart · ausgegraut ohne Suchergebnis" ToolTipService.ShowOnDisabled="True" />
+                                      ToolTip="Missing Windows security updates (M15) on all servers with “Sec. N” · never clients · no restart · greyed out without search result" ToolTipService.ShowOnDisabled="True" />
                             <Separator />
-                            <MenuItem Header="Paket bauen …" InputGestureText="eigener Installer" Command="{Binding BuildPackageCommand}" />
+                            <MenuItem Header="Build package …" InputGestureText="own installer" Command="{Binding BuildPackageCommand}" />
                             <Separator />
-                            <MenuItem Header="Repo öffnen" Command="{Binding OpenRepoCommand}" />
+                            <MenuItem Header="Open repo" Command="{Binding OpenRepoCommand}" />
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <Button Content="Updates prüfen" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource Primary}" Margin="8,0,0,0"
-                        ToolTip="Neueste Versionen ermitteln: Evergreen, Hersteller-Quellen, winget (Zuordnung in config\apps.json)" />
+                <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource Primary}" Margin="8,0,0,0"
+                        ToolTip="Find the latest versions: Evergreen, vendor sources, winget (mapping in config\apps.json)" />
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding PageTitle}" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" />
@@ -310,14 +310,14 @@
             <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,-12,14">
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
-                        <TextBlock Text="Server" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Servers" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding KpiServers}" FontSize="24" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding KpiServersSub}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
-                        <TextBlock Text="Veraltete Installationen" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Outdated installations" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding KpiOutdated}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource B.WarnFg}" />
                         <TextBlock Text="{Binding KpiOutdatedSub}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -331,7 +331,7 @@
                 </Border>
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
-                        <TextBlock Text="Sicherheitsupdates fehlen" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Security updates missing" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding KpiPatch}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource B.ErrFg}" />
                         <TextBlock Text="{Binding KpiPatchSub}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -358,9 +358,9 @@
                                       DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding ServerFilter}" />
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding IsServerPage, Converter={StaticResource BoolVis}}">
                                 <Button Content="+ Server" Style="{StaticResource Small}" Command="{Binding AddServerCommand}"
-                                        ToolTip="Server von Hand ergänzen (nicht im AD)" />
-                                <Button Content="Entfernen" Style="{StaticResource Small}" Margin="6,0,0,0" Command="{Binding RemoveServerCommand}"
-                                        ToolTip="Nur manuell ergänzte Server" />
+                                        ToolTip="Add a server by hand (not in AD)" />
+                                <Button Content="Remove" Style="{StaticResource Small}" Margin="6,0,0,0" Command="{Binding RemoveServerCommand}"
+                                        ToolTip="Only manually added servers" />
                             </StackPanel>
                         </StackPanel>
 
@@ -378,9 +378,9 @@
                                     </Style>
                                 </WrapPanel.Resources>
                                 <Ellipse Fill="{DynamicResource B.DotOk}" /><TextBlock Text="WinRM" />
-                                <Ellipse Fill="{DynamicResource B.DotWarn}" /><TextBlock Text="nur RPC/SMB" />
+                                <Ellipse Fill="{DynamicResource B.DotWarn}" /><TextBlock Text="RPC/SMB only" />
                                 <Ellipse Fill="{DynamicResource B.DotErr}" /><TextBlock Text="offline" />
-                                <Ellipse Fill="{DynamicResource B.DotNeu}" /><TextBlock Text="ungeprüft" />
+                                <Ellipse Fill="{DynamicResource B.DotNeu}" /><TextBlock Text="unchecked" />
                             </WrapPanel>
                         </Border>
 
@@ -389,27 +389,27 @@
                             <!-- Rechtsklick: wirkt auf den angeklickten (dabei gewählten) Server -->
                             <ListBox.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Neu scannen" Command="{Binding ScanSelectedCommand}" />
-                                    <MenuItem Header="Ereignisse lesen" Command="{Binding EventsSelectedCommand}" />
-                                    <MenuItem Header="Windows Updates suchen" Command="{Binding SearchUpdatesSelectedCommand}" />
-                                    <MenuItem Header="Erreichbarkeit prüfen" Command="{Binding CheckSelectedCommand}" />
+                                    <MenuItem Header="Rescan" Command="{Binding ScanSelectedCommand}" />
+                                    <MenuItem Header="Read events" Command="{Binding EventsSelectedCommand}" />
+                                    <MenuItem Header="Search Windows Updates" Command="{Binding SearchUpdatesSelectedCommand}" />
+                                    <MenuItem Header="Check reachability" Command="{Binding CheckSelectedCommand}" />
                                     <Separator />
-                                    <MenuItem Header="Updates dieses Servers installieren …" InputGestureText="Auswahl, mit Bestätigung" Command="{Binding InstallCommand}"
-                                      ToolTip="Ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
-                                    <MenuItem Header="Sicherheitsupdates installieren …" InputGestureText="Windows Updates, mit Bestätigung" Command="{Binding InstallSecurityUpdatesSelectedCommand}"
+                                    <MenuItem Header="Install updates of this server …" InputGestureText="Selection, with confirmation" Command="{Binding InstallCommand}"
+                                      ToolTip="Greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
+                                    <MenuItem Header="Install security updates …" InputGestureText="Windows Updates, with confirmation" Command="{Binding InstallSecurityUpdatesSelectedCommand}"
                                       Visibility="{Binding SelectedIsServer, Converter={StaticResource BoolVis}}"
-                                      ToolTip="Fehlende Windows-Sicherheitsupdates dieses Servers · ausgegraut bei Clients oder ohne Suchergebnis" ToolTipService.ShowOnDisabled="True" />
+                                      ToolTip="Missing Windows security updates of this server · greyed out for clients or without search result" ToolTipService.ShowOnDisabled="True" />
                                     <!-- M15-04: reboot one server, with check and confirmation; servers only -->
-                                    <MenuItem Header="Server neu starten …" InputGestureText="mit Bestätigung" Command="{Binding RebootSelectedCommand}"
+                                    <MenuItem Header="Restart server …" InputGestureText="with confirmation" Command="{Binding RebootSelectedCommand}"
                                       Visibility="{Binding SelectedIsServer, Converter={StaticResource BoolVis}}"
-                                      ToolTip="Neustart mit 60 s Warnung · abgelehnt, solange eine Installation läuft · nie der eigene PC" ToolTipService.ShowOnDisabled="True" />
-                                    <MenuItem Header="Report nur für diesen Server" Command="{Binding ServerReportCommand}" />
-                                    <MenuItem Header="Als Pilot markieren" Command="{Binding MarkPilotCommand}" ToolTip="Pilotgruppe (M6-09): bekommt Updates zuerst, gespeichert in datapilot.json" />
-                                    <MenuItem Header="Pilot entfernen" Command="{Binding UnmarkPilotCommand}" />
-                                    <MenuItem Header="Hostname kopieren" Command="{Binding CopyHostnameCommand}" />
-                                    <MenuItem Header="Serverdoku kopieren" Command="{Binding CopySysDocCommand}" />
+                                      ToolTip="Restart with 60 s warning · refused while an installation runs · never this PC" ToolTipService.ShowOnDisabled="True" />
+                                    <MenuItem Header="Report for this server only" Command="{Binding ServerReportCommand}" />
+                                    <MenuItem Header="Mark as pilot" Command="{Binding MarkPilotCommand}" ToolTip="Pilot group (M6-09): gets updates first, stored in data\pilot.json" />
+                                    <MenuItem Header="Remove pilot" Command="{Binding UnmarkPilotCommand}" />
+                                    <MenuItem Header="Copy host name" Command="{Binding CopyHostnameCommand}" />
+                                    <MenuItem Header="Copy server documentation" Command="{Binding CopySysDocCommand}" />
                                     <Separator />
-                                    <MenuItem Header="Entfernen" InputGestureText="nur manuelle Server" Command="{Binding RemoveServerCommand}" />
+                                    <MenuItem Header="Remove" InputGestureText="manual servers only" Command="{Binding RemoveServerCommand}" />
                                 </ContextMenu>
                             </ListBox.ContextMenu>
                             <ListBox.ItemTemplate>
@@ -418,8 +418,8 @@
                                         <Ellipse Style="{StaticResource StatusDot}" Margin="0,0,10,0" VerticalAlignment="Center" />
                                         <!-- F-18: right column = outdated count, warning icon with all alerts, days since last patch -->
                                         <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding OutdatedBadge, StringFormat={}{0} veraltet}" Style="{StaticResource CountText}"
-                                                       HorizontalAlignment="Right" ToolTip="veraltete Software"
+                                            <TextBlock Text="{Binding OutdatedBadge, StringFormat={}{0} outdated}" Style="{StaticResource CountText}"
+                                                       HorizontalAlignment="Right" ToolTip="outdated software"
                                                        Visibility="{Binding OutdatedBadge, Converter={StaticResource NullVis}}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource B.WarnFg}" StrokeThickness="2"
@@ -427,7 +427,7 @@
                                                       Data="M12 3L22 21H2Z M12 10V15 M12 18V18.5" ToolTip="{Binding AlertsTip}"
                                                       AutomationProperties.Name="{Binding AlertsTip}"
                                                       Visibility="{Binding AlertsTip, Converter={StaticResource NullVis}}" />
-                                                <TextBlock Text="{Binding PatchAgeText}" FontSize="11" FontWeight="Normal" ToolTip="Tage seit dem letzten Patch"
+                                                <TextBlock Text="{Binding PatchAgeText}" FontSize="11" FontWeight="Normal" ToolTip="Days since the last patch"
                                                            Visibility="{Binding PatchAgeText, Converter={StaticResource NullVis}}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
@@ -446,12 +446,12 @@
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="{Binding Name}" />
                                                 <!-- M19: Client-Marke (nur Inventar); F-18: next to the name -->
-                                                <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" ToolTip="Client: nur Inventar und Doku, keine Installation"
+                                                <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" ToolTip="Client: inventory and documentation only, no installation"
                                                         Visibility="{Binding IsClient, Converter={StaticResource BoolVis}}">
                                                     <TextBlock Text="Client" FontWeight="Normal" FontSize="11" />
                                                 </ContentControl>
                                                 <!-- M6-09: Pilot-Marke ("Pilot" von Hand, "Pilot (OU)" per Regel) -->
-                                                <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" ToolTip="Pilotgruppe: bekommt Updates zuerst"
+                                                <ContentControl Style="{StaticResource PillInfo}" Margin="8,0,0,0" ToolTip="Pilot group: gets updates first"
                                                         Visibility="{Binding PilotText, Converter={StaticResource NullVis}}">
                                                     <TextBlock Text="{Binding PilotText}" FontWeight="Normal" FontSize="11" />
                                                 </ContentControl>
@@ -474,7 +474,7 @@
 
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <Grid>
-                        <TextBlock Style="{StaticResource EmptyText}" Text="Server links auswählen. Zuerst &quot;AD laden&quot;."
+                        <TextBlock Style="{StaticResource EmptyText}" Text="Select a server on the left. Start with &quot;Load AD&quot;."
                                    Visibility="{Binding SelectedServer, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
 
                         <DockPanel DataContext="{Binding SelectedServer}" Visibility="{Binding Converter={StaticResource NullVis}}">
@@ -482,22 +482,22 @@
                             <DockPanel DockPanel.Dock="Top" Margin="16,14,16,8">
                                 <!-- "⋯": Aktionen für diesen Server (wie Rechtsklick in der Liste) -->
                                 <Button DockPanel.Dock="Right" Content="⋯" Padding="12,0" Click="OnMenuButton" VerticalAlignment="Top"
-                                        AutomationProperties.Name="Weitere Aktionen" ToolTip="Weitere Aktionen für diesen Server"
+                                        AutomationProperties.Name="More actions" ToolTip="More actions for this server"
                                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                                     <Button.ContextMenu>
                                         <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                            <MenuItem Header="Neu scannen" Command="{Binding ScanSelectedCommand}" />
-                                            <MenuItem Header="Erreichbarkeit prüfen" Command="{Binding CheckSelectedCommand}" />
-                                            <MenuItem Header="Ereignisse lesen" Command="{Binding EventsSelectedCommand}" />
-                                            <MenuItem Header="Windows Updates suchen" Command="{Binding SearchUpdatesSelectedCommand}" />
-                                            <MenuItem Header="Sicherheitsupdates installieren …" Command="{Binding InstallSecurityUpdatesSelectedCommand}"
+                                            <MenuItem Header="Rescan" Command="{Binding ScanSelectedCommand}" />
+                                            <MenuItem Header="Check reachability" Command="{Binding CheckSelectedCommand}" />
+                                            <MenuItem Header="Read events" Command="{Binding EventsSelectedCommand}" />
+                                            <MenuItem Header="Search Windows Updates" Command="{Binding SearchUpdatesSelectedCommand}" />
+                                            <MenuItem Header="Install security updates …" Command="{Binding InstallSecurityUpdatesSelectedCommand}"
                                                       Visibility="{Binding SelectedIsServer, Converter={StaticResource BoolVis}}" />
-                                            <MenuItem Header="Server neu starten …" Command="{Binding RebootSelectedCommand}"
+                                            <MenuItem Header="Restart server …" Command="{Binding RebootSelectedCommand}"
                                                       Visibility="{Binding SelectedIsServer, Converter={StaticResource BoolVis}}" />
                                             <Separator />
-                                            <MenuItem Header="Report nur für diesen Server" Command="{Binding ServerReportCommand}" />
-                                            <MenuItem Header="Hostname kopieren" Command="{Binding CopyHostnameCommand}" />
-                                            <MenuItem Header="Serverdoku kopieren" Command="{Binding CopySysDocCommand}" />
+                                            <MenuItem Header="Report for this server only" Command="{Binding ServerReportCommand}" />
+                                            <MenuItem Header="Copy host name" Command="{Binding CopyHostnameCommand}" />
+                                            <MenuItem Header="Copy server documentation" Command="{Binding CopySysDocCommand}" />
                                         </ContextMenu>
                                     </Button.ContextMenu>
                                 </Button>
@@ -506,7 +506,7 @@
                                         <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" />
                                         <ContentControl Style="{StaticResource PillWarn}" Margin="10,2,0,0"
                                                 Visibility="{Binding RebootPending, Converter={StaticResource BoolVis}}">
-                                            <TextBlock Text="Neustart ausstehend" />
+                                            <TextBlock Text="Restart pending" />
                                         </ContentControl>
                                         <ContentControl Style="{StaticResource PillInfo}" Margin="6,2,0,0"
                                                 Visibility="{Binding RebootState, Converter={StaticResource NullVis}}">
@@ -514,15 +514,15 @@
                                         </ContentControl>
                                         <ContentControl Style="{StaticResource PillErr}" Margin="6,2,0,0"
                                                 Visibility="{Binding PatchCritical, Converter={StaticResource BoolVis}}">
-                                            <TextBlock Text="Patch kritisch" />
+                                            <TextBlock Text="Patch critical" />
                                         </ContentControl>
                                         <ContentControl Style="{StaticResource PillErr}" Margin="6,2,0,0" ToolTip="{Binding OsEol.Release.Label}"
                                                 Visibility="{Binding OsEolReached, Converter={StaticResource BoolVis}}">
-                                            <TextBlock Text="OS ohne Support" />
+                                            <TextBlock Text="OS out of support" />
                                         </ContentControl>
                                         <ContentControl Style="{StaticResource PillWarn}" Margin="6,2,0,0" ToolTip="{Binding OsSupportText}"
                                                 Visibility="{Binding OsEolSoon, Converter={StaticResource BoolVis}}">
-                                            <TextBlock Text="OS-Support endet bald" />
+                                            <TextBlock Text="OS support ends soon" />
                                         </ContentControl>
                                     </StackPanel>
                                     <TextBlock Text="{Binding AccessText}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
@@ -558,11 +558,11 @@
                                     <StackPanel>
                                         <WrapPanel>
                                             <TextBlock Text="{Binding HintText}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource B.Text}" Margin="0,0,10,0" />
-                                            <ToggleButton x:Name="HintHowTo" Cursor="Hand" Focusable="True" AutomationProperties.Name="So aktivieren"
+                                            <ToggleButton x:Name="HintHowTo" Cursor="Hand" Focusable="True" AutomationProperties.Name="How to enable"
                                                           Visibility="{Binding HintDetail, Converter={StaticResource NullVis}}">
                                                 <ToggleButton.Template>
                                                     <ControlTemplate TargetType="ToggleButton">
-                                                        <TextBlock Text="So aktivieren" FontSize="12" Foreground="{DynamicResource B.WarnFg}" TextDecorations="Underline" Background="Transparent" />
+                                                        <TextBlock Text="How to enable" FontSize="12" Foreground="{DynamicResource B.WarnFg}" TextDecorations="Underline" Background="Transparent" />
                                                     </ControlTemplate>
                                                 </ToggleButton.Template>
                                             </ToggleButton>
@@ -596,17 +596,17 @@
                                     <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                                 </Grid.RowDefinitions>
 
-                                <TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="Hostname" />
+                                <TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="Host name" />
                                 <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding HostName}" />
                                 <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="OU" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Container}" ToolTip="{Binding DistinguishedName}" />
-                                <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Betriebssystem" />
+                                <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Operating system" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}">
                                     <Run Text="{Binding OperatingSystem, Mode=OneWay}" /> <Run Text="{Binding OsVersion, Mode=OneWay}" Foreground="{DynamicResource B.Muted}" />
                                 </TextBlock>
-                                <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Letzte AD-Anmeldung" />
+                                <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Last AD logon" />
                                 <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding LastLogon, Converter={StaticResource DateText}}" />
-                                <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="OS-Support" />
+                                <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="OS support" />
                                 <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding OsSupportText}" ToolTip="{Binding OsEol.Release.Label}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
@@ -621,7 +621,7 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Inventar" />
+                                <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Inventory" />
                                 <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Value}" Text="{Binding ScanText}" />
 
                                 <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Label}" Text="Ping" />
@@ -634,7 +634,7 @@
                                 <TextBlock Grid.Row="2" Grid.Column="3" Style="{StaticResource Value}">
                                     <Run Text="{Binding Rpc, Mode=OneWay, Converter={StaticResource PortText}}" /> / <Run Text="{Binding Smb, Mode=OneWay, Converter={StaticResource PortText}}" />
                                 </TextBlock>
-                                <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" Text="Zuletzt geprüft" />
+                                <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" Text="Last checked" />
                                 <TextBlock Grid.Row="3" Grid.Column="3" Style="{StaticResource Value}" Text="{Binding LastChecked, Converter={StaticResource DateText}}" />
                             </Grid>
                             <!-- Scanfehler immer sichtbar, auch bei eingeklappten Eckdaten -->
@@ -657,19 +657,19 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </StackPanel.Style>
-                                            <Button Content="Auswahl herunterladen"
+                                            <Button Content="Download selection"
                                                     Command="{Binding DataContext.DownloadSelectedCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                                            <Button Style="{StaticResource Primary}" Content="Auswahl installieren …" Margin="8,0,0,0"
+                                            <Button Style="{StaticResource Primary}" Content="Install selection …" Margin="8,0,0,0"
                                                     Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    ToolTip="Angehakte veraltete Software dieses Servers installieren · ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
+                                                    ToolTip="Install the ticked outdated software of this server · greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
                                         </StackPanel>
                                         <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                                    <Setter Property="Text" Value="Haken = Auswahl für Download und Installation" />
+                                                    <Setter Property="Text" Value="Tick = selection for download and installation" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsClient}" Value="True">
-                                                            <Setter Property="Text" Value="Client: nur Inventar, das Tool installiert hier nichts" />
+                                                            <Setter Property="Text" Value="Client: inventory only, the tool installs nothing here" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -682,19 +682,19 @@
                                             <DataGrid.ContextMenu>
                                                 <ContextMenu>
                                                     <!-- M6-06, Mockup M6-05 Board 4: wirkt auf die markierten Zeilen, Bestätigung mit Standard Nein -->
-                                                    <MenuItem Header="Deinstallieren …" InputGestureText="markierte Zeilen, mit Bestätigung"
+                                                    <MenuItem Header="Uninstall …" InputGestureText="selected rows, with confirmation"
                                                               Command="{Binding PlacementTarget.Tag.UninstallCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                               CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                              ToolTip="Still entfernen (MSI-ProductCode oder QuietUninstallString) · ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
+                                                              ToolTip="Remove silently (MSI ProductCode or QuietUninstallString) · greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
                                                     <!-- F-05: alte Hauptversion deinstallieren, dann die neue installieren (beides mit eigener Bestätigung) -->
-                                                    <MenuItem Header="Auf neue Hauptversion umsteigen …" InputGestureText="erst alte entfernen, dann neue"
+                                                    <MenuItem Header="Switch to new major version …" InputGestureText="remove old first, then new"
                                                               Command="{Binding PlacementTarget.Tag.MajorSwitchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                               CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                              ToolTip="Für Apps, deren neue Hauptversion sich neben die alte installiert (z. B. SSMS 19 → 20)" ToolTipService.ShowOnDisabled="True" />
-                                                        <MenuItem Header="Als unerwünscht markieren …" InputGestureText="Grund eingeben"
+                                                              ToolTip="For apps whose new major version installs next to the old one (e.g. SSMS 19 → 20)" ToolTipService.ShowOnDisabled="True" />
+                                                        <MenuItem Header="Mark as unwanted …" InputGestureText="Enter a reason"
                                                                   Command="{Binding PlacementTarget.Tag.MarkBlockedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                                   CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                                  ToolTip="Regel für genau diesen Namen in config\apps.local.json → Blocked (M6-08)" />
+                                                                  ToolTip="Rule for exactly this name in config\apps.local.json → Blocked (M6-08)" />
                                                 </ContextMenu>
                                             </DataGrid.ContextMenu>
                                             <DataGrid.Columns>
@@ -707,7 +707,7 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTemplateColumn Header="Software / Hersteller" Width="*" SortMemberPath="Name">
+                                                <DataGridTemplateColumn Header="Software / publisher" Width="*" SortMemberPath="Name">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <StackPanel VerticalAlignment="Center" Margin="0,2" ToolTip="{Binding Name}">
@@ -717,10 +717,10 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTextColumn Header="Installiert" Binding="{Binding InstalledVersion}" Width="104" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
-                                                <DataGridTextColumn Header="Neueste" Binding="{Binding LatestVersion, TargetNullValue='–'}" Width="104" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
+                                                <DataGridTextColumn Header="Installed" Binding="{Binding InstalledVersion}" Width="104" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
+                                                <DataGridTextColumn Header="Latest" Binding="{Binding LatestVersion, TargetNullValue='–'}" Width="104" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
                                                 <DataGridTextColumn Header="Arch" Binding="{Binding Architecture}" Width="44" IsReadOnly="True" />
-                                                <DataGridTemplateColumn Header="Support bis" Width="84" SortMemberPath="Eol.Release.EolFrom">
+                                                <DataGridTemplateColumn Header="Support until" Width="96" SortMemberPath="Eol.Release.EolFrom">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <TextBlock Text="{Binding SupportText}" ToolTip="{Binding NoteText}" VerticalAlignment="Center">
@@ -753,7 +753,7 @@
                                                 </DataGridTemplateColumn>
                                             </DataGrid.Columns>
                                         </DataGrid>
-                                        <TextBlock Text="Kein Inventar. &quot;Neu scannen&quot; liest die Software aus." IsHitTestVisible="False">
+                                        <TextBlock Text="No inventory. &quot;Rescan&quot; reads the software." IsHitTestVisible="False">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -771,7 +771,7 @@
 
                                 <TabItem Header="System">
                                     <Grid>
-                                        <TextBlock Text="Keine Systemdaten. &quot;Neu scannen&quot; erfasst sie." Style="{StaticResource EmptyText}"
+                                        <TextBlock Text="No system data. &quot;Rescan&quot; collects it." Style="{StaticResource EmptyText}"
                                                    Visibility="{Binding SysInfo, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                                         <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding SysInfo}"
                                                       Visibility="{Binding Converter={StaticResource NullVis}}">
@@ -784,30 +784,30 @@
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                                                     </Grid.RowDefinitions>
-                                                    <TextBlock Style="{StaticResource Label}" Text="Betriebssystem" />
+                                                    <TextBlock Style="{StaticResource Label}" Text="Operating system" />
                                                     <TextBlock Grid.Column="1" Style="{StaticResource Value}" Text="{Binding OsCaption}" ToolTip="{Binding OsCaption}" />
                                                     <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Version / Build" />
                                                     <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}">
                                                         <Run Text="{Binding OsDisplayVersion, Mode=OneWay}" /> <Run Text="{Binding OsBuildText, Mode=OneWay}" />
                                                     </TextBlock>
-                                                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Installiert" />
+                                                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Installed" />
                                                     <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding OsInstallDate, Converter={StaticResource DateText}}" />
-                                                    <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Letzter Start" />
+                                                    <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Last boot" />
                                                     <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}">
-                                                        <Run Text="{Binding LastBoot, Mode=OneWay, Converter={StaticResource DateText}}" /> <Run Text="· Laufzeit" Foreground="{DynamicResource B.Muted}" /> <Run Text="{Binding UptimeText, Mode=OneWay}" />
+                                                        <Run Text="{Binding LastBoot, Mode=OneWay, Converter={StaticResource DateText}}" /> <Run Text="· Uptime" Foreground="{DynamicResource B.Muted}" /> <Run Text="{Binding UptimeText, Mode=OneWay}" />
                                                     </TextBlock>
-                                                    <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Erfasst" />
+                                                    <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Collected" />
                                                     <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}">
-                                                        <Run Text="{Binding Collected, Mode=OneWay, Converter={StaticResource DateText}}" /> <Run Text="per" Foreground="{DynamicResource B.Muted}" /> <Run Text="{Binding Source, Mode=OneWay}" />
+                                                        <Run Text="{Binding Collected, Mode=OneWay, Converter={StaticResource DateText}}" /> <Run Text="via" Foreground="{DynamicResource B.Muted}" /> <Run Text="{Binding Source, Mode=OneWay}" />
                                                     </TextBlock>
 
-                                                    <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="Plattform" />
+                                                    <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="Platform" />
                                                     <TextBlock Grid.Column="3" Style="{StaticResource Value}" Text="{Binding PlatformText}" />
-                                                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="Hersteller / Modell" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="Manufacturer / model" />
                                                     <TextBlock Grid.Row="1" Grid.Column="3" Style="{StaticResource Value}">
                                                         <Run Text="{Binding Manufacturer, Mode=OneWay}" /> <Run Text="{Binding Model, Mode=OneWay}" />
                                                     </TextBlock>
-                                                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="Seriennummer" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="Serial number" />
                                                     <TextBlock Grid.Row="2" Grid.Column="3" Style="{StaticResource Value}" Text="{Binding Serial}" />
                                                     <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" Text="CPU" />
                                                     <TextBlock Grid.Row="3" Grid.Column="3" Style="{StaticResource Value}" Text="{Binding CpuText}" ToolTip="{Binding CpuText}" />
@@ -815,7 +815,7 @@
                                                     <TextBlock Grid.Row="4" Grid.Column="3" Style="{StaticResource Value}" Text="{Binding RamText}" />
                                                 </Grid>
 
-                                                <TextBlock Text="Laufwerke" Style="{StaticResource SectionTitle}" Margin="0,14,0,6" />
+                                                <TextBlock Text="Drives" Style="{StaticResource SectionTitle}" Margin="0,14,0,6" />
                                                 <Border BorderBrush="{DynamicResource B.Border}" BorderThickness="1" CornerRadius="8" MaxWidth="720" HorizontalAlignment="Left">
                                                     <DataGrid ItemsSource="{Binding Disks}" IsReadOnly="True" RowHeight="30" Background="Transparent">
                                                         <DataGrid.RowStyle>
@@ -829,10 +829,10 @@
                                                             </Style>
                                                         </DataGrid.RowStyle>
                                                         <DataGrid.Columns>
-                                                            <DataGridTextColumn Header="Laufwerk" Binding="{Binding Drive}" Width="80" />
+                                                            <DataGridTextColumn Header="Drive" Binding="{Binding Drive}" Width="80" />
                                                             <DataGridTextColumn Header="Name" Binding="{Binding Label}" Width="*" />
-                                                            <DataGridTextColumn Header="Größe" Binding="{Binding SizeText}" Width="100" />
-                                                            <DataGridTextColumn Header="Frei" Binding="{Binding FreeText}" Width="170" SortMemberPath="FreePercent" />
+                                                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100" />
+                                                            <DataGridTextColumn Header="Free" Binding="{Binding FreeText}" Width="170" SortMemberPath="FreePercent" />
                                                         </DataGrid.Columns>
                                                     </DataGrid>
                                                 </Border>
@@ -853,7 +853,7 @@
                                             <Grid.RowDefinitions>
                                                 <RowDefinition /><RowDefinition />
                                             </Grid.RowDefinitions>
-                                            <TextBlock Style="{StaticResource Label}" Text="Letzter Patch" />
+                                            <TextBlock Style="{StaticResource Label}" Text="Last patch" />
                                             <TextBlock Grid.Column="1" Text="{Binding PatchText}" FontSize="12" Margin="0,3">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -866,7 +866,7 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Neustart ausstehend" />
+                                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Restart pending" />
                                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RebootText}" FontSize="12" Margin="0,3">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -883,9 +883,9 @@
                                         <DataGrid ItemsSource="{Binding SysInfo.HotfixesByDate}" IsReadOnly="True" RowHeight="30">
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="KB" Binding="{Binding Id}" Width="120" ElementStyle="{StaticResource MonoCell}" />
-                                                <DataGridTextColumn Header="Art" Binding="{Binding Description}" Width="*" />
-                                                <DataGridTextColumn Header="Installiert am" Binding="{Binding InstalledOn, StringFormat='dd.MM.yyyy'}" Width="120" SortMemberPath="InstalledOn" />
-                                                <DataGridTextColumn Header="Von" Binding="{Binding InstalledBy}" Width="*" />
+                                                <DataGridTextColumn Header="Kind" Binding="{Binding Description}" Width="*" />
+                                                <DataGridTextColumn Header="Installed on" Binding="{Binding InstalledOn, StringFormat='yyyy-MM-dd'}" Width="120" SortMemberPath="InstalledOn" />
+                                                <DataGridTextColumn Header="From" Binding="{Binding InstalledBy}" Width="*" />
                                             </DataGrid.Columns>
                                         </DataGrid>
                                     </DockPanel>
@@ -895,30 +895,30 @@
                                 <TabItem Header="{Binding UpdatesTabHeader}">
                                     <DockPanel>
                                         <DockPanel DockPanel.Dock="Top" Margin="16,10,16,6">
-                                            <Button DockPanel.Dock="Right" Content="Jetzt suchen" Margin="8,0,0,0"
+                                            <Button DockPanel.Dock="Right" Content="Search now" Margin="8,0,0,0"
                                                     Command="{Binding DataContext.SearchUpdatesSelectedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    ToolTip="Fehlende Windows Updates dieses Servers suchen (nur lesen, per WinRM)" />
+                                                    ToolTip="Search missing Windows Updates of this server (read only, via WinRM)" />
                                             <!-- M15-04: reboot when one is pending (mockup approved 2026-11-27); servers only -->
-                                            <Button DockPanel.Dock="Right" Content="Neu starten …" Margin="8,0,0,0"
+                                            <Button DockPanel.Dock="Right" Content="Restart …" Margin="8,0,0,0"
                                                     Command="{Binding DataContext.RebootSelectedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     Visibility="{Binding ShowRebootButton, Converter={StaticResource BoolVis}}"
-                                                    ToolTip="Server neu starten: Prüfung, Bestätigung, 60 s Warnung an angemeldete Benutzer" ToolTipService.ShowOnDisabled="True" />
+                                                    ToolTip="Restart server: check, confirmation, 60 s warning to logged-on users" ToolTipService.ShowOnDisabled="True" />
                                             <!-- M15-03: install the checked updates (mockup approved 2026-11-27); servers only -->
                                             <Button DockPanel.Dock="Right" Content="{Binding DataContext.UpdateInstallText, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     Style="{StaticResource Primary}" Margin="8,0,0,0"
                                                     Command="{Binding DataContext.InstallUpdatesCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     Visibility="{Binding DataContext.ShowUpdateInstall, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"
-                                                    ToolTip="Angehakte Updates installieren: Prüfung, Bestätigung, geplante Aufgabe als SYSTEM, kein Neustart" ToolTipService.ShowOnDisabled="True" />
+                                                    ToolTip="Install ticked updates: check, confirmation, scheduled task as SYSTEM, no restart" ToolTipService.ShowOnDisabled="True" />
                                             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                                         <Setter Property="Text" Value="{Binding WindowsUpdates.HeaderText}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding WindowsUpdates}" Value="{x:Null}">
-                                                                <Setter Property="Text" Value="Noch nicht gesucht. &quot;Jetzt suchen&quot; oder Daten holen ▾ → Windows Updates suchen (nur per WinRM)." />
+                                                                <Setter Property="Text" Value="Not searched yet. &quot;Search now&quot; or Collect data ▾ → Search Windows Updates (WinRM only)." />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding IsSearchingUpdates}" Value="True">
-                                                                <Setter Property="Text" Value="Suche läuft … (kann einige Minuten dauern)" />
+                                                                <Setter Property="Text" Value="Searching … (can take a few minutes)" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -929,7 +929,7 @@
                                         <Border DockPanel.Dock="Top" Margin="16,0,16,6" Padding="10,6" CornerRadius="8" Background="{DynamicResource B.ErrBg}"
                                                 Visibility="{Binding WindowsUpdates.Error, Converter={StaticResource NullVis}, FallbackValue=Collapsed}">
                                             <TextBlock Foreground="{DynamicResource B.ErrFg}" FontSize="12" TextWrapping="Wrap">
-                                                <Run Text="Letzte Suche fehlgeschlagen:" /> <Run Text="{Binding WindowsUpdates.Error, Mode=OneWay}" />
+                                                <Run Text="Last search failed:" /> <Run Text="{Binding WindowsUpdates.Error, Mode=OneWay}" />
                                             </TextBlock>
                                         </Border>
                                         <Border DockPanel.Dock="Top" Margin="16,0,16,6" Padding="10,6" CornerRadius="8" Background="{DynamicResource B.WarnBg}"
@@ -975,13 +975,13 @@
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanInstall}"
-                                                                      HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="Zum Installieren anhaken"
+                                                                      HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="Tick to install"
                                                                       Visibility="{Binding DataContext.ShowUpdateInstall, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
                                                 <DataGridTextColumn Header="KB" Binding="{Binding Kb}" Width="100" ElementStyle="{StaticResource MonoCell}" />
-                                                <DataGridTextColumn Header="Titel" Binding="{Binding Title}" Width="*">
+                                                <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*">
                                                     <DataGridTextColumn.ElementStyle>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="ToolTip" Value="{Binding Title}" />
@@ -990,8 +990,8 @@
                                                         </Style>
                                                     </DataGridTextColumn.ElementStyle>
                                                 </DataGridTextColumn>
-                                                <DataGridTextColumn Header="Klasse" Binding="{Binding ClassText}" Width="100" />
-                                                <DataGridTemplateColumn Header="Schweregrad" Width="100" SortMemberPath="Severity">
+                                                <DataGridTextColumn Header="Class" Binding="{Binding ClassText}" Width="100" />
+                                                <DataGridTemplateColumn Header="Severity" Width="100" SortMemberPath="Severity">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <ContentControl>
@@ -1014,15 +1014,15 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTextColumn Header="Größe" Binding="{Binding SizeText}" Width="100" SortMemberPath="SizeBytes" />
-                                                <DataGridTextColumn Header="Datum" Binding="{Binding Released, StringFormat='dd.MM.yyyy'}" Width="90" SortMemberPath="Released" />
-                                                <DataGridTextColumn Header="Neustart" Binding="{Binding RebootText}" Width="110" />
+                                                <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100" SortMemberPath="SizeBytes" />
+                                                <DataGridTextColumn Header="Date" Binding="{Binding Released, StringFormat='yyyy-MM-dd'}" Width="90" SortMemberPath="Released" />
+                                                <DataGridTextColumn Header="Restart" Binding="{Binding RebootText}" Width="110" />
                                             </DataGrid.Columns>
                                         </DataGrid>
                                     </DockPanel>
                                 </TabItem>
 
-                                <TabItem Header="Rollen und Dienste">
+                                <TabItem Header="Roles and services">
                                     <Grid Margin="16,10,16,10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" />
@@ -1030,33 +1030,33 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="*" />
                                         </Grid.RowDefinitions>
-                                        <TextBlock Text="Rollen und Features" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Roles and features" Style="{StaticResource SectionTitle}" />
                                         <Border Grid.Row="1" Grid.RowSpan="3" BorderBrush="{DynamicResource B.Border}" BorderThickness="1" CornerRadius="8">
                                             <DataGrid ItemsSource="{Binding SysInfo.Features}" IsReadOnly="True" RowHeight="28" Background="Transparent">
                                                 <DataGrid.Columns>
                                                     <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="*" />
-                                                    <DataGridTextColumn Header="Typ" Binding="{Binding Type}" Width="80" />
+                                                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="80" />
                                                 </DataGrid.Columns>
                                             </DataGrid>
                                         </Border>
 
-                                        <TextBlock Grid.Column="2" Text="Überwachte Dienste" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Grid.Column="2" Text="Monitored services" Style="{StaticResource SectionTitle}" />
                                         <Border Grid.Column="2" Grid.Row="1" BorderBrush="{DynamicResource B.Border}" BorderThickness="1" CornerRadius="8">
                                             <DataGrid ItemsSource="{Binding SysInfo.WatchedServices}" IsReadOnly="True" RowHeight="28" Background="Transparent">
                                                 <DataGrid.Columns>
-                                                    <DataGridTextColumn Header="Dienst" Binding="{Binding DisplayName}" Width="*" />
+                                                    <DataGridTextColumn Header="Service" Binding="{Binding DisplayName}" Width="*" />
                                                     <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="80" />
                                                     <DataGridTextColumn Header="Start" Binding="{Binding StartMode}" Width="80" />
                                                 </DataGrid.Columns>
                                             </DataGrid>
                                         </Border>
 
-                                        <TextBlock Grid.Column="2" Grid.Row="2" Text="Automatisch, aber nicht gestartet" Style="{StaticResource SectionTitle}"
+                                        <TextBlock Grid.Column="2" Grid.Row="2" Text="Automatic, but not running" Style="{StaticResource SectionTitle}"
                                                    Margin="0,12,0,6" Foreground="{DynamicResource B.ErrFg}" />
                                         <Border Grid.Column="2" Grid.Row="3" BorderBrush="{DynamicResource B.Border}" BorderThickness="1" CornerRadius="8">
                                             <DataGrid ItemsSource="{Binding SysInfo.StoppedAutoServices}" IsReadOnly="True" RowHeight="28" Background="Transparent">
                                                 <DataGrid.Columns>
-                                                    <DataGridTextColumn Header="Dienst" Binding="{Binding DisplayName}" Width="*" />
+                                                    <DataGridTextColumn Header="Service" Binding="{Binding DisplayName}" Width="*" />
                                                     <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="130" />
                                                     <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="80" />
                                                 </DataGrid.Columns>
@@ -1067,7 +1067,7 @@
 
                                 <TabItem Header="SQL Server">
                                     <Grid>
-                                        <TextBlock Text="Keine SQL-Server-Instanz gefunden (oder noch nicht gescannt).">
+                                        <TextBlock Text="No SQL Server instance found (or not scanned yet).">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -1090,12 +1090,12 @@
                                                 </Style>
                                             </DataGrid.Style>
                                             <DataGrid.Columns>
-                                                <DataGridTextColumn Header="Instanz" Binding="{Binding Name}" Width="110" />
-                                                <DataGridTextColumn Header="Produkt" Binding="{Binding ProductName}" Width="120" />
+                                                <DataGridTextColumn Header="Instance" Binding="{Binding Name}" Width="110" />
+                                                <DataGridTextColumn Header="Product" Binding="{Binding ProductName}" Width="120" />
                                                 <DataGridTextColumn Header="Edition" Binding="{Binding Edition}" Width="120" />
                                                 <DataGridTextColumn Header="Build" Binding="{Binding Build}" Width="100" ElementStyle="{StaticResource MonoCell}" />
-                                                <DataGridTextColumn Header="Stand" Binding="{Binding Level}" Width="90" />
-                                                <DataGridTextColumn Header="Neueste" Binding="{Binding LatestBuild}" Width="100" ElementStyle="{StaticResource MonoCell}" />
+                                                <DataGridTextColumn Header="As of" Binding="{Binding Level}" Width="90" />
+                                                <DataGridTextColumn Header="Latest" Binding="{Binding LatestBuild}" Width="100" ElementStyle="{StaticResource MonoCell}" />
                                                 <DataGridTemplateColumn Header="Status" Width="*" SortMemberPath="Status">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
@@ -1105,8 +1105,8 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTextColumn Header="Dienst" Binding="{Binding ServiceState}" Width="75" />
-                                                <DataGridTextColumn Header="Support bis" Binding="{Binding SupportedUntil, StringFormat='dd.MM.yyyy'}" Width="90" />
+                                                <DataGridTextColumn Header="Service" Binding="{Binding ServiceState}" Width="75" />
+                                                <DataGridTextColumn Header="Support until" Binding="{Binding SupportedUntil, StringFormat='yyyy-MM-dd'}" Width="90" />
                                                 <DataGridTemplateColumn Header="KB" Width="85">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
@@ -1120,13 +1120,13 @@
                                         </DataGrid>
                                     </Grid>
                                 </TabItem>
-                                <TabItem Header="Ereignisse">
+                                <TabItem Header="Events">
                                     <DockPanel Margin="0,8,0,0">
                                         <!-- Stand und Aktion -->
                                         <DockPanel DockPanel.Dock="Top" Margin="16,8,16,6">
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Ereignisse lesen"
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Read events"
                                                     Command="{Binding DataContext.EventsSelectedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    ToolTip="System, Application, Setup, Rollenprotokolle und ausgewählte Security-Ereignisse dieses Servers lesen (nur lesen)" />
+                                                    ToolTip="Read System, Application, Setup, role logs and selected Security events of this server (read only)" />
                                             <TextBlock Text="{Binding EventsText}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                         <!-- Übersicht pro Protokoll -->
@@ -1158,12 +1158,12 @@
                                             <ComboBox DockPanel.Dock="Left" Width="170"
                                                       ItemsSource="{Binding DataContext.EventLevelFilters, RelativeSource={RelativeSource AncestorType=Window}}"
                                                       SelectedItem="{Binding DataContext.EventLevelFilter, RelativeSource={RelativeSource AncestorType=Window}}" />
-                                            <CheckBox DockPanel.Dock="Right" Content="ausgeblendete zeigen" VerticalAlignment="Center" Margin="10,0,0,0"
+                                            <CheckBox DockPanel.Dock="Right" Content="show hidden" VerticalAlignment="Center" Margin="10,0,0,0"
                                                       IsChecked="{Binding DataContext.ShowIgnoredEvents, RelativeSource={RelativeSource AncestorType=Window}}" />
                                             <Grid Margin="8,0,0,0">
-                                                <TextBox x:Name="EventSearchBox" AutomationProperties.Name="Ereignisse filtern"
+                                                <TextBox x:Name="EventSearchBox" AutomationProperties.Name="Filter events"
                                                          Text="{Binding DataContext.EventSearch, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
-                                                <TextBlock Text="Quelle, ID oder Text filtern" Style="{StaticResource Placeholder}"
+                                                <TextBlock Text="Filter source, ID or text" Style="{StaticResource Placeholder}"
                                                            Visibility="{Binding Text, ElementName=EventSearchBox, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                                             </Grid>
                                         </DockPanel>
@@ -1173,19 +1173,19 @@
                                                       SelectedItem="{Binding DataContext.SelectedEvent, RelativeSource={RelativeSource AncestorType=Window}}">
                                                 <DataGrid.ContextMenu>
                                                     <ContextMenu>
-                                                        <MenuItem Header="Quelle + ID überall ausblenden …"
+                                                        <MenuItem Header="Hide source + ID everywhere …"
                                                                   Command="{Binding PlacementTarget.Tag.HideEventCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                     </ContextMenu>
                                                 </DataGrid.ContextMenu>
                                                 <DataGrid.Columns>
-                                                    <DataGridTemplateColumn Header="Stufe" Width="86" SortMemberPath="Level">
+                                                    <DataGridTemplateColumn Header="Level" Width="86" SortMemberPath="Level">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <ContentControl Style="{StaticResource EventPill}"><TextBlock Text="{Binding LevelText}" /></ContentControl>
                                                             </DataTemplate>
                                                         </DataGridTemplateColumn.CellTemplate>
                                                     </DataGridTemplateColumn>
-                                                    <DataGridTemplateColumn Header="Quelle / Protokoll" Width="180" SortMemberPath="Provider">
+                                                    <DataGridTemplateColumn Header="Source / log" Width="180" SortMemberPath="Provider">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <StackPanel VerticalAlignment="Center" Margin="0,2" ToolTip="{Binding Provider}">
@@ -1196,9 +1196,9 @@
                                                         </DataGridTemplateColumn.CellTemplate>
                                                     </DataGridTemplateColumn>
                                                     <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="56" ElementStyle="{StaticResource MonoCell}" />
-                                                    <DataGridTextColumn Header="Anzahl" Binding="{Binding Count}" Width="60" ElementStyle="{StaticResource MonoCell}" />
-                                                    <DataGridTextColumn Header="Zuletzt" Binding="{Binding Last, StringFormat='dd.MM. HH:mm'}" Width="86" />
-                                                    <DataGridTemplateColumn Header="Meldung (neuester Eintrag)" Width="*">
+                                                    <DataGridTextColumn Header="Count" Binding="{Binding Count}" Width="60" ElementStyle="{StaticResource MonoCell}" />
+                                                    <DataGridTextColumn Header="Last" Binding="{Binding Last, StringFormat='MM-dd HH:mm'}" Width="86" />
+                                                    <DataGridTemplateColumn Header="Message (newest entry)" Width="*">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <TextBlock Text="{Binding MessageShort}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
@@ -1206,7 +1206,7 @@
                                                                         <ToolTip MaxWidth="640">
                                                                             <TextBlock TextWrapping="Wrap">
                                                                                 <Run Text="{Binding Message, Mode=OneWay}" /><LineBreak /><LineBreak />
-                                                                                <Run Text="Erstes Auftreten:" /> <Run Text="{Binding First, Mode=OneWay, StringFormat='dd.MM.yyyy HH:mm'}" />
+                                                                                <Run Text="First seen:" /> <Run Text="{Binding First, Mode=OneWay, StringFormat='yyyy-MM-dd HH:mm'}" />
                                                                             </TextBlock>
                                                                         </ToolTip>
                                                                     </TextBlock.ToolTip>
@@ -1216,7 +1216,7 @@
                                                     </DataGridTemplateColumn>
                                                 </DataGrid.Columns>
                                             </DataGrid>
-                                            <TextBlock Text="Keine Einträge (oder noch nicht gelesen)." IsHitTestVisible="False">
+                                            <TextBlock Text="No entries (or not read yet)." IsHitTestVisible="False">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyText}">
                                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -1249,26 +1249,26 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="10,10,10,8">
                             <Grid>
-                                <TextBox x:Name="SwFilterBox" Text="{Binding SoftwareFilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="Software filtern" />
-                                <TextBlock Text="Software filtern" Style="{StaticResource Placeholder}"
+                                <TextBox x:Name="SwFilterBox" Text="{Binding SoftwareFilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="Filter software" />
+                                <TextBlock Text="Filter software" Style="{StaticResource Placeholder}"
                                            Visibility="{Binding Text, ElementName=SwFilterBox, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                             </Grid>
-                            <CheckBox Margin="2,8,0,0" Content="Nur mit veralteten Installationen" IsChecked="{Binding OnlyOutdatedSoftware}" />
-                            <CheckBox Margin="2,4,0,0" Content="Nur unerwünschte" IsChecked="{Binding OnlyBlockedSoftware}"
-                                      ToolTip="Software auf der Liste unerwünschter Software (Blocked in apps.json / apps.local.json)" />
+                            <CheckBox Margin="2,8,0,0" Content="Only with outdated installations" IsChecked="{Binding OnlyOutdatedSoftware}" />
+                            <CheckBox Margin="2,4,0,0" Content="Only unwanted" IsChecked="{Binding OnlyBlockedSoftware}"
+                                      ToolTip="Software on the unwanted list (Blocked in apps.json / apps.local.json)" />
                         </StackPanel>
                         <ListBox ItemsSource="{Binding SoftwareView}" SelectedItem="{Binding SelectedSoftware}"
                                  BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding OutdatedBadge, StringFormat={}{0} veraltet}" Style="{StaticResource CountText}"
-                                                   VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="veraltete Installationen"
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding OutdatedBadge, StringFormat={}{0} outdated}" Style="{StaticResource CountText}"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="outdated installations"
                                                    Visibility="{Binding OutdatedBadge, Converter={StaticResource NullVis}}" />
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock FontSize="11" FontWeight="Normal" Foreground="{DynamicResource B.Muted}" TextTrimming="CharacterEllipsis">
-                                                <Run Text="{Binding Installs, Mode=OneWay}" /><Run Text=" Server · " /><Run Text="{Binding Publisher, Mode=OneWay}" />
+                                                <Run Text="{Binding Installs, Mode=OneWay}" /><Run Text=" servers · " /><Run Text="{Binding Publisher, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
                                     </DockPanel>
@@ -1282,23 +1282,23 @@
 
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <Grid>
-                        <TextBlock Text="Software links auswählen." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="Select software on the left." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding SelectedSoftware, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                         <DockPanel DataContext="{Binding SelectedSoftware}" Visibility="{Binding Converter={StaticResource NullVis}}">
                             <DockPanel DockPanel.Dock="Top" Margin="16,14,16,4">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Auswahl installieren …"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Install selection …"
                                         Command="{Binding DataContext.InstallSoftwareCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        ToolTip="Angehakte veraltete Installationen dieser Software auf allen Servern aktualisieren · ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
+                                        ToolTip="Update the ticked outdated installations of this software on all servers · greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
                                 <!-- M9-09: new install of a catalog app on servers without it (same dialog as packages) -->
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Content="Installieren auf …" Margin="0,0,8,0"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" Content="Install on …" Margin="0,0,8,0"
                                         Command="{Binding DataContext.InstallAppOnCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        ToolTip="Diese Software auf weiteren Servern neu installieren (x64, Quelle aus „Updates prüfen“) · nur mit Zuordnung und Download" ToolTipService.ShowOnDisabled="True" />
+                                        ToolTip="Install this software on more servers (x64, source from “Check for updates”) · only with mapping and download" ToolTipService.ShowOnDisabled="True" />
                                 <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="16,0,16,10" TextWrapping="Wrap">
-                                <Run Text="Neueste: " /><Run Text="{Binding LatestVersion, Mode=OneWay, TargetNullValue='unbekannt'}" />
-                                <Run Text=" · Zuordnung: " /><Run Text="{Binding AppId, Mode=OneWay, TargetNullValue='keine (apps.json)'}" />
-                                <Run Text=" · Versionen: " /><Run Text="{Binding Versions, Mode=OneWay}" />
+                                <Run Text="Latest: " /><Run Text="{Binding LatestVersion, Mode=OneWay, TargetNullValue='unknown'}" />
+                                <Run Text=" · Mapping: " /><Run Text="{Binding AppId, Mode=OneWay, TargetNullValue='none (apps.json)'}" />
+                                <Run Text=" · Versions: " /><Run Text="{Binding Versions, Mode=OneWay}" />
                             </TextBlock>
                             <Border BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0">
                                 <DataGrid ItemsSource="{Binding Rows}" Background="Transparent" PreviewMouseRightButtonDown="OnGridRightClick" SelectionMode="Extended" SelectionUnit="FullRow"
@@ -1306,19 +1306,19 @@
                                     <DataGrid.ContextMenu>
                                         <ContextMenu>
                                             <!-- M6-06, Mockup M6-05 Board 4: wirkt auf die markierten Zeilen, Bestätigung mit Standard Nein -->
-                                            <MenuItem Header="Deinstallieren …" InputGestureText="markierte Zeilen, mit Bestätigung"
+                                            <MenuItem Header="Uninstall …" InputGestureText="selected rows, with confirmation"
                                                       Command="{Binding PlacementTarget.Tag.UninstallCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      ToolTip="Still entfernen (MSI-ProductCode oder QuietUninstallString) · ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
+                                                      ToolTip="Remove silently (MSI ProductCode or QuietUninstallString) · greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
                                             <!-- F-05: alte Hauptversion deinstallieren, dann die neue installieren (beides mit eigener Bestätigung) -->
-                                            <MenuItem Header="Auf neue Hauptversion umsteigen …" InputGestureText="erst alte entfernen, dann neue"
+                                            <MenuItem Header="Switch to new major version …" InputGestureText="remove old first, then new"
                                                       Command="{Binding PlacementTarget.Tag.MajorSwitchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      ToolTip="Für Apps, deren neue Hauptversion sich neben die alte installiert (z. B. SSMS 19 → 20)" ToolTipService.ShowOnDisabled="True" />
-                                                <MenuItem Header="Als unerwünscht markieren …" InputGestureText="Grund eingeben"
+                                                      ToolTip="For apps whose new major version installs next to the old one (e.g. SSMS 19 → 20)" ToolTipService.ShowOnDisabled="True" />
+                                                <MenuItem Header="Mark as unwanted …" InputGestureText="Enter a reason"
                                                           Command="{Binding PlacementTarget.Tag.MarkBlockedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          ToolTip="Regel für genau diesen Namen in config\apps.local.json → Blocked (M6-08)" />
+                                                          ToolTip="Rule for exactly this name in config\apps.local.json → Blocked (M6-08)" />
                                         </ContextMenu>
                                     </DataGrid.ContextMenu>
                                     <DataGrid.Columns>
@@ -1332,9 +1332,9 @@
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="Server" Binding="{Binding Server.Name}" Width="150" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="Zugriff" Binding="{Binding Server.AccessText}" Width="*" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="Installiert" Binding="{Binding Entry.InstalledVersion}" Width="120" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
-                                        <DataGridTextColumn Header="Neueste" Binding="{Binding Entry.LatestVersion, TargetNullValue='–'}" Width="120" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
+                                        <DataGridTextColumn Header="Access" Binding="{Binding Server.AccessText}" Width="*" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Installed" Binding="{Binding Entry.InstalledVersion}" Width="120" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
+                                        <DataGridTextColumn Header="Latest" Binding="{Binding Entry.LatestVersion, TargetNullValue='–'}" Width="120" IsReadOnly="True" ElementStyle="{StaticResource MonoCell}" />
                                         <DataGridTextColumn Header="Arch" Binding="{Binding Entry.Architecture}" Width="50" IsReadOnly="True" />
                                         <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="Entry.StatusText">
                                             <DataGridTemplateColumn.CellTemplate>
@@ -1382,27 +1382,27 @@
                 <Border Style="{StaticResource Card}">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="12,10,12,8">
-                            <Button Content="+ Paket bauen …" Style="{StaticResource Primary}" Command="{Binding BuildPackageCommand}" Margin="0,0,8,0"
-                                    ToolTip="Eigenen Installer (MSI/EXE) als Paket ablegen: Eigenschaften lesen, Silent-Parameter, Erkennung, Prüfsummen" />
-                            <Button Content="Ordner öffnen" Command="{Binding OpenPackageFolderCommand}" ToolTip="Packages\ im Explorer öffnen" />
+                            <Button Content="+ Build package …" Style="{StaticResource Primary}" Command="{Binding BuildPackageCommand}" Margin="0,0,8,0"
+                                    ToolTip="Store your own installer (MSI/EXE) as a package: read properties, silent parameters, detection, checksums" />
+                            <Button Content="Open folder" Command="{Binding OpenPackageFolderCommand}" ToolTip="Open Packages\ in Explorer" />
                             <TextBlock Text="{Binding PackagesCountText}" Style="{StaticResource Muted}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                         </DockPanel>
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="12" Margin="12,6,12,10" TextWrapping="Wrap"
-                                   Text="Rechtsklick auf ein Paket: Neue Version …, Bearbeiten …, Installieren auf …, Ordner öffnen, Löschen …" />
+                                   Text="Right-click a package: New version …, Edit …, Install on …, Open folder, Delete …" />
                         <Grid>
                             <TextBlock Style="{StaticResource EmptyText}" Margin="20"
-                                       Text="Noch keine eigenen Pakete. &quot;+ Paket bauen …&quot; legt einen Installer mit Prüfsummen unter Packages\ ab."
+                                       Text="No own packages yet. &quot;+ Build package …&quot; stores an installer with checksums under Packages\."
                                        Visibility="{Binding NavPackages, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                             <ListBox ItemsSource="{Binding Packages}" SelectedItem="{Binding SelectedPackage}" BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0"
-                                     HorizontalContentAlignment="Stretch" AutomationProperties.Name="Pakete">
+                                     HorizontalContentAlignment="Stretch" AutomationProperties.Name="Packages">
                                 <ListBox.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem Header="Neue Version …" Command="{Binding NewVersionCommand}" />
-                                        <MenuItem Header="Bearbeiten …" Command="{Binding EditPackageCommand}" />
-                                        <MenuItem Header="Installieren auf …" Command="{Binding InstallPackageOnCommand}" ToolTip="Ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
-                                        <MenuItem Header="Ordner öffnen" Command="{Binding OpenPackageFolderCommand}" />
+                                        <MenuItem Header="New version …" Command="{Binding NewVersionCommand}" />
+                                        <MenuItem Header="Edit …" Command="{Binding EditPackageCommand}" />
+                                        <MenuItem Header="Install on …" Command="{Binding InstallPackageOnCommand}" ToolTip="Greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
+                                        <MenuItem Header="Open folder" Command="{Binding OpenPackageFolderCommand}" />
                                         <Separator />
-                                        <MenuItem Header="Löschen …" InputGestureText="mit Rückfrage" Command="{Binding DeletePackageCommand}" />
+                                        <MenuItem Header="Delete …" InputGestureText="with confirmation" Command="{Binding DeletePackageCommand}" />
                                     </ContextMenu>
                                 </ListBox.ContextMenu>
                                 <ListBox.ItemTemplate>
@@ -1435,17 +1435,17 @@
 
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <Grid>
-                        <TextBlock Text="Paket links auswählen." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="Select a package on the left." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding SelectedPackage, Converter={StaticResource NullVis}, ConverterParameter=Invert}" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding SelectedPackage, Converter={StaticResource NullVis}}">
                             <StackPanel DataContext="{Binding SelectedPackage}" Margin="16,14,16,14">
                                 <DockPanel Margin="0,0,0,12">
-                                    <Button DockPanel.Dock="Right" Content="Installieren auf …" Style="{StaticResource Primary}" Margin="8,0,0,0"
+                                    <Button DockPanel.Dock="Right" Content="Install on …" Style="{StaticResource Primary}" Margin="8,0,0,0"
                                             Command="{Binding DataContext.InstallPackageOnCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="Server auswählen (auch ohne das Paket), Prüfung vor der Installation, Bestätigung · ausgegraut, solange eine andere Aktion läuft" ToolTipService.ShowOnDisabled="True" />
-                                    <Button DockPanel.Dock="Right" Content="Neue Version …"
+                                            ToolTip="Select servers (also without the package), pre-install check, confirmation · greyed out while another action runs" ToolTipService.ShowOnDisabled="True" />
+                                    <Button DockPanel.Dock="Right" Content="New version …"
                                             Command="{Binding DataContext.NewVersionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="Neuen Installer mit den Einstellungen dieser Version aufnehmen" />
+                                            ToolTip="Add a new installer with the settings of this version" />
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding PublisherText}" Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -1454,17 +1454,17 @@
 
                                 <UniformGrid Columns="4" Margin="0,0,-10,12">
                                     <Border Style="{StaticResource Kpi}" Margin="0,0,10,0">
-                                        <StackPanel><TextBlock Text="Installiert" Style="{StaticResource Muted}" /><TextBlock Text="{Binding Installed}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
+                                        <StackPanel><TextBlock Text="Installed" Style="{StaticResource Muted}" /><TextBlock Text="{Binding Installed}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource Kpi}" Margin="0,0,10,0">
-                                        <StackPanel><TextBlock Text="Veraltet" Style="{StaticResource Muted}" /><TextBlock Text="{Binding Outdated}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource B.WarnFg}" /></StackPanel>
+                                        <StackPanel><TextBlock Text="Outdated" Style="{StaticResource Muted}" /><TextBlock Text="{Binding Outdated}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource B.WarnFg}" /></StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource Kpi}" Margin="0,0,10,0">
-                                        <StackPanel><TextBlock Text="Fehlt" Style="{StaticResource Muted}" /><TextBlock Text="{Binding Missing}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
+                                        <StackPanel><TextBlock Text="Missing" Style="{StaticResource Muted}" /><TextBlock Text="{Binding Missing}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource Kpi}" Margin="0,0,10,0">
                                         <StackPanel>
-                                            <TextBlock Text="Prüfung" Style="{StaticResource Muted}" />
+                                            <TextBlock Text="Check" Style="{StaticResource Muted}" />
                                             <TextBlock Text="{Binding CheckText}" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap" ToolTip="{Binding SignatureDetail}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -1494,34 +1494,34 @@
                                         <TextBlock Grid.Column="1" Text="{Binding InstallerText}" Style="{StaticResource Value}" ToolTip="{Binding Newest.Folder}" />
                                         <TextBlock Grid.Row="1" Text="Silent" Style="{StaticResource Label}" />
                                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SilentText}" Style="{StaticResource Value}" FontFamily="{StaticResource MonoFont}" ToolTip="{Binding SilentText}" />
-                                        <TextBlock Grid.Row="2" Text="Erkennung" Style="{StaticResource Label}" />
+                                        <TextBlock Grid.Row="2" Text="Detection" Style="{StaticResource Label}" />
                                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DetectText}" Style="{StaticResource Value}" ToolTip="{Binding DetectText}" />
-                                        <TextBlock Grid.Row="3" Text="Erfolgs-Codes" Style="{StaticResource Label}" />
+                                        <TextBlock Grid.Row="3" Text="Success codes" Style="{StaticResource Label}" />
                                         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SuccessText}" Style="{StaticResource Value}" />
-                                        <TextBlock Grid.Row="4" Text="Deinstallation" Style="{StaticResource Label}" />
+                                        <TextBlock Grid.Row="4" Text="Uninstall" Style="{StaticResource Label}" />
                                         <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding UninstallText}" Style="{StaticResource Value}" />
-                                        <TextBlock Grid.Row="5" Text="Signatur" Style="{StaticResource Label}" />
+                                        <TextBlock Grid.Row="5" Text="Signature" Style="{StaticResource Label}" />
                                         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SignatureDetail}" Style="{StaticResource Value}" TextWrapping="Wrap" TextTrimming="None" />
                                     </Grid>
                                 </Border>
 
                                 <DockPanel Margin="0,0,0,6">
-                                    <Button DockPanel.Dock="Right" Content="Löschen …" Style="{StaticResource Small}" Margin="6,0,0,0"
+                                    <Button DockPanel.Dock="Right" Content="Delete …" Style="{StaticResource Small}" Margin="6,0,0,0"
                                             Command="{Binding DataContext.DeletePackageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="Ausgewählte Version aus Packages\ löschen (mit Rückfrage)" />
-                                    <Button DockPanel.Dock="Right" Content="Bearbeiten …" Style="{StaticResource Small}"
+                                            ToolTip="Delete the selected version from Packages\ (with confirmation)" />
+                                    <Button DockPanel.Dock="Right" Content="Edit …" Style="{StaticResource Small}"
                                             Command="{Binding DataContext.EditPackageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="Silent-Parameter, Erkennung, Erfolgs-Codes und Freigabe der ausgewählten Version ändern" />
-                                    <TextBlock Text="Versionen" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            ToolTip="Change silent parameters, detection, success codes and approval of the selected version" />
+                                    <TextBlock Text="Versions" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <Border Style="{StaticResource Card}">
                                     <DataGrid ItemsSource="{Binding VersionRows}" IsReadOnly="True" Background="Transparent" MinHeight="80"
                                               SelectedItem="{Binding DataContext.SelectedPackageVersion, RelativeSource={RelativeSource AncestorType=Window}}">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="100" ElementStyle="{StaticResource MonoCell}" />
-                                            <DataGridTextColumn Header="Gebaut" Binding="{Binding Built}" Width="140" />
+                                            <DataGridTextColumn Header="Built" Binding="{Binding Built}" Width="140" />
                                             <DataGridTextColumn Header="Server" Binding="{Binding Servers}" Width="70" />
-                                            <DataGridTextColumn Header="Hinweis" Binding="{Binding Hint}" Width="*" />
+                                            <DataGridTextColumn Header="Note" Binding="{Binding Hint}" Width="*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Border>
@@ -1535,34 +1535,34 @@
             <Border Grid.Row="2" Style="{StaticResource Card}" Visibility="{Binding IsHistoryPage, Converter={StaticResource BoolVis}}">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="16,10,16,8">
-                        <Button DockPanel.Dock="Right" Content="Repo aufräumen …" Command="{Binding CleanRepoCommand}" Margin="8,0,0,0"
-                                ToolTip="Alte Installer im Repo löschen, die die Aufbewahrungsregel nicht mehr braucht (Liste und Bestätigung, Standard Nein)" />
-                        <Button DockPanel.Dock="Right" Content="Audit-Log prüfen" Command="{Binding VerifyAuditCommand}"
-                                ToolTip="Kette und Anker von data\audit.jsonl prüfen" />
-                        <TextBlock Text="Verlauf" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center" Text="letzte 200 Einträge" />
+                        <Button DockPanel.Dock="Right" Content="Clean up repo …" Command="{Binding CleanRepoCommand}" Margin="8,0,0,0"
+                                ToolTip="Delete old installers in the repo that the retention rule no longer needs (list and confirmation, default No)" />
+                        <Button DockPanel.Dock="Right" Content="Verify audit log" Command="{Binding VerifyAuditCommand}"
+                                ToolTip="Verify the chain and anchor of data\audit.jsonl" />
+                        <TextBlock Text="History" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center" Text="last 200 entries" />
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="12" Margin="16,6,16,10" TextWrapping="Wrap"
-                               Text="Rechtsklick auf eine Zeile: „Zurück auf Version …“ (nur wenn der alte Installer im Repo liegt). Das Repo behält pro App die neuesten Versionen (RepoKeepVersions, Standard 3) plus jede noch installierte und jede, auf die ein Rollback der letzten 90 Tage zurückgeht." />
+                               Text="Right-click a row: “Roll back to version …” (only when the old installer is in the repo). The repo keeps the newest versions per app (RepoKeepVersions, default 3) plus every version still installed and every version a rollback of the last 90 days returned to." />
                     <Border BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0">
                         <Grid>
-                            <TextBlock Style="{StaticResource EmptyText}" Margin="20" Text="Noch keine Installationen über das Tool." Visibility="{Binding HistoryEmpty, Converter={StaticResource BoolVis}}" />
+                            <TextBlock Style="{StaticResource EmptyText}" Margin="20" Text="No installations through the tool yet." Visibility="{Binding HistoryEmpty, Converter={StaticResource BoolVis}}" />
                             <DataGrid ItemsSource="{Binding HistoryRows}" SelectedItem="{Binding SelectedHistory}" IsReadOnly="True" Background="Transparent"
                                       PreviewMouseRightButtonDown="OnGridRightClick" Tag="{Binding}">
                                 <DataGrid.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem Header="Zurück auf Version …" InputGestureText="mit Bestätigung"
+                                        <MenuItem Header="Roll back to version …" InputGestureText="with confirmation"
                                                   Command="{Binding PlacementTarget.Tag.RollbackCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  ToolTip="Nur wenn der alte Installer im Repo liegt · gleiche Prüfungen wie ein Update, Standard Nein" ToolTipService.ShowOnDisabled="True" />
+                                                  ToolTip="Only when the old installer is in the repo · same checks as an update, default No" ToolTipService.ShowOnDisabled="True" />
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Zeit" Binding="{Binding TimeText}" Width="110" SortMemberPath="Record.Time" />
+                                    <DataGridTextColumn Header="Time" Binding="{Binding TimeText}" Width="110" SortMemberPath="Record.Time" />
                                     <DataGridTextColumn Header="Server" Binding="{Binding Record.Server}" Width="130" />
                                     <DataGridTextColumn Header="Software" Binding="{Binding Software}" Width="2*" />
-                                    <DataGridTextColumn Header="Von" Binding="{Binding Record.FromVersion}" Width="110" ElementStyle="{StaticResource MonoCell}" />
-                                    <DataGridTextColumn Header="Nach" Binding="{Binding ToText}" Width="120" ElementStyle="{StaticResource MonoCell}" />
-                                    <DataGridTemplateColumn Header="Ergebnis" Width="140" SortMemberPath="ResultText">
+                                    <DataGridTextColumn Header="From" Binding="{Binding Record.FromVersion}" Width="110" ElementStyle="{StaticResource MonoCell}" />
+                                    <DataGridTextColumn Header="To" Binding="{Binding ToText}" Width="120" ElementStyle="{StaticResource MonoCell}" />
+                                    <DataGridTemplateColumn Header="Result" Width="140" SortMemberPath="ResultText">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <ContentControl ToolTip="{Binding Record.Message}">
@@ -1614,29 +1614,29 @@
             <Border Grid.Row="2" Style="{StaticResource Card}" Visibility="{Binding IsWindowsPage, Converter={StaticResource BoolVis}}">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="16,10,16,8">
-                        <Button DockPanel.Dock="Right" Content="Planen …" Style="{StaticResource Primary}" Command="{Binding PlanWindowCommand}" Margin="8,0,0,0"
-                                ToolTip="Angehakte, veraltete Software zu einer festen Zeit installieren (feste Versionen, Bestätigung, kein Neustart)" ToolTipService.ShowOnDisabled="True" />
-                        <Button DockPanel.Dock="Right" Content="Löschen …" Command="{Binding DeleteWindowCommand}" Margin="8,0,0,0"
-                                ToolTip="Geplantes Fenster samt Aufgabe entfernen, oder einen alten Eintrag aus der Liste" ToolTipService.ShowOnDisabled="True" />
-                        <Button DockPanel.Dock="Right" Content="Ergebnis" Command="{Binding WindowResultCommand}" />
-                        <TextBlock Text="Wartungsfenster" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Content="Plan …" Style="{StaticResource Primary}" Command="{Binding PlanWindowCommand}" Margin="8,0,0,0"
+                                ToolTip="Install ticked outdated software at a set time (fixed versions, confirmation, no restart)" ToolTipService.ShowOnDisabled="True" />
+                        <Button DockPanel.Dock="Right" Content="Delete …" Command="{Binding DeleteWindowCommand}" Margin="8,0,0,0"
+                                ToolTip="Remove a planned window with its task, or an old entry from the list" ToolTipService.ShowOnDisabled="True" />
+                        <Button DockPanel.Dock="Right" Content="Result" Command="{Binding WindowResultCommand}" />
+                        <TextBlock Text="Maintenance windows" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Style="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"
-                                   Text="läuft als geplante Aufgabe auf diesem PC, auch ohne geöffnetes Tool" />
+                                   Text="runs as a scheduled task on this PC, even with the tool closed" />
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="12" Margin="16,6,16,10" TextWrapping="Wrap"
-                               Text="Einmalige Fenster. Installiert nur die beim Planen bestätigten Versionen (Installer im Repo mit Prüfsumme). Vorher die gleiche Prüfung wie beim Installieren; nach „Spätestens bis“ startet kein weiterer Server. Kein Neustart." />
+                               Text="One-time windows. Installs only the versions confirmed when planning (installer in the repo with checksum). Same checks as a normal install first; after “Latest start” no further server starts. Restart only where “Restart afterwards” is ticked and a restart is pending." />
                     <Border BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0">
                         <Grid>
-                            <TextBlock Style="{StaticResource EmptyText}" Margin="20" Text="Noch kein Wartungsfenster. &quot;Planen …&quot; legt eines an."
+                            <TextBlock Style="{StaticResource EmptyText}" Margin="20" Text="No maintenance window yet. &quot;Plan …&quot; creates one."
                                        Visibility="{Binding NoWindows, Converter={StaticResource BoolVis}}" />
                             <DataGrid ItemsSource="{Binding MaintenanceWindows}" SelectedItem="{Binding SelectedWindow}" IsReadOnly="True" Background="Transparent"
-                                      AutomationProperties.Name="Wartungsfenster">
+                                      AutomationProperties.Name="Maintenance windows">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="110" />
-                                    <DataGridTextColumn Header="Start" Binding="{Binding Start, StringFormat='ddd dd.MM.yyyy HH:mm', ConverterCulture=de-DE}" Width="170" SortMemberPath="Start" />
-                                    <DataGridTextColumn Header="Spätestens bis" Binding="{Binding LatestEnd, StringFormat='HH:mm'}" Width="110" />
-                                    <DataGridTextColumn Header="Inhalt / Ergebnis" Binding="{Binding SummaryText}" Width="2*" />
-                                    <DataGridTextColumn Header="Konto" Binding="{Binding Account}" Width="*" />
+                                    <DataGridTextColumn Header="Start" Binding="{Binding Start, StringFormat='ddd yyyy-MM-dd HH:mm', ConverterCulture=en-US}" Width="170" SortMemberPath="Start" />
+                                    <DataGridTextColumn Header="Latest start" Binding="{Binding LatestEnd, StringFormat='HH:mm'}" Width="110" />
+                                    <DataGridTextColumn Header="Content / result" Binding="{Binding SummaryText}" Width="2*" />
+                                    <DataGridTextColumn Header="Account" Binding="{Binding Account}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -1648,17 +1648,17 @@
             <Border Grid.Row="2" Style="{StaticResource Card}" Visibility="{Binding IsSqlPage, Converter={StaticResource BoolVis}}">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="16,12,16,10" TextWrapping="Wrap"
-                               Text="Alle SQL-Server-Instanzen aus dem letzten Scan. Bewertung über die dbatools-Build-Referenz (&quot;Updates prüfen&quot; aktualisiert sie). CUs werden nur angezeigt, nicht installiert." />
+                               Text="All SQL Server instances from the last scan. Rated with the dbatools build reference (&quot;Check for updates&quot; refreshes it). CUs are only shown, not installed." />
                     <Border BorderBrush="{DynamicResource B.Border}" BorderThickness="0,1,0,0">
                         <DataGrid ItemsSource="{Binding SqlRows}" IsReadOnly="True" Background="Transparent">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Server" Binding="{Binding Server.Name}" Width="130" />
-                                <DataGridTextColumn Header="Instanz" Binding="{Binding Instance.Name}" Width="110" />
-                                <DataGridTextColumn Header="Produkt" Binding="{Binding Instance.ProductName}" Width="120" />
+                                <DataGridTextColumn Header="Instance" Binding="{Binding Instance.Name}" Width="110" />
+                                <DataGridTextColumn Header="Product" Binding="{Binding Instance.ProductName}" Width="120" />
                                 <DataGridTextColumn Header="Edition" Binding="{Binding Instance.Edition}" Width="130" />
                                 <DataGridTextColumn Header="Build" Binding="{Binding Instance.Build}" Width="100" ElementStyle="{StaticResource MonoCell}" />
-                                <DataGridTextColumn Header="Stand" Binding="{Binding Instance.Level}" Width="90" />
-                                <DataGridTextColumn Header="Neueste" Binding="{Binding Instance.LatestBuild}" Width="100" ElementStyle="{StaticResource MonoCell}" />
+                                <DataGridTextColumn Header="As of" Binding="{Binding Instance.Level}" Width="90" />
+                                <DataGridTextColumn Header="Latest" Binding="{Binding Instance.LatestBuild}" Width="100" ElementStyle="{StaticResource MonoCell}" />
                                 <DataGridTemplateColumn Header="Status" Width="*" SortMemberPath="Instance.Status">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -1668,8 +1668,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Dienst" Binding="{Binding Instance.ServiceState}" Width="75" />
-                                <DataGridTextColumn Header="Support bis" Binding="{Binding Instance.SupportedUntil, StringFormat='dd.MM.yyyy'}" Width="90" />
+                                <DataGridTextColumn Header="Service" Binding="{Binding Instance.ServiceState}" Width="75" />
+                                <DataGridTextColumn Header="Support until" Binding="{Binding Instance.SupportedUntil, StringFormat='yyyy-MM-dd'}" Width="90" />
                                 <DataGridTemplateColumn Header="KB" Width="85">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

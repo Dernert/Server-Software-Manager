@@ -188,6 +188,6 @@ public static class RepoRetention
         if (r.Action == "uninstall" || string.IsNullOrWhiteSpace(r.FromVersion) || string.IsNullOrWhiteSpace(r.AppId) || !r.Success)
             return (false, "–");
         var why = available(r.AppId, r.FromVersion!);
-        return why == null ? (true, $"Zurück möglich ({r.FromVersion})") : (false, why);
+        return why == null ? (true, $"rollback possible ({r.FromVersion})") : (false, why);
     }
 }

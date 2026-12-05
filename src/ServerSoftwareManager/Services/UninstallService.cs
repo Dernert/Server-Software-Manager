@@ -27,7 +27,7 @@ function Untrusted($path) {
         if ($r.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
         if ($trusted -contains $r.IdentityReference.Value) { continue }
         # write data / create, append, EA, delete child, delete, WRITE_DAC, WRITE_OWNER, GENERIC_ALL, GENERIC_WRITE
-        if (([int64]$r.FileSystemRights -band 0x500D0056) -ne 0) { return ('Schreibrecht für ' + $r.IdentityReference.Value) }
+        if (([int64]$r.FileSystemRights -band 0x500D0056) -ne 0) { return ('write access for ' + $r.IdentityReference.Value) }
     }
     return $null
 }
@@ -48,21 +48,21 @@ if ($exe -ceq 'msiexec') {
     $exe = Join-Path $env:SystemRoot 'System32\msiexec.exe'
     $wd = $env:SystemRoot
 } else {
-    try { $full = [IO.Path]::GetFullPath($exe) } catch { return (Refuse 'Pfad ungültig') }
-    if (-not [string]::Equals($full, $exe, [StringComparison]::OrdinalIgnoreCase)) { return (Refuse 'Pfad nicht eindeutig') }
+    try { $full = [IO.Path]::GetFullPath($exe) } catch { return (Refuse 'path invalid') }
+    if (-not [string]::Equals($full, $exe, [StringComparison]::OrdinalIgnoreCase)) { return (Refuse 'path not unique') }
     $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') + '\' }
     $root = $roots | Where-Object { $full.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
-    if (-not $root) { return (Refuse 'Programm liegt auf diesem Server nicht unter Program Files oder ProgramData') }
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return (Refuse 'Deinstallationsprogramm fehlt auf dem Server') }
+    if (-not $root) { return (Refuse 'program is not under Program Files or ProgramData on this server') }
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return (Refuse 'uninstaller missing on the server') }
     $p = $full
     while ($p -and $p.Length -gt 3) {
-        try { $item = Get-Item -LiteralPath $p -Force -ErrorAction Stop } catch { return (Refuse 'Pfad nicht lesbar') }
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return (Refuse 'Verknüpfung (Junction/Symlink) im Pfad') }
+        try { $item = Get-Item -LiteralPath $p -Force -ErrorAction Stop } catch { return (Refuse 'path not readable') }
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return (Refuse 'link (junction/symlink) in the path') }
         # File and every folder below the root: nobody but SYSTEM/Administrators/TrustedInstaller may change them
         # (ProgramData folders often let Users create files: replaced EXE or planted DLL; review M6-06)
         if ($p.Length -gt $root.TrimEnd('\').Length) {
-            try { $u = Untrusted $p } catch { return (Refuse 'Berechtigungen nicht lesbar') }
-            if ($u) { return (Refuse ('Programm oder Ordner ist für Nicht-Admins änderbar (' + $u + ')')) }
+            try { $u = Untrusted $p } catch { return (Refuse 'permissions not readable') }
+            if ($u) { return (Refuse ('program or folder can be changed by non-admins (' + $u + ')')) }
         }
         $p = Split-Path -Parent $p
     }
@@ -89,25 +89,25 @@ ConvertTo-Json -Compress -InputObject @{ ExitCode = $code; TimedOut = $timedOut;
         SessionCredential? cred, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
-        if (!plan.CanRun) return new InstallResult(false, false, null, plan.Refusal ?? "nicht ausführbar", null, "-", sw.Elapsed);
-        using var slow = new SlowNotice($"Deinstallation auf {srv.Name}", s.InstallTimeoutMinutes);   // F-13
+        if (!plan.CanRun) return new InstallResult(false, false, null, plan.Refusal ?? "not runnable", null, "-", sw.Elapsed);
+        using var slow = new SlowNotice($"Uninstall on {srv.Name}", s.InstallTimeoutMinutes);   // F-13
         try
         {
             if (LocalHost.IsLocal(srv.HostName))
             {
                 if (!LocalHost.IsElevated)
                     return new InstallResult(false, false, null,
-                        "Das ist der Rechner, auf dem das Tool läuft. Deinstallation hier nur mit Adminrechten: Tool per \"Als Administrator ausführen\" starten.",
-                        null, "Lokal", sw.Elapsed);
-                return await RunAsync(LocalScript(plan, registryKey, s), "Lokal", s, null, sw, ct);
+                        "This is the computer the tool runs on. Uninstall here only with admin rights: start the tool with \"Run as administrator\".",
+                        null, "Local", sw.Elapsed);
+                return await RunAsync(LocalScript(plan, registryKey, s), "Local", s, null, sw, ct);
             }
             if (srv.WinRmHttp == true || srv.WinRmHttps == true)
                 return await RunAsync(WinRmScript(srv, plan, registryKey, s, cred), "WinRM", s, cred, sw, ct);
-            return new InstallResult(false, false, null, "Deinstallation nur über WinRM (PsExec würde den Befehl über cmd ausführen).", null, "-", sw.Elapsed);
+            return new InstallResult(false, false, null, "Uninstall only via WinRM (PsExec would run the command through cmd).", null, "-", sw.Elapsed);
         }
         catch (Exception ex)
         {
-            Log.Error($"Deinstallation auf {srv.Name} fehlgeschlagen", ex);
+            Log.Error($"Uninstall on {srv.Name} failed", ex);
             return new InstallResult(false, false, null, ex.Message.Split('\n')[0].Trim(), null, "-", sw.Elapsed);
         }
     }
@@ -153,7 +153,7 @@ try {
             else if (line.StartsWith("##ERR##", StringComparison.Ordinal)) err = line[7..];
         }, InstallService.RunLimit, ct);   // F-13: closing the session would end the uninstaller: no limit
         if (res != null) return FromJson(res, method, sw.Elapsed);
-        var msg = err ?? (run.Killed ? UninstallPlanner.Interpret(null).Text : (run.StdErr.Length > 0 ? run.StdErr : "keine Antwort vom Server"));
+        var msg = err ?? (run.Killed ? UninstallPlanner.Interpret(null).Text : (run.StdErr.Length > 0 ? run.StdErr : "no answer from the server"));
         // The uninstaller may have started before the answer was lost (review F-13)
         return new InstallResult(false, false, null, msg.Split('\n')[0].Trim() + InstallService.OpenSuffix, null, method, sw.Elapsed);
     }
@@ -164,7 +164,7 @@ try {
         using var doc = System.Text.Json.JsonDocument.Parse(json);
         var r = doc.RootElement;
         if (r.TryGetProperty("Refused", out var why) && why.ValueKind == System.Text.Json.JsonValueKind.String)
-            return new InstallResult(false, false, null, "abgelehnt auf dem Server: " + why.GetString(), null, method, elapsed);
+            return new InstallResult(false, false, null, "refused on the server: " + why.GetString(), null, method, elapsed);
         int? code = r.TryGetProperty("ExitCode", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.Number ? c.GetInt32() : null;
         var (ok, reboot, _, text) = UninstallPlanner.Interpret(code);
         bool? key = r.TryGetProperty("KeyPresent", out var k) ? k.ValueKind switch

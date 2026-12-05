@@ -744,7 +744,7 @@
         <Setter Property="Foreground" Value="{DynamicResource B.AccentStrong}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Focusable" Value="True" />
-        <Setter Property="AutomationProperties.Name" Value="Eckdaten auf- oder zuklappen" />
+        <Setter Property="AutomationProperties.Name" Value="Expand or collapse key facts" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
@@ -836,7 +836,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- F-19: Windows 11 toggle switch (CheckBox), state text "Ein"/"Aus" left of the switch -->
+    <!-- F-19: Windows 11 toggle switch (CheckBox), state text "On"/"Off" left of the switch -->
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource B.Text}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -845,7 +845,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <TextBlock x:Name="State" Text="Aus" FontSize="12" Width="28" VerticalAlignment="Center" />
+                        <TextBlock x:Name="State" Text="Off" FontSize="12" Width="28" VerticalAlignment="Center" />
                         <Border x:Name="Track" Width="40" Height="20" CornerRadius="10" BorderThickness="1" Margin="4,0,0,0"
                                 Background="Transparent" BorderBrush="{DynamicResource B.Muted}">
                             <Ellipse x:Name="Knob" Width="12" Height="12" Margin="4,0" HorizontalAlignment="Left" Fill="{DynamicResource B.Muted}" />
@@ -853,7 +853,7 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="State" Property="Text" Value="Ein" />
+                            <Setter TargetName="State" Property="Text" Value="On" />
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource B.Accent}" />
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource B.Accent}" />
                             <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource B.OnAccent}" />

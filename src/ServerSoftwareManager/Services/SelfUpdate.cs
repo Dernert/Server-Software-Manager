@@ -201,7 +201,7 @@ public static class SelfUpdate
         var uri = new Uri(url);
         for (var hop = 0; hop <= 5; hop++)
         {
-            if (!IsAllowedHop(uri, api)) throw new InvalidOperationException("Adresse nicht erlaubt: " + uri.Host);
+            if (!IsAllowedHop(uri, api)) throw new InvalidOperationException("Address not allowed: " + uri.Host);
             using var req = new HttpRequestMessage(HttpMethod.Get, uri);
             if (api) req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
@@ -210,8 +210,8 @@ public static class SelfUpdate
                 uri = loc.IsAbsoluteUri ? loc : new Uri(uri, loc);
                 continue;
             }
-            if (!resp.IsSuccessStatusCode) throw new HttpRequestException($"GitHub antwortet {(int)resp.StatusCode}");
-            if (resp.Content.Headers.ContentLength > maxBytes) throw new InvalidOperationException("Datei größer als erwartet");
+            if (!resp.IsSuccessStatusCode) throw new HttpRequestException($"GitHub answers {(int)resp.StatusCode}");
+            if (resp.Content.Headers.ContentLength > maxBytes) throw new InvalidOperationException("File larger than expected");
             await using var src = await resp.Content.ReadAsStreamAsync(ct);
             var buf = new byte[81920];
             long total = 0;
@@ -219,12 +219,12 @@ public static class SelfUpdate
             while ((n = await src.ReadAsync(buf, ct)) > 0)
             {
                 total += n;
-                if (total > maxBytes) throw new InvalidOperationException("Datei größer als erwartet");
+                if (total > maxBytes) throw new InvalidOperationException("File larger than expected");
                 await destination.WriteAsync(buf.AsMemory(0, n), ct);
             }
             return total;
         }
-        throw new InvalidOperationException("zu viele Weiterleitungen");
+        throw new InvalidOperationException("too many redirects");
     }
 
     /// <summary>Latest release when it is newer than this EXE; null when not newer, offline or anything fails (logged only).</summary>
@@ -237,19 +237,19 @@ public static class SelfUpdate
             using var http = NewClient();
             var rel = ParseRelease(Encoding.UTF8.GetString(await GetAsync(http, LatestUrl, api: true, MaxMetadataBytes, deadline.Token)));
             if (rel == null || !IsNewer(rel.Version, CurrentVersion)) return null;
-            Log.Info($"Update-Prüfung: Version {rel.Version} verfügbar (installiert {CurrentVersion})");
+            Log.Info($"Update check: version {rel.Version} available (installed {CurrentVersion})");
             return rel;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            Log.Info("Update-Prüfung nicht möglich: " + ex.Message.Split('\n')[0].Trim());
+            Log.Info("Update check not possible: " + ex.Message.Split('\n')[0].Trim());
             return null;
         }
     }
 
     private static Task<byte[]> DownloadAsync(HttpClient http, string url, long maxBytes, CancellationToken ct)
     {
-        if (!IsAllowedAssetUrl(url)) throw new InvalidOperationException("Download-Adresse nicht erlaubt");
+        if (!IsAllowedAssetUrl(url)) throw new InvalidOperationException("Download address not allowed");
         return GetAsync(http, url, api: false, maxBytes, ct);
     }
 
@@ -283,10 +283,10 @@ public static class SelfUpdate
         var exePath = Environment.ProcessPath;
         if (exePath == null || !string.Equals(Path.GetDirectoryName(exePath)?.TrimEnd('\\'), baseDir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
             || !exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            return "Der Pfad des Tools ist unklar; bitte die neue Version von Hand laden.";
+            return "The tool's path is unclear; please download the new version by hand.";
         var exeName = Path.GetFileName(exePath);   // the running EXE keeps its name (e.g. the renamed small build)
         if (!CanWrite(baseDir) || !CanWrite(Path.Combine(baseDir, "config")))
-            return "Kein Schreibrecht im Programmordner. Tool als Administrator starten oder die neue Version von Hand laden.";
+            return "No write access to the program folder. Start the tool as administrator or download the new version by hand.";
 
         Mutex? mtx = null;
         try
@@ -300,40 +300,40 @@ public static class SelfUpdate
                 {
                     mtx.Dispose();
                     mtx = null;
-                    return "Gerade läuft ein geplanter Lauf oder ein anderes Update auf diesem PC. Später noch einmal versuchen.";
+                    return "A scheduled run or another update is running on this PC. Try again later.";
                 }
             }
             catch (UnauthorizedAccessException)
             {
-                return "Gerade läuft ein geplanter Lauf (anderes Konto) auf diesem PC. Später noch einmal versuchen.";
+                return "A scheduled run (other account) is running on this PC. Try again later.";
             }
 
             // Another instance may have updated the files already (review F-16)
             var onDisk = NormalizeTag(System.Diagnostics.FileVersionInfo.GetVersionInfo(exePath).ProductVersion?.Split('+')[0]);
             if (onDisk != null && onDisk != CurrentVersion)
-                return $"Auf der Platte liegt schon Version {onDisk}. Bitte das Tool neu starten.";
+                return $"Version {onDisk} is already on disk. Please restart the tool.";
 
             if (!rel.Assets.TryGetValue(ManifestName, out var mUrl) || !rel.Assets.TryGetValue(SignatureName, out var sUrl))
-                return "Das Release enthält keine signierte Dateiliste.";
+                return "The release contains no signed file list.";
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromMinutes(15));
             using var http = NewClient();
-            progress?.Report("Update: lade Dateiliste …");
+            progress?.Report("Update: downloading the file list …");
             var manifest = await DownloadAsync(http, mUrl, MaxMetadataBytes, deadline.Token);
             var sig = Encoding.ASCII.GetString(await DownloadAsync(http, sUrl, MaxMetadataBytes, deadline.Token));
             var files = VerifyManifest(manifest, sig, rel.Version);
-            if (files == null) return "Signatur der Dateiliste ungültig. Update abgebrochen, nichts geändert.";
+            if (files == null) return "File list signature invalid. Update cancelled, nothing changed.";
             var plan = Plan(files, IsSmallBuild, exeName);
-            if (plan == null) return $"Die Dateiliste des Releases ist unvollständig ({ExeAssetName}, apps.json, eventlogs.json).";
+            if (plan == null) return $"The release's file list is incomplete ({ExeAssetName}, apps.json, eventlogs.json).";
 
             var staged = new List<(string Target, string Temp)>();
             try
             {
                 foreach (var (f, target) in plan)
                 {
-                    if (!rel.Assets.TryGetValue(f.Name, out var url)) return $"{f.Name} fehlt im Release.";
-                    if (!IsAllowedAssetUrl(url)) throw new InvalidOperationException("Download-Adresse nicht erlaubt");
-                    progress?.Report($"Update: lade {f.Name} …");
+                    if (!rel.Assets.TryGetValue(f.Name, out var url)) return $"{f.Name} is missing in the release.";
+                    if (!IsAllowedAssetUrl(url)) throw new InvalidOperationException("Download address not allowed");
+                    progress?.Report($"Update: downloading {f.Name} …");
                     var dst = Path.Combine(baseDir, target);
                     RefuseReparse(dst);
                     var tmp = dst + "." + Guid.NewGuid().ToString("N") + NewSuffix;
@@ -344,11 +344,11 @@ public static class SelfUpdate
                     file.Position = 0;
                     var hash = Convert.ToHexString(await SHA256.HashDataAsync(file, deadline.Token));
                     if (size != f.Size || !string.Equals(hash, f.Sha256, StringComparison.OrdinalIgnoreCase))
-                        return $"{f.Name}: Prüfsumme stimmt nicht. Update abgebrochen, nichts geändert.";
+                        return $"{f.Name}: checksum does not match. Update cancelled, nothing changed.";
                     file.Flush(true);
                 }
 
-                progress?.Report("Update: ersetze Dateien …");
+                progress?.Report("Update: replacing files …");
                 deadline.Token.ThrowIfCancellationRequested();
                 return Swap(baseDir, staged);
             }
@@ -358,11 +358,11 @@ public static class SelfUpdate
                     try { File.Delete(tmp); } catch { /* harmless leftover */ }
             }
         }
-        catch (OperationCanceledException) { return "Update abgebrochen (Zeitlimit), nichts geändert."; }
+        catch (OperationCanceledException) { return "Update cancelled (time limit), nothing changed."; }
         catch (Exception ex)
         {
-            Log.Error("Update fehlgeschlagen", ex);
-            return "Update fehlgeschlagen, nichts geändert: " + ex.Message.Split('\n')[0].Trim();
+            Log.Error("Update failed", ex);
+            return "Update failed, nothing changed: " + ex.Message.Split('\n')[0].Trim();
         }
         finally
         {
@@ -402,7 +402,7 @@ public static class SelfUpdate
         }
         catch (Exception ex)
         {
-            Log.Error("Update: Austausch fehlgeschlagen, stelle alten Stand wieder her", ex);
+            Log.Error("Update: replacing failed, restoring the old state", ex);
             var failed = new List<string>();
             foreach (var (dst, had) in Enumerable.Reverse(done))
             {
@@ -418,14 +418,14 @@ public static class SelfUpdate
                 catch (Exception rex)
                 {
                     failed.Add(dst);
-                    Log.Error($"Update: Wiederherstellen von {dst} fehlgeschlagen", rex);
+                    Log.Error($"Update: restoring {dst} failed", rex);
                 }
             }
             var why = ex.Message.Split('\n')[0].Trim();
             return failed.Count == 0
-                ? $"Dateien konnten nicht ersetzt werden ({why}). Alter Stand wiederhergestellt."
-                : $"Dateien konnten nicht ersetzt werden ({why}). Wiederherstellen fehlgeschlagen für: {string.Join(", ", failed)} " +
-                  $"(alte Datei liegt daneben als *{OldSuffix}). Bitte von Hand prüfen.";
+                ? $"Files could not be replaced ({why}). The old state was restored."
+                : $"Files could not be replaced ({why}). Restore failed for: {string.Join(", ", failed)} " +
+                  $"(the old file is next to it as *{OldSuffix}). Please check by hand.";
         }
     }
 
@@ -437,7 +437,7 @@ public static class SelfUpdate
         while (p.Length >= root.Length)
         {
             if ((File.Exists(p) || Directory.Exists(p)) && File.GetAttributes(p).HasFlag(FileAttributes.ReparsePoint))
-                throw new IOException("Verknüpfung im Pfad: " + p);
+                throw new IOException("Link in the path: " + p);
             if (string.Equals(p.TrimEnd('\\'), root, StringComparison.OrdinalIgnoreCase)) break;
             p = Path.GetDirectoryName(p) ?? "";
         }
@@ -465,7 +465,7 @@ public static class SelfUpdate
         using var mtx = new Mutex(false, CliMutexName);
         bool got;
         try { got = mtx.WaitOne(TimeSpan.Zero); } catch (AbandonedMutexException) { got = true; }
-        if (!got) { Log.Info("Update: Aufräumen übersprungen, ein anderer Lauf ist aktiv"); return; }
+        if (!got) { Log.Info("Update: cleanup skipped, another run is active"); return; }
         try
         {
             var dir = AppContext.BaseDirectory;
@@ -490,7 +490,7 @@ public static class SelfUpdate
                     }
             }
         }
-        catch (Exception ex) { Log.Info("Update: Aufräumen nicht möglich: " + ex.Message); }
+        catch (Exception ex) { Log.Info("Update: cleanup not possible: " + ex.Message); }
         finally { mtx.ReleaseMutex(); }
     }
 }

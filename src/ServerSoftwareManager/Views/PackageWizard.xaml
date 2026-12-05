@@ -58,8 +58,8 @@
             <DockPanel LastChildFill="False">
                 <TextBlock Text="{Binding Error}" Foreground="{DynamicResource B.ErrFg}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" />
                 <Button DockPanel.Dock="Right" Content="{Binding NextText}" Style="{StaticResource Primary}" Padding="16,4" Margin="8,0,0,0" Click="OnNext" IsDefault="True" />
-                <Button DockPanel.Dock="Right" Content="Zurück" Padding="14,4" Margin="8,0,0,0" Click="OnBack" IsEnabled="{Binding CanBack}" />
-                <Button DockPanel.Dock="Right" Content="Abbrechen" Padding="14,4" IsCancel="True" />
+                <Button DockPanel.Dock="Right" Content="Back" Padding="14,4" Margin="8,0,0,0" Click="OnBack" IsEnabled="{Binding CanBack}" />
+                <Button DockPanel.Dock="Right" Content="Cancel" Padding="14,4" IsCancel="True" />
             </DockPanel>
         </Border>
 
@@ -67,18 +67,18 @@
         <StackPanel DockPanel.Dock="Right" Width="290" Margin="0,8,16,8">
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="Paket" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBlock Text="Package" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <TextBlock Text="Id" Style="{StaticResource Hint}" Margin="0" />
                     <TextBlock Text="{Binding Id}" Margin="0,0,0,6" />
                     <TextBlock Text="Version" Style="{StaticResource Hint}" Margin="0" />
                     <TextBlock Text="{Binding Version}" Margin="0,0,0,6" />
-                    <TextBlock Text="Ablage" Style="{StaticResource Hint}" Margin="0" />
+                    <TextBlock Text="Storage" Style="{StaticResource Hint}" Margin="0" />
                     <TextBlock Text="{Binding TargetText}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,12,0,0">
                 <TextBlock Style="{StaticResource Hint}" Margin="0" LineHeight="18"
-                           Text="Die Datei wird nur gelesen, nie ausgeführt. Name, Version und Hersteller kommen aus der MSI-Datenbank bzw. den Dateieigenschaften der EXE. Beim Speichern werden alle Dateien nach Packages\ kopiert und ihre SHA256-Prüfsummen festgehalten; jede spätere Änderung sperrt das Paket." />
+                           Text="The file is only read, never run. Name, version and publisher come from the MSI database or the file properties of the EXE. On save all files are copied to Packages\ and their SHA256 checksums recorded; any later change locks the package." />
             </Border>
         </StackPanel>
 
@@ -88,11 +88,11 @@
                 <StackPanel Visibility="{Binding IsStep1, Converter={StaticResource BoolVis}}">
                     <Border Style="{StaticResource Card}" Padding="16,14">
                         <StackPanel>
-                            <TextBlock Text="Installer wählen" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <TextBlock Text="Choose installer" FontWeight="SemiBold" Margin="0,0,0,8" />
                             <WrapPanel Margin="0,0,0,8">
-                                <Button Content="Installer-Datei wählen …" Style="{StaticResource Primary}" Padding="12,4" Margin="0,0,8,0" Click="OnPickInstaller" />
-                                <CheckBox x:Name="WholeFolder" Content="Ganzen Ordner übernehmen (MST, Konfigurationsdateien)" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                <Button Content="Beispiel verwenden (Demo)" Padding="12,4" Click="OnExample"
+                                <Button Content="Choose installer file …" Style="{StaticResource Primary}" Padding="12,4" Margin="0,0,8,0" Click="OnPickInstaller" />
+                                <CheckBox x:Name="WholeFolder" Content="Take the whole folder (MST, configuration files)" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <Button Content="Use example (demo)" Padding="12,4" Click="OnExample"
                                         Visibility="{Binding IsDemo, Converter={StaticResource BoolVis}}" />
                             </WrapPanel>
                             <TextBlock Text="{Binding SourceText}" FontFamily="{StaticResource MonoFont}" TextWrapping="Wrap" />
@@ -102,14 +102,14 @@
                     <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,12,0,0">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <Button DockPanel.Dock="Right" Content="Datei hinzufügen …" Padding="10,3" Click="OnAddFile" />
-                                <Button DockPanel.Dock="Right" Content="Entfernen" Padding="10,3" Margin="0,0,8,0" Click="OnRemoveFile" />
-                                <TextBlock Text="Dateien im Paket" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Button DockPanel.Dock="Right" Content="Add file …" Padding="10,3" Click="OnAddFile" />
+                                <Button DockPanel.Dock="Right" Content="Remove" Padding="10,3" Margin="0,0,8,0" Click="OnRemoveFile" />
+                                <TextBlock Text="Files in the package" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </DockPanel>
                             <DataGrid x:Name="FileGrid1" ItemsSource="{Binding Files}" IsReadOnly="True" Height="220" Background="Transparent">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Datei (relativ)" Binding="{Binding Relative}" Width="*" />
-                                    <DataGridTextColumn Header="Größe" Binding="{Binding SizeText}" Width="90" />
+                                    <DataGridTextColumn Header="File (relative)" Binding="{Binding Relative}" Width="*" />
+                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="90" />
                                     <DataGridCheckBoxColumn Header="Installer" Binding="{Binding IsInstaller}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
@@ -128,7 +128,7 @@
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Erkannt" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="Detected" Style="{StaticResource FieldLabel}" />
                         <TextBlock Grid.Column="1" Text="{Binding DetectedText}" VerticalAlignment="Center" TextWrapping="Wrap" />
                         <Label Grid.Row="1" Content="Id" Target="{Binding ElementName=IdBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                         <TextBox x:Name="IdBox" Grid.Row="1" Grid.Column="1" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IdLocked}" Margin="0,4" />
@@ -136,10 +136,10 @@
                         <TextBox x:Name="NameBox" Grid.Row="2" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,4" />
                         <Label Grid.Row="3" Content="Version" Target="{Binding ElementName=VersionBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                         <TextBox x:Name="VersionBox" Grid.Row="3" Grid.Column="1" Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}" Margin="0,4" />
-                        <Label Grid.Row="4" Content="Hersteller" Target="{Binding ElementName=PubBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
+                        <Label Grid.Row="4" Content="Publisher" Target="{Binding ElementName=PubBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                         <TextBox x:Name="PubBox" Grid.Row="4" Grid.Column="1" Text="{Binding Publisher, UpdateSourceTrigger=PropertyChanged}" Margin="0,4" />
                         <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                   Text="Id: Kleinbuchstaben, Ziffern, Punkt, Minus. Sie bleibt für alle Versionen gleich und bildet den Ordnernamen." />
+                                   Text="Id: lowercase letters, digits, dot, hyphen. It stays the same for all versions and forms the folder name." />
                     </Grid>
                 </Border>
 
@@ -156,37 +156,37 @@
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Quelle" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Source" Style="{StaticResource FieldLabel}" />
                             <TextBlock Grid.Column="1" Text="{Binding SourceText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            <TextBlock Grid.Row="1" Text="Erkannt" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Grid.Row="1" Text="Detected" Style="{StaticResource FieldLabel}" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DetectedText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            <Label Grid.Row="2" Content="Silent-Parameter" Target="{Binding ElementName=SilentBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
+                            <Label Grid.Row="2" Content="Silent parameters" Target="{Binding ElementName=SilentBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                             <TextBox x:Name="SilentBox" Grid.Row="2" Grid.Column="1" Text="{Binding Silent, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MonoBox}" />
                             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SilentHint}" Style="{StaticResource Hint}" />
                             <Label Grid.Row="4" Content="Transforms (MST)" Target="{Binding ElementName=MstBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}"
                                    Visibility="{Binding IsMsi, Converter={StaticResource BoolVis}}" />
                             <TextBox x:Name="MstBox" Grid.Row="4" Grid.Column="1" Text="{Binding TransformsText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MonoBox}"
                                      IsReadOnly="{Binding IsEdit}" Visibility="{Binding IsMsi, Converter={StaticResource BoolVis}}"
-                                     ToolTip="Relative Pfade, mit ; getrennt. Werden beim Installieren als TRANSFORMS=… angehängt." />
-                            <Label Grid.Row="5" Content="Erkennung (Name)" Target="{Binding ElementName=DetectBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
+                                     ToolTip="Relative paths, separated by ;. Appended as TRANSFORMS=… on install." />
+                            <Label Grid.Row="5" Content="Detection (name)" Target="{Binding ElementName=DetectBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                             <TextBox x:Name="DetectBox" Grid.Row="5" Grid.Column="1" Text="{Binding DetectMatch, UpdateSourceTrigger=PropertyChanged, Delay=300}" Style="{StaticResource MonoBox}" />
                             <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding DetectPreviewText}" Foreground="{DynamicResource B.OkFg}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" />
-                            <Label Grid.Row="7" Content="Weitere Erfolgs-Codes" Target="{Binding ElementName=CodesBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
+                            <Label Grid.Row="7" Content="More success codes" Target="{Binding ElementName=CodesBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                             <TextBox x:Name="CodesBox" Grid.Row="7" Grid.Column="1" Text="{Binding SuccessCodes, UpdateSourceTrigger=PropertyChanged}" Margin="0,4"
-                                     ToolTip="z. B. 1 (nur wenn der Hersteller es so dokumentiert). 0, 3010 und 1641 gelten immer." />
-                            <Label Grid.Row="8" Content="Deinstallation" Target="{Binding ElementName=UninstBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
+                                     ToolTip="e.g. 1 (only when the vendor documents it). 0, 3010 and 1641 always count." />
+                            <Label Grid.Row="8" Content="Uninstall" Target="{Binding ElementName=UninstBox}" Padding="0" VerticalAlignment="Center" Foreground="{DynamicResource B.Muted}" />
                             <TextBox x:Name="UninstBox" Grid.Row="8" Grid.Column="1" Text="{Binding UninstallSilent, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MonoBox}"
-                                     ToolTip="Wird erst mit M6-06 (Deinstallation) benutzt. Bei MSI reicht der ProductCode." />
+                                     ToolTip="Used from M6-06 (uninstall) on. For MSI the ProductCode is enough." />
                         </Grid>
                     </Border>
                     <Border Margin="0,12,0,0" Padding="16,14" CornerRadius="12" Background="{DynamicResource B.WarnBg}" BorderBrush="{DynamicResource B.WarnFg}" BorderThickness="1"
                             Visibility="{Binding IsUnsigned, Converter={StaticResource BoolVis}}">
                         <StackPanel TextElement.Foreground="{DynamicResource B.WarnFg}">
-                            <TextBlock Text="Installer ist nicht signiert" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <TextBlock Text="Installer is not signed" FontWeight="SemiBold" Margin="0,0,0,6" />
                             <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
-                                       Text="Das Tool installiert unsignierte Dateien sonst nie. Freigabe nur, wenn die Datei sicher aus eurer eigenen Quelle stammt. Die Prüfsummen aller Dateien werden festgehalten; jede spätere Änderung sperrt das Paket. Ohne Freigabe wird das Paket gespeichert, aber beim Installieren gesperrt." />
+                                       Text="Otherwise the tool never installs unsigned files. Approve only when the file surely comes from your own source. The checksums of all files are recorded; any later change locks the package. Without approval the package is saved but locked for installation." />
                             <CheckBox IsChecked="{Binding ApproveUnsigned}" Foreground="{DynamicResource B.WarnFg}"
-                                      Content="Unsigniert freigeben (wird mit Benutzer und Zeit im Paket und im Audit-Log vermerkt)" />
+                                      Content="Approve unsigned (recorded with user and time in the package and the audit log)" />
                             <TextBlock Text="{Binding SignerText}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
@@ -196,11 +196,11 @@
                 <Border Style="{StaticResource Card}" Padding="16,14" Visibility="{Binding IsStep4, Converter={StaticResource BoolVis}}" VerticalAlignment="Top">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
-                                   Text="SHA256 jeder Datei. Diese Werte werden in package.json festgehalten und vor jeder Installation erneut geprüft." />
+                                   Text="SHA256 of every file. These values are recorded in package.json and checked again before every installation." />
                         <DataGrid ItemsSource="{Binding Files}" IsReadOnly="True" Height="360" Background="Transparent">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Datei" Binding="{Binding Relative}" Width="220" />
-                                <DataGridTextColumn Header="Größe" Binding="{Binding SizeText}" Width="80" />
+                                <DataGridTextColumn Header="File" Binding="{Binding Relative}" Width="220" />
+                                <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="80" />
                                 <DataGridTextColumn Header="SHA256" Binding="{Binding Hash}" Width="*" ElementStyle="{StaticResource Mono}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -210,10 +210,10 @@
                 <!-- 5 Speichern -->
                 <Border Style="{StaticResource Card}" Padding="16,14" Visibility="{Binding IsStep5, Converter={StaticResource BoolVis}}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="Zusammenfassung" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <TextBlock Text="Summary" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" LineHeight="20" />
                         <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0"
-                                   Text="Speichern kopiert die Dateien, prüft die Kopie gegen die Quelle und schreibt package.json. Bau, Änderung und Freigabe stehen danach im Audit-Log." />
+                                   Text="Save copies the files, checks the copy against the source and writes package.json. Build, change and approval are then in the audit log." />
                     </StackPanel>
                 </Border>
             </Grid>

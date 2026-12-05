@@ -81,9 +81,9 @@ public sealed class NetConnection : IDisposable
             var rc = WNetAddConnection2W(ref nr, pw, cred.UserName, 0);
             if (rc == ErrorSessionCredentialConflict)
                 throw new InvalidOperationException(
-                    $"Zu {host} besteht schon eine Verbindung mit anderen Anmeldedaten (1219). Trennen mit: net use \\\\{host}\\IPC$ /delete");
+                    $"A connection to {host} with other credentials already exists (1219). Disconnect with: net use \\\\{host}\\IPC$ /delete");
             if (rc != 0)
-                throw new Win32Exception(rc, $"Anmeldung an \\\\{host}\\IPC$ fehlgeschlagen: {new Win32Exception(rc).Message} ({rc})");
+                throw new Win32Exception(rc, $"Logon to \\\\{host}\\IPC$ failed: {new Win32Exception(rc).Message} ({rc})");
         }
         finally
         {

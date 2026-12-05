@@ -35,30 +35,30 @@ public static class PackageStatus
     /// </summary>
     public static PackageServerStatus ForApp(IEnumerable<SoftwareEntry>? software, bool scanned, string appId, string latest, int? compareParts)
     {
-        if (!scanned || software == null) return new PackageServerStatus(PackageState.Unknown, null, 0, "nicht gescannt");
+        if (!scanned || software == null) return new PackageServerStatus(PackageState.Unknown, null, 0, "not scanned");
         var found = software.Where(s => string.Equals(s.AppId, appId, StringComparison.OrdinalIgnoreCase)).ToList();
         if (found.Count == 0) return new PackageServerStatus(PackageState.Missing, null, 0, "fehlt");
         var best = found.Select(s => s.InstalledVersion).OrderByDescending(v => v, Comparer<string?>.Create((a, b) => VersionUtil.Compare(a, b))).First();
-        var dup = found.Count > 1 ? $" · {found.Count} Installationen (F-05)" : "";
+        var dup = found.Count > 1 ? $" · {found.Count} installations (F-05)" : "";
         var blocked = found.FirstOrDefault(s => s.Status == SoftwareStatus.Blocked)?.BlockedReason;
         var cmp = compareParts is int p && p > 0 ? VersionUtil.Compare(best, latest, p) : VersionUtil.Compare(best, latest);
         return cmp >= 0
-            ? new PackageServerStatus(PackageState.Current, best, found.Count, $"installiert {best}{dup}") { BlockedReason = blocked }
-            : new PackageServerStatus(PackageState.Outdated, best, found.Count, $"veraltet {best}{dup}") { BlockedReason = blocked };
+            ? new PackageServerStatus(PackageState.Current, best, found.Count, $"installed {best}{dup}") { BlockedReason = blocked }
+            : new PackageServerStatus(PackageState.Outdated, best, found.Count, $"outdated {best}{dup}") { BlockedReason = blocked };
     }
 
     public static PackageServerStatus For(IEnumerable<SoftwareEntry>? software, bool scanned, PackageManifest newest)
     {
-        if (!scanned || software == null) return new PackageServerStatus(PackageState.Unknown, null, 0, "nicht gescannt");
+        if (!scanned || software == null) return new PackageServerStatus(PackageState.Unknown, null, 0, "not scanned");
         var rx = DetectRegex(newest);
-        if (rx == null) return new PackageServerStatus(PackageState.Unknown, null, 0, "Erkennung ungültig");
+        if (rx == null) return new PackageServerStatus(PackageState.Unknown, null, 0, "detection invalid");
         var found = software.Where(s => !string.IsNullOrEmpty(s.Name) && rx.IsMatch(s.Name)).ToList();
         if (found.Count == 0) return new PackageServerStatus(PackageState.Missing, null, 0, "fehlt");
         var best = found.Select(s => s.InstalledVersion).OrderByDescending(v => v, Comparer<string?>.Create((a, b) => VersionUtil.Compare(a, b))).First();
-        var dup = found.Count > 1 ? $" · {found.Count} Installationen (F-05)" : "";
+        var dup = found.Count > 1 ? $" · {found.Count} installations (F-05)" : "";
         var blocked = found.FirstOrDefault(s => s.Status == SoftwareStatus.Blocked)?.BlockedReason;
         return VersionUtil.Compare(best, newest.Version) >= 0
-            ? new PackageServerStatus(PackageState.Current, best, found.Count, $"installiert {best}{dup}") { BlockedReason = blocked }
-            : new PackageServerStatus(PackageState.Outdated, best, found.Count, $"veraltet {best}{dup}") { BlockedReason = blocked };
+            ? new PackageServerStatus(PackageState.Current, best, found.Count, $"installed {best}{dup}") { BlockedReason = blocked }
+            : new PackageServerStatus(PackageState.Outdated, best, found.Count, $"outdated {best}{dup}") { BlockedReason = blocked };
     }
 }

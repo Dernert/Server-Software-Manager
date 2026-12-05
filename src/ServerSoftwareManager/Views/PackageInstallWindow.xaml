@@ -39,7 +39,7 @@
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ok"><Setter Property="Foreground" Value="{DynamicResource B.OkFg}" /></DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource B.WarnFg}" /></DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="err"><Setter Property="Foreground" Value="{DynamicResource B.ErrFg}" /></DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="neu"><Setter Property="Foreground" Value="{DynamicResource B.Muted}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="new"><Setter Property="Foreground" Value="{DynamicResource B.Muted}" /></DataTrigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
@@ -50,12 +50,12 @@
             <WrapPanel>
                 <Label Content="Filter" Target="{Binding ElementName=FilterBox}" Foreground="{DynamicResource B.Muted}" VerticalAlignment="Center" Padding="0,0,8,0" />
                 <TextBox x:Name="FilterBox" Width="240" Margin="0,0,12,0" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Name, OU, Betriebssystem oder Rolle" AutomationProperties.Name="Server filtern" />
+                         ToolTip="Name, OU, operating system or role" AutomationProperties.Name="Filter servers" />
                 <ToggleButton Style="{StaticResource Chip}" Content="{Binding OutdatedChip}" IsChecked="{Binding IsOutdatedChip}" />
                 <ToggleButton Style="{StaticResource Chip}" Content="{Binding MissingChip}" IsChecked="{Binding IsMissingChip}" />
                 <ToggleButton Style="{StaticResource Chip}" Content="{Binding CurrentChip}" IsChecked="{Binding IsCurrentChip}" />
-                <Button Content="Sichtbare wählen" Padding="10,4" Margin="8,0,8,0" Click="OnSelectAll" />
-                <Button Content="Keine" Padding="10,4" Click="OnSelectNone" />
+                <Button Content="Select visible" Padding="10,4" Margin="8,0,8,0" Click="OnSelectAll" />
+                <Button Content="None" Padding="10,4" Click="OnSelectNone" />
             </WrapPanel>
         </Border>
 
@@ -63,18 +63,18 @@
         <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
             <DockPanel LastChildFill="False">
                 <TextBlock Text="{Binding FooterText}" Foreground="{DynamicResource B.Muted}" VerticalAlignment="Center" />
-                <Button DockPanel.Dock="Right" Content="Weiter zur Bestätigung …" Style="{StaticResource Primary}" Padding="16,4" Margin="8,0,0,0" Click="OnContinue" />
-                <Button DockPanel.Dock="Right" Content="Abbrechen" Padding="14,4" IsCancel="True" />
+                <Button DockPanel.Dock="Right" Content="Continue to confirmation …" Style="{StaticResource Primary}" Padding="16,4" Margin="8,0,0,0" Click="OnContinue" />
+                <Button DockPanel.Dock="Right" Content="Cancel" Padding="14,4" IsCancel="True" />
             </DockPanel>
         </Border>
 
         <!-- Was passiert -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="16,8,16,10" Padding="14,10">
             <StackPanel>
-                <TextBlock Text="Was passiert" FontWeight="SemiBold" Margin="0,0,0,4" />
-                <TextBlock TextWrapping="Wrap" Text="Vorher: Prüfsummen aller Paketdateien und Signatur prüfen · Speicher, ausstehender Neustart und laufende Programme je Server (Spalte rechts)." />
-                <TextBlock TextWrapping="Wrap" Text="Dann: Ordner kopieren, still installieren, Neuscan · Erfolg erst, wenn die Zielversion gefunden wird. Kein automatischer Neustart." />
-                <TextBlock TextWrapping="Wrap" Text="Gleiche App mehrfach installiert: Server nicht wählbar (F-05). Bleibt nach der Installation eine alte Version daneben, meldet die Zusammenfassung das; Entfernen folgt mit M6-06." />
+                <TextBlock Text="What happens" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBlock TextWrapping="Wrap" Text="Before: verify checksums of all package files and the signature · disk space, pending restart and running programs per server (column on the right)." />
+                <TextBlock TextWrapping="Wrap" Text="Then: copy folder, install silently, rescan · success only when the target version is found. No automatic restart." />
+                <TextBlock TextWrapping="Wrap" Text="Same app installed more than once: server not selectable (F-05). If an old version stays next to the new one after the installation, the summary reports it; removal comes with M6-06." />
             </StackPanel>
         </Border>
 
@@ -91,13 +91,13 @@
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Server" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True" FontWeight="SemiBold" />
                 <DataGridTextColumn Header="OU" Binding="{Binding Ou}" Width="1.4*" IsReadOnly="True" />
-                <DataGridTemplateColumn Header="Stand" Width="1.2*" SortMemberPath="StateText">
+                <DataGridTemplateColumn Header="As of" Width="1.2*" SortMemberPath="StateText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate><TextBlock Text="{Binding StateText}" Tag="{Binding StateKind}" Style="{StaticResource KindText}" Margin="4,0" /></DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Weg" Binding="{Binding WayText}" Width="80" IsReadOnly="True" />
-                <DataGridTemplateColumn Header="Prüfung vor der Installation" Width="2.4*" SortMemberPath="CheckText">
+                <DataGridTextColumn Header="Path" Binding="{Binding WayText}" Width="80" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Pre-install check" Width="2.4*" SortMemberPath="CheckText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate><TextBlock Text="{Binding CheckText}" Tag="{Binding CheckKind}" Style="{StaticResource KindText}" Margin="4,0" ToolTip="{Binding CheckText}" /></DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

@@ -13,10 +13,10 @@ public static class ChangeGate
     /// <summary>Null = changes allowed, else the reason shown to the admin.</summary>
     public static string? Refusal(ServerInfo s)
     {
-        if (s.IsClient) return "Client: nur Inventar";
-        if (!s.OsKnown) return "Betriebssystem unbekannt: erst scannen (Serverdoku an)";
+        if (s.IsClient) return "Client: inventory only";
+        if (!s.OsKnown) return "Operating system unknown: scan first (server documentation on)";
         // M15-04: no install may start while a requested reboot is pending (review M15-04)
-        if (s.IsRebooting) return "Neustart läuft: erst nach dem Neustart installieren";
+        if (s.IsRebooting) return "Restart running: install after the restart";
         return null;
     }
 

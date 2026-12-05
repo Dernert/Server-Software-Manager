@@ -65,14 +65,14 @@ public sealed class WingetService : IDisposable
             }
             catch (Exception ex)
             {
-                Log.Error("winget-Index nicht aktualisiert", ex);
-                if (!File.Exists(DbPath)) throw new InvalidOperationException($"winget-Index nicht verfügbar: {ex.Message}", ex);
-                warn = $"Index nicht aktualisiert ({ex.Message}), nutze Stand {File.GetLastWriteTime(DbPath):dd.MM.yyyy HH:mm}";
+                Log.Error("winget index not refreshed", ex);
+                if (!File.Exists(DbPath)) throw new InvalidOperationException($"winget index not available: {ex.Message}", ex);
+                warn = $"Index not refreshed ({ex.Message}), using the state of {File.GetLastWriteTime(DbPath):yyyy-MM-dd HH:mm}";
             }
         }
         if (!IsLoaded) Load();
         IndexDate = File.GetLastWriteTime(DbPath);
-        return warn ?? $"winget-Index {IndexDate:dd.MM.yyyy HH:mm}, {_packages.Count} Pakete";
+        return warn ?? $"winget index {IndexDate:yyyy-MM-dd HH:mm}, {_packages.Count} packages";
     }
 
     private async Task DownloadIndexAsync(AppSettings s, CancellationToken ct)
@@ -93,18 +93,18 @@ public sealed class WingetService : IDisposable
         if (!sig.Valid || sig.Signer == null || !sig.Signer.Contains("Microsoft", StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(part);
-            throw new InvalidOperationException($"source2.msix: Signatur ungültig oder nicht von Microsoft ({sig.Message}, {sig.Signer})");
+            throw new InvalidOperationException($"source2.msix: signature invalid or not from Microsoft ({sig.Message}, {sig.Signer})");
         }
 
         var dbPart = DbPath + ".part";
         using (var zip = ZipFile.OpenRead(part))
         {
-            var entry = zip.GetEntry("Public/index.db") ?? throw new InvalidOperationException("source2.msix: Public/index.db fehlt");
+            var entry = zip.GetEntry("Public/index.db") ?? throw new InvalidOperationException("source2.msix: Public/index.db missing");
             entry.ExtractToFile(dbPart, overwrite: true);
         }
         File.Move(part, MsixPath, overwrite: true);
         File.Move(dbPart, DbPath, overwrite: true);
-        Log.Info($"winget-Index geladen: {url} (Signatur {sig.Signer})");
+        Log.Info($"winget index loaded: {url} (signature {sig.Signer})");
     }
 
     private void Load()
@@ -217,12 +217,12 @@ public sealed class WingetService : IDisposable
         if (_resolved.TryGetValue(cacheKey, out var hit)) return hit;
 
         var pkg = ById(packageId);
-        if (pkg == null) return new LatestInfo { Error = $"winget: Paket {packageId} nicht im Index" };
+        if (pkg == null) return new LatestInfo { Error = $"winget: package {packageId} not in the index" };
 
         var cdn = s.WingetCdn.TrimEnd('/');
         var vdBytes = await _http.GetByteArrayAsync($"{cdn}/packages/{Uri.EscapeDataString(pkg.Id)}/{pkg.Hash[..8]}/versionData.mszyml", ct);
         if (!HashEquals(vdBytes, pkg.Hash))
-            return new LatestInfo { Error = $"winget {pkg.Id}: versionData passt nicht zum Index (SHA256)" };
+            return new LatestInfo { Error = $"winget {pkg.Id}: versionData does not match the index (SHA256)" };
 
         var vd = Yaml(Encoding.UTF8.GetString(Mszip.Decompress(vdBytes)));
         var versions = Seq(vd, "vD")
@@ -232,11 +232,11 @@ public sealed class WingetService : IDisposable
             .ToList();
         // Vorabversionen (z. B. "-rc.3") überspringen
         var latest = versions.FirstOrDefault(v => !Regex.IsMatch(v.V!, "[-+][a-z]", RegexOptions.IgnoreCase));
-        if (latest.V == null) return new LatestInfo { Error = $"winget {pkg.Id}: keine Version im Katalog" };
+        if (latest.V == null) return new LatestInfo { Error = $"winget {pkg.Id}: no version in the catalog" };
 
         var mfBytes = await _http.GetByteArrayAsync($"{cdn}/{latest.Path}", ct);
         if (!HashEquals(mfBytes, latest.Sha!))
-            return new LatestInfo { Error = $"winget {pkg.Id}: Manifest passt nicht zum Index (SHA256)" };
+            return new LatestInfo { Error = $"winget {pkg.Id}: manifest does not match the index (SHA256)" };
 
         var info = FromManifest(Yaml(Encoding.UTF8.GetString(mfBytes)), pkg, latest.V!, arch);
         _resolved[cacheKey] = info;
@@ -247,7 +247,7 @@ public sealed class WingetService : IDisposable
     {
         var wanted = string.IsNullOrWhiteSpace(arch) ? "x64" : arch.ToLowerInvariant();
         var installers = Seq(m, "Installers").ToList();
-        if (installers.Count == 0) return new LatestInfo { Error = $"winget {pkg.Id} {version}: Manifest ohne Installer" };
+        if (installers.Count == 0) return new LatestInfo { Error = $"winget {pkg.Id} {version}: manifest without installer" };
 
         string? Get(YamlMappingNode inst, string key) => Scalar(inst, key) ?? Scalar(m, key);
         string? Switch(YamlMappingNode inst, string key) =>
@@ -268,7 +268,7 @@ public sealed class WingetService : IDisposable
         }
 
         var best = installers.OrderByDescending(Rank).First();
-        if (Rank(best) < -500) return new LatestInfo { Error = $"winget {pkg.Id} {version}: kein Installer für {wanted}" };
+        if (Rank(best) < -500) return new LatestInfo { Error = $"winget {pkg.Id} {version}: no installer for {wanted}" };
 
         var type = (Get(best, "InstallerType") ?? "").ToLowerInvariant();
         var userScope = string.Equals(Get(best, "Scope"), "user", StringComparison.OrdinalIgnoreCase);

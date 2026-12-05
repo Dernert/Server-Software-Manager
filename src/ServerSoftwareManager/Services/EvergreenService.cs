@@ -117,7 +117,7 @@ Write-Output ('##JSON##' + (ConvertTo-Json -Compress -Depth 6 -InputObject $out)
             StandardErrorEncoding = Encoding.UTF8,
         };
 
-        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("powershell.exe konnte nicht gestartet werden.");
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("powershell.exe could not be started.");
         var stdoutTask = proc.StandardOutput.ReadToEndAsync(ct);
         var stderrTask = proc.StandardError.ReadToEndAsync(ct);
 
@@ -131,7 +131,7 @@ Write-Output ('##JSON##' + (ConvertTo-Json -Compress -Depth 6 -InputObject $out)
         {
             try { proc.Kill(entireProcessTree: true); } catch { /* bereits beendet */ }
             ct.ThrowIfCancellationRequested(); // Abbruch durch Benutzer
-            throw new TimeoutException($"Evergreen-Abfrage nach {settings.EvergreenTimeoutMinutes} min abgebrochen.");
+            throw new TimeoutException($"Evergreen query stopped after {settings.EvergreenTimeoutMinutes} min.");
         }
 
         var stdout = await stdoutTask;
@@ -140,8 +140,8 @@ Write-Output ('##JSON##' + (ConvertTo-Json -Compress -Depth 6 -InputObject $out)
         var line = stdout.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("##JSON##", StringComparison.Ordinal));
         if (line == null)
         {
-            Log.Error($"Evergreen ohne Ergebnis. ExitCode={proc.ExitCode} stderr={stderr} stdout={stdout}");
-            throw new InvalidOperationException("Evergreen lieferte kein Ergebnis. " + FirstLine(stderr));
+            Log.Error($"Evergreen without result. ExitCode={proc.ExitCode} stderr={stderr} stdout={stdout}");
+            throw new InvalidOperationException("Evergreen returned no result. " + FirstLine(stderr));
         }
 
         return Parse(line["##JSON##".Length..]);

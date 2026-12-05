@@ -29,7 +29,7 @@ public static class PilotGroup
         {
             if (string.IsNullOrWhiteSpace(o)) continue;
             try { list.Add(new Regex(o, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200))); }
-            catch (ArgumentException ex) { Log.Error($"settings.json: ungültige PilotOus-Regex {o}", ex); }
+            catch (ArgumentException ex) { Log.Error($"settings.json: invalid PilotOus regex {o}", ex); }
         }
         return list;
     }
@@ -61,7 +61,7 @@ public static class PilotGroup
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            throw new InvalidDataException($"pilot.json nicht lesbar ({ex.Message})", ex);
+            throw new InvalidDataException($"pilot.json not readable ({ex.Message})", ex);
         }
     }
 
@@ -100,7 +100,7 @@ public static class PilotGroup
         foreach (var i in items)
         {
             var (install, reason) = decide(i);
-            if (!install) { skipped.Add((i, reason ?? "übersprungen")); continue; }
+            if (!install) { skipped.Add((i, reason ?? "skipped")); continue; }
             var block = pilotBlock(i);
             if (block != null && !overridePilot) { locked.Add((i, block)); continue; }
             run.Add(i);
@@ -127,17 +127,17 @@ public static class PilotGroup
         var withApp = 0;
         foreach (var p in pilots.OrderBy(p => p.Server, StringComparer.OrdinalIgnoreCase))
         {
-            if (!p.Scanned) { blocking.Add($"{p.Server} nicht gescannt"); continue; }
+            if (!p.Scanned) { blocking.Add($"{p.Server} not scanned"); continue; }
             if (p.Found.Count == 0) continue;
             withApp++;
             if (InstallVerify.Evaluate(true, false, true, p.Found, target, compareParts, arch, exact).Verified == true) continue;
             var last = p.History.Where(h => h.Action != "uninstall" && h.ToVersion != null && VersionUtil.Compare(h.ToVersion, target, compareParts) == 0)
                 .OrderByDescending(h => h.Time).FirstOrDefault();
-            blocking.Add(last == null ? (p.Found.All(f => string.IsNullOrWhiteSpace(f.Version)) ? $"{p.Server} Version unbekannt" : $"{p.Server} fehlt noch")
-                : !last.Success ? $"{p.Server} fehlgeschlagen"
-                : $"{p.Server} nicht bestätigt");
+            blocking.Add(last == null ? (p.Found.All(f => string.IsNullOrWhiteSpace(f.Version)) ? $"{p.Server} version unknown" : $"{p.Server} still missing")
+                : !last.Success ? $"{p.Server} failed"
+                : $"{p.Server} not confirmed");
         }
         if (blocking.Count > 0) return new PilotGateResult(false, string.Join(", ", blocking));
-        return withApp == 0 ? new PilotGateResult(true, "kein Pilot hat die App") : new PilotGateResult(true, null);
+        return withApp == 0 ? new PilotGateResult(true, "no pilot has the app") : new PilotGateResult(true, null);
     }
 }

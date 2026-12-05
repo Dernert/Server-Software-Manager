@@ -70,7 +70,7 @@ public sealed class WebSourceService : IDisposable
                             "github" => await FromGitHubAsync(def, arch, major, githubCache, token),
                             "web" => await FromWebAsync(def, arch, major, token),
                             "package" => PackageStore.Latest(def),
-                            _ => new LatestInfo { Error = $"Quelle {def.Source} unbekannt" },
+                            _ => new LatestInfo { Error = $"Source {def.Source} unknown" },
                         };
                         result[key] = info;
                         if (info.Error != null) Log.Error($"{def.Id}: {info.Error}");
@@ -81,7 +81,7 @@ public sealed class WebSourceService : IDisposable
                     }
                     catch (Exception ex)
                     {
-                        Log.Error($"{def.Id}: {def.SourceLabel} fehlgeschlagen", ex);
+                        Log.Error($"{def.Id}: {def.SourceLabel} failed", ex);
                         result[key] = new LatestInfo { Error = $"{def.SourceLabel}: {Unwrap(ex)}" };
                     }
                 }
@@ -106,9 +106,9 @@ public sealed class WebSourceService : IDisposable
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var resp = await _http.SendAsync(req, ct);
             if (resp.StatusCode == HttpStatusCode.Forbidden || (int)resp.StatusCode == 429)
-                return new LatestInfo { Error = "GitHub-API: Abfragelimit erreicht (60/h ohne Anmeldung). Später erneut prüfen." };
+                return new LatestInfo { Error = "GitHub API: rate limit reached (60/h without sign-in). Check again later." };
             if (!resp.IsSuccessStatusCode)
-                return new LatestInfo { Error = $"GitHub-API {def.Repo}: HTTP {(int)resp.StatusCode}" };
+                return new LatestInfo { Error = $"GitHub API {def.Repo}: HTTP {(int)resp.StatusCode}" };
             doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
             cache[def.Repo!] = doc;
         }
@@ -148,7 +148,7 @@ public sealed class WebSourceService : IDisposable
                 });
             }
         }
-        return best ?? new LatestInfo { Error = $"GitHub {def.Repo}: kein Release passt (Tag={def.Tag}, Asset={def.Asset})" };
+        return best ?? new LatestInfo { Error = $"GitHub {def.Repo}: no release matches (Tag={def.Tag}, Asset={def.Asset})" };
     }
 
     // ---------- web ----------
@@ -160,7 +160,7 @@ public sealed class WebSourceService : IDisposable
         using var resp = await _http.GetAsync(pageUrl, ct);
         if (!resp.IsSuccessStatusCode) return new LatestInfo { Error = $"{DownloadService.SafeSource(pageUrl)}: HTTP {(int)resp.StatusCode}" };
         var baseUri = resp.RequestMessage?.RequestUri ?? new Uri(pageUrl);
-        if (baseUri.Scheme != Uri.UriSchemeHttps) return new LatestInfo { Error = $"Weiterleitung auf {baseUri.Scheme}: nur HTTPS erlaubt" };
+        if (baseUri.Scheme != Uri.UriSchemeHttps) return new LatestInfo { Error = $"Redirect to {baseUri.Scheme}: only HTTPS allowed" };
         var html = WebUtility.HtmlDecode(await resp.Content.ReadAsStringAsync(ct));
 
         LatestInfo? best = null;
@@ -172,7 +172,7 @@ public sealed class WebSourceService : IDisposable
             if (version == null || !Uri.TryCreate(baseUri, link.Trim(), out var abs)) continue;
             Consider(ref best, new LatestInfo { Version = version, Uri = abs.ToString() });
         }
-        return best ?? new LatestInfo { Error = $"{DownloadService.SafeSource(pageUrl)}: kein Download-Link passt zum Muster (Seite geändert?)" };
+        return best ?? new LatestInfo { Error = $"{DownloadService.SafeSource(pageUrl)}: no download link matches the pattern (page changed?)" };
     }
 
     /// <summary>User info or a query can hold tokens.</summary>
@@ -198,7 +198,7 @@ public sealed class WebSourceService : IDisposable
 
         var finalUri = resp.RequestMessage?.RequestUri ?? new Uri(url);
         if (finalUri.Scheme != Uri.UriSchemeHttps)   // HTTPS only (HTTPS-only rule), AllowHttp is ignored
-            return new LatestInfo { Error = $"Weiterleitung auf {finalUri.Scheme}: nur HTTPS erlaubt" };
+            return new LatestInfo { Error = $"Redirect to {finalUri.Scheme}: only HTTPS allowed" };
 
         var etag = resp.Headers.ETag?.Tag;
         var modified = resp.Content.Headers.LastModified?.ToString("O");
@@ -236,7 +236,7 @@ public sealed class WebSourceService : IDisposable
                     try { n = await src.ReadAsync(buf, idle.Token); }
                     catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                     {
-                        return new LatestInfo { Error = $"{DownloadService.SafeSource(url)}: Download steht seit {DownloadService.StallTimeout.TotalSeconds:0} s still" };
+                        return new LatestInfo { Error = $"{DownloadService.SafeSource(url)}: download stalled for {DownloadService.StallTimeout.TotalSeconds:0} s" };
                     }
                     if (n <= 0) break;
                     await dst.WriteAsync(buf.AsMemory(0, n), ct);
@@ -247,7 +247,7 @@ public sealed class WebSourceService : IDisposable
 
             var version = ext == ".msi" ? MsiProductVersion(temp) : ExeVersion(temp);
             if (string.IsNullOrWhiteSpace(version))
-                return new LatestInfo { Error = $"{fileName}: Version nicht lesbar" };
+                return new LatestInfo { Error = $"{fileName}: version not readable" };
 
             // Signed or credential-carrying final links are never written to the cache file (review F-04, round 2)
             if (!HasSecretParts(finalUri))
@@ -373,7 +373,7 @@ public sealed class WebSourceService : IDisposable
             }
             catch (Exception ex)
             {
-                Log.Error($"urlcache.json nicht lesbar ({CachePath})", ex);
+                Log.Error($"urlcache.json not readable ({CachePath})", ex);
             }
             return new UrlCache();
         }
@@ -387,7 +387,7 @@ public sealed class WebSourceService : IDisposable
             }
             catch (Exception ex)
             {
-                Log.Error("urlcache.json nicht schreibbar", ex);
+                Log.Error("urlcache.json not writable", ex);
             }
         }
     }

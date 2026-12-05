@@ -78,8 +78,8 @@ ConvertTo-Json -InputObject @{ Software = @($__sw); System = $__sys } -Depth 6 -
             try
             {
                 var (sw, sys) = await ScanLocalScriptAsync(settings, ct);
-                if (sys != null) sys.Source = "Lokal";
-                Report(srv, new InventoryResult(sw, "Lokal", null, sys));
+                if (sys != null) sys.Source = "Local";
+                Report(srv, new InventoryResult(sw, "Local", null, sys));
             }
             catch (OperationCanceledException)
             {
@@ -87,8 +87,8 @@ ConvertTo-Json -InputObject @{ Software = @($__sw); System = $__sys } -Depth 6 -
             }
             catch (Exception ex)
             {
-                Log.Error($"{srv.Name}: lokaler Scan fehlgeschlagen", ex);
-                Report(srv, new InventoryResult(null, "-", "Lokaler Scan: " + Trim(ex.Message)));
+                Log.Error($"{srv.Name}: local scan failed", ex);
+                Report(srv, new InventoryResult(null, "-", "Local scan: " + Trim(ex.Message)));
             }
         }
 
@@ -111,7 +111,7 @@ ConvertTo-Json -InputObject @{ Software = @($__sw); System = $__sys } -Depth 6 -
         // 2. Rest: Remote-Registry (auch als Fallback für fehlgeschlagenes WinRM)
         var rest = servers.Where(s => !done.ContainsKey(s)).ToList();
         foreach (var s in rest)
-            if (winRmErrors.TryGetValue(s, out var e)) Log.Info($"{s.Name}: WinRM fehlgeschlagen, versuche Remote-Registry: {e}");
+            if (winRmErrors.TryGetValue(s, out var e)) Log.Info($"{s.Name}: WinRM failed, trying Remote Registry: {e}");
         try
         {
             await Parallel.ForEachAsync(rest, new ParallelOptions { MaxDegreeOfParallelism = settings.MaxParallel, CancellationToken = ct }, async (srv, token) =>
@@ -177,8 +177,8 @@ __run @(" + List(https) + @") $true
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"{host}: Inventar-Antwort nicht lesbar", ex);
-                    errors[host] = "Antwort nicht lesbar: " + ex.Message;
+                    Log.Error($"{host}: inventory answer not readable", ex);
+                    errors[host] = "Answer not readable: " + ex.Message;
                 }
             }
             else if (TrySplit(line, "##ERR##", out host, out payload))
@@ -188,10 +188,10 @@ __run @(" + List(https) + @") $true
             }
         }, timeout, ct);
 
-        if (res.StdErr.Trim().Length > 0) Log.Error("WinRM-Batch stderr: " + res.StdErr.Trim());
+        if (res.StdErr.Trim().Length > 0) Log.Error("WinRM batch stderr: " + res.StdErr.Trim());
 
         var result = new Dictionary<ServerInfo, string>();
-        var fallbackMsg = unmapped.TryPeek(out var u) ? u : res.Killed ? "Zeitlimit überschritten" : "keine Antwort vom Server";
+        var fallbackMsg = unmapped.TryPeek(out var u) ? u : res.Killed ? "time limit exceeded" : "no answer from the server";
         foreach (var s in servers)
             result[s] = errors.TryGetValue(s.HostName, out var e) ? Trim(e) : Trim(fallbackMsg);
         return result;
@@ -261,20 +261,20 @@ __run @(" + List(https) + @") $true
             try
             {
                 var (list, sys) = await Task.Run(() => ViaRemoteRegistry(srv.HostName, cred, settings.CollectSystemInfo), ct);
-                return new InventoryResult(list, winRmError == null ? "Remote-Registry" : "Remote-Registry (WinRM fehlgeschlagen)", null, sys);
+                return new InventoryResult(list, winRmError == null ? "Remote Registry" : "Remote Registry (WinRM failed)", null, sys);
             }
             catch (OperationCanceledException)
             {
-                return new InventoryResult(null, "-", "abgebrochen");
+                return new InventoryResult(null, "-", "cancelled");
             }
             catch (Exception ex)
             {
-                Log.Error($"{srv.Name}: Remote-Registry fehlgeschlagen", ex);
-                var msg = $"Remote-Registry: {Trim(ex.Message)} (Dienst RemoteRegistry auf dem Server gestartet?)";
+                Log.Error($"{srv.Name}: Remote Registry failed", ex);
+                var msg = $"Remote Registry: {Trim(ex.Message)} (RemoteRegistry service started on the server?)";
                 return new InventoryResult(null, "-", winRmError == null ? msg : $"WinRM: {winRmError} | {msg}");
             }
         }
-        return new InventoryResult(null, "-", winRmError != null ? $"WinRM: {winRmError}" : "Keine Verwaltungsports offen.");
+        return new InventoryResult(null, "-", winRmError != null ? $"WinRM: {winRmError}" : "No management ports open.");
     }
 
     private static (List<SoftwareEntry>, SystemInfo?) ViaRemoteRegistry(string host, SessionCredential? cred, bool collectSystem)
@@ -286,7 +286,7 @@ __run @(" + List(https) + @") $true
         if (collectSystem)
         {
             try { sys = SystemCollector.ViaRegistry(hklm, host); }
-            catch (Exception ex) { Log.Error($"{host}: Systemdaten per Remote-Registry fehlgeschlagen", ex); }
+            catch (Exception ex) { Log.Error($"{host}: system data via Remote Registry failed", ex); }
         }
         return (sw, sys);
     }
@@ -305,7 +305,7 @@ __run @(" + List(https) + @") $true
         string? json = null;
         var r = await WindowsPowerShell.RunAsync(WindowsPowerShell.Prelude(null) + RemoteScript(settings), settings, null,
             line => { if (line.TrimStart().StartsWith("{")) json = line; }, TimeSpan.FromMinutes(5), ct);
-        if (json == null) throw new InvalidOperationException("Keine Ausgabe. " + r.StdErr);
+        if (json == null) throw new InvalidOperationException("No output. " + r.StdErr);
         return ParseResult(json);
     }
 
@@ -322,8 +322,8 @@ __run @(" + List(https) + @") $true
             catch (System.Security.SecurityException)
             {
                 throw new UnauthorizedAccessException(
-                    "Zugriff auf die Registry verweigert. Nötig sind lokale Adminrechte auf dem Server " +
-                    "(bei aktivem UAC über das Netzwerk: Domänenkonto in der Gruppe Administratoren).");
+                    "Access to the registry denied. Local admin rights on the server are needed " +
+                    "(with UAC active over the network: a domain account in the Administrators group).");
             }
             using var _ = root;
             if (root == null) continue;

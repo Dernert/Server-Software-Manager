@@ -34,12 +34,12 @@ public sealed class SoftwareEntry : ObservableObject
     public string? RegistryKey { get; init; }
 
     /// <summary>Zweite Zeile in der Tabelle: Hersteller und Installationsdatum.</summary>
-    public string SubText => string.Join(" · ", new[] { Publisher, InstallDateText.Length > 0 ? "installiert " + InstallDateText : null }
+    public string SubText => string.Join(" · ", new[] { Publisher, InstallDateText.Length > 0 ? "installed " + InstallDateText : null }
         .Where(x => !string.IsNullOrWhiteSpace(x)));
 
     public string InstallDateText =>
         InstallDate != null && DateTime.TryParseExact(InstallDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-            ? d.ToString("dd.MM.yyyy")
+            ? d.ToString("yyyy-MM-dd")
             : "";
 
     /// <summary>Zuordnung aus apps.json (null = nicht zugeordnet).</summary>
@@ -92,7 +92,7 @@ public sealed class SoftwareEntry : ObservableObject
     /// <summary>Supportende als Datum für die Tabelle ("–" ohne Zuordnung).</summary>
     // The effective flag wins over a release record that still says "open" (review F-02, round 2)
     public string SupportText => SupportEnded && Eol?.Reached(DateTime.Today) != true
-        ? "beendet"   // source stays in the tooltip (rule, Evergreen or endoflife.date), not in the cell (review F-02, round 3)
+        ? "ended"   // source stays in the tooltip (rule, Evergreen or endoflife.date), not in the cell (review F-02, round 3)
         : Eol?.DateText ?? "–";
 
     /// <summary>Support endet innerhalb der Warnfrist (EolWarnDays).</summary>
@@ -102,9 +102,9 @@ public sealed class SoftwareEntry : ObservableObject
     public bool EolSoon => Eol?.Soon(DateTime.Today, Services.EolService.WarnDays) == true;
 
     /// <summary>Tooltip: Supportstand, dann Versionshinweis.</summary>
-    public string? NoteText => (BlockedReason != null ? "unerwünscht: " + BlockedReason + " · " : "") + (Eol == null ? UpdateNote
+    public string? NoteText => (BlockedReason != null ? "unwanted: " + BlockedReason + " · " : "") + (Eol == null ? UpdateNote
         : Eol.Describe(DateTime.Today) + (string.IsNullOrEmpty(UpdateNote) ? "" : " · " + UpdateNote))
-        + (OnlyNewLine ? $" · {LatestVersion} ist eine neue Hauptversion: Umstieg manuell planen" : "");
+        + (OnlyNewLine ? $" · {LatestVersion} is a new major version: plan the switch by hand" : "");
 
     private string? _latestVersion;
     public string? LatestVersion
@@ -162,12 +162,12 @@ public sealed class SoftwareEntry : ObservableObject
 
     public string StatusText => Status switch
     {
-        SoftwareStatus.Current => "aktuell",
-        SoftwareStatus.Outdated => CheckOnly ? "veraltet (manuell)" : "veraltet",
-        SoftwareStatus.Eol => "ohne Support",
-        SoftwareStatus.Blocked => "unerwünscht",
-        SoftwareStatus.Ignored => Category == SoftwareCategory.Component ? "Komponente" : "extern verwaltet",
-        _ => Category == SoftwareCategory.Unmapped ? "nicht zugeordnet" : "unbekannt",
+        SoftwareStatus.Current => "current",
+        SoftwareStatus.Outdated => CheckOnly ? "outdated (manual)" : "outdated",
+        SoftwareStatus.Eol => "out of support",
+        SoftwareStatus.Blocked => "unwanted",
+        SoftwareStatus.Ignored => Category == SoftwareCategory.Component ? "component" : "managed elsewhere",
+        _ => Category == SoftwareCategory.Unmapped ? "not mapped" : "unknown",
     };
 
     /// <summary>Download über das Tool erlaubt (apps.json "Download", Standard true).</summary>

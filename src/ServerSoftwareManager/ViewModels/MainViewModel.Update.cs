@@ -35,11 +35,11 @@ public sealed partial class MainViewModel
         if (_release is not { } rel || IsBusy) return;
         var notes = rel.Notes.Trim();
         if (notes.Length > 600) notes = notes[..600].TrimEnd() + " …";
-        var text = $"Version {rel.Version} ist verfügbar (installiert: {SelfUpdate.CurrentVersion}).\n\n" +
-                   "Das Tool lädt die neue Version von GitHub, prüft die Signatur und die Prüfsummen, ersetzt die EXE sowie " +
-                   "config\\apps.json und config\\eventlogs.json und startet neu. settings.json und *.local.json bleiben unverändert." +
-                   (notes.Length > 0 ? "\n\nÄnderungen:\n" + notes : "");
-        if (!Dialog.Ask(text, "Update installieren", "Aktualisieren")) return;
+        var text = $"Version {rel.Version} is available (installed: {SelfUpdate.CurrentVersion}).\n\n" +
+                   "The tool downloads the new version from GitHub, checks the signature and the checksums, replaces the EXE and " +
+                   "config\\apps.json and config\\eventlogs.json, and restarts. settings.json and *.local.json stay unchanged." +
+                   (notes.Length > 0 ? "\n\nChanges:\n" + notes : "");
+        if (!Dialog.Ask(text, "Install update", "Update")) return;
 
         IsBusy = true;
         IsUpdating = true;
@@ -57,7 +57,7 @@ public sealed partial class MainViewModel
             Dialog.Error(error + "\n\nManuell: " + rel.PageUrl, "Update");
             return;
         }
-        Log.Info($"Update auf {rel.Version} installiert, starte neu");
+        Log.Info($"Update to {rel.Version} installed, restarting");
         try
         {
             Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory });
@@ -65,12 +65,12 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             // This window stays open (review F-16); the new files are in place, the next start uses them
-            Log.Error("Neustart nach Update fehlgeschlagen", ex);
+            Log.Error("Restart after update failed", ex);
             _release = null;
             OnPropertyChanged(nameof(UpdateAvailable));
-            StatusText = $"Update auf {rel.Version} installiert, Neustart fehlgeschlagen";
-            Dialog.Warn($"Update auf {rel.Version} installiert, aber der Neustart hat nicht geklappt ({ex.Message}). " +
-                        "Bitte das Tool schließen und neu starten.", "Update");
+            StatusText = $"Update to {rel.Version} installed, restart failed";
+            Dialog.Warn($"Update to {rel.Version} installed, but the restart did not work ({ex.Message}). " +
+                        "Please close the tool and start it again.", "Update");
             return;
         }
         Application.Current.Shutdown();

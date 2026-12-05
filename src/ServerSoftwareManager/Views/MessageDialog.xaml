@@ -72,10 +72,10 @@
         <!-- Button bar -->
         <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
             <DockPanel LastChildFill="False">
-                <Button x:Name="LogLink" DockPanel.Dock="Left" Style="{StaticResource LinkButton}" Content="Log öffnen" VerticalAlignment="Center"
+                <Button x:Name="LogLink" DockPanel.Dock="Left" Style="{StaticResource LinkButton}" Content="Open log" VerticalAlignment="Center"
                         Click="OnOpenLog" Visibility="Collapsed" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button x:Name="CopyButton" Content="Kopieren" Padding="14,5" Margin="0,0,8,0" Click="OnCopy" ToolTip="Ganzen Text in die Zwischenablage" />
+                    <Button x:Name="CopyButton" Content="Copy" Padding="14,5" Margin="0,0,8,0" Click="OnCopy" ToolTip="Copy the whole text to the clipboard" />
                     <Button x:Name="YesButton" Padding="16,5" Margin="0,0,8,0" Click="OnYes" Visibility="Collapsed" />
                     <!-- Default button: OK for messages, Abbrechen/Nein for questions (Enter and Esc both land here) -->
                     <Button x:Name="NoButton" Content="OK" IsDefault="True" IsCancel="True" Style="{StaticResource Primary}" Padding="18,5" MinWidth="84" />

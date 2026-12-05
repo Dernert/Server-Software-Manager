@@ -51,14 +51,14 @@ public sealed class AdService
             if (defaultNc != null) return defaultNc;
             using var rootDse = Entry(prefix + "RootDSE", cred);
             return defaultNc = rootDse.Properties["defaultNamingContext"].Value?.ToString()
-                               ?? throw new InvalidOperationException("defaultNamingContext nicht lesbar.");
+                               ?? throw new InvalidOperationException("defaultNamingContext not readable.");
         }
 
         var baseDn = s.SearchBase?.Trim();
         if (string.IsNullOrEmpty(baseDn)) baseDn = DefaultNc();
 
         var list = Query(prefix, baseDn, Filter(clients: false, s.IncludeDisabled), cred);
-        Log.Info($"AD: {list.Count} Server aus {prefix}{baseDn}");
+        Log.Info($"AD: {list.Count} servers from {prefix}{baseDn}");
 
         if (s.IncludeClients)
         {
@@ -69,7 +69,7 @@ public sealed class AdService
                 .Where(c => known.Add(c.DistinguishedName ?? c.Name))
                 .ToList();
             list.AddRange(clients);
-            Log.Info($"AD: {clients.Count} Clients aus {prefix}{clientDn}");
+            Log.Info($"AD: {clients.Count} clients from {prefix}{clientDn}");
         }
         return list;
     }

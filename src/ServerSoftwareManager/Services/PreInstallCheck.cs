@@ -52,9 +52,9 @@ public static class PreInstallCheck
         IEnumerable<string>? processNames, PreInstallOptions opt)
     {
         if (maintenance && !opt.IncludeMaintenance)
-            return new(false, "nur im Wartungsfenster (Maintenance in apps.json, nicht freigegeben)", null);
+            return new(false, "only in a maintenance window (Maintenance in apps.json, not approved)", null);
         if (facts == null || facts.Error != null)
-            return new(false, $"Prüfung vor der Installation fehlgeschlagen: {facts?.Error ?? "keine Daten"}", null);
+            return new(false, $"pre-install check failed: {facts?.Error ?? "no data"}", null);
 
         var notes = new List<string>();
         if (facts.FreeBytes is long free)
@@ -64,25 +64,25 @@ public static class PreInstallCheck
             try { needed = checked(Math.Max(0, installerBytes) * 3 + Math.Max(0, opt.MinFreeBytes)); }
             catch (OverflowException) { needed = long.MaxValue; }
             if (free < needed)
-                return new(false, $"zu wenig Speicher auf dem Systemlaufwerk: {Gb(free)} frei, nötig {Gb(needed)}", null);
+                return new(false, $"not enough space on the system drive: {Gb(free)} free, {Gb(needed)} needed", null);
         }
         // Mandatory checks need positive evidence (review M6-02); only the process check may stay open (PsExec)
-        else return new(false, "freier Speicher nicht prüfbar", null);
+        else return new(false, "free space cannot be checked", null);
 
         if (facts.RebootPending == true && !opt.AllowPendingReboot)
-            return new(false, $"Neustart ausstehend ({facts.RebootReason ?? "unbekannt"})", null);
-        if (facts.RebootPending == null) return new(false, "ausstehender Neustart nicht prüfbar", null);
+            return new(false, $"restart pending ({facts.RebootReason ?? "unknown"})", null);
+        if (facts.RebootPending == null) return new(false, "pending restart cannot be checked", null);
 
         var wanted = CleanProcessNames(processNames);
         if (wanted.Count > 0)
         {
-            if (facts.Processes == null) notes.Add("laufende Prozesse nicht geprüft");
+            if (facts.Processes == null) notes.Add("running processes not checked");
             else
             {
                 var running = wanted.Where(n => facts.Processes.TryGetValue(n, out var c) && c > 0)
-                    .Select(n => $"{n} ({facts.Processes[n]} Sitzung{(facts.Processes[n] == 1 ? "" : "en")})").ToList();
+                    .Select(n => $"{n} ({facts.Processes[n]} session{(facts.Processes[n] == 1 ? "" : "s")})").ToList();
                 if (running.Count > 0)
-                    return new(false, $"Programm läuft: {string.Join(", ", running)}", null);
+                    return new(false, $"program running: {string.Join(", ", running)}", null);
             }
         }
         return new(true, null, notes.Count == 0 ? null : string.Join(", ", notes));
@@ -174,13 +174,13 @@ try {
                     else if (line.StartsWith("##ERR##", StringComparison.Ordinal)) err = line[7..];
                 }, TimeSpan.FromMinutes(3), ct);
                 if (res != null) return ParseFacts(res);
-                return new PreInstallFacts { Error = err ?? (run.StdErr.Length > 0 ? run.StdErr.Split('\n')[0].Trim() : "keine Antwort") };
+                return new PreInstallFacts { Error = err ?? (run.StdErr.Length > 0 ? run.StdErr.Split('\n')[0].Trim() : "no answer") };
             }
 
             if (srv.Rpc == true && srv.Smb == true)
                 return await Task.Run(() => CollectViaSmb(srv, cred), ct);
 
-            return new PreInstallFacts { Error = "Server weder per WinRM noch per SMB/RPC erreichbar" };
+            return new PreInstallFacts { Error = "server reachable neither via WinRM nor via SMB/RPC" };
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)

@@ -10,8 +10,8 @@ public sealed record IntegrityResult(bool Ok, IReadOnlyList<string> Problems, bo
 {
     /// <summary>One line for history, audit log and the status column.</summary>
     public string Summary => Ok
-        ? (Signed ? $"Prüfung ok · signiert{(Signer != null ? " (" + Signer + ")" : "")}" : "Prüfung ok · unsigniert, freigegeben")
-        : "Paket gesperrt: " + string.Join("; ", Problems.Take(5)) + (Problems.Count > 5 ? $" … (+{Problems.Count - 5})" : "");
+        ? (Signed ? $"check ok · signed{(Signer != null ? " (" + Signer + ")" : "")}" : "check ok · unsigned, approved")
+        : "Package locked: " + string.Join("; ", Problems.Take(5)) + (Problems.Count > 5 ? $" … (+{Problems.Count - 5})" : "");
 }
 
 /// <summary>
@@ -33,41 +33,41 @@ public static class PackageIntegrity
     {
         // An unreadable folder must end as a refused package, never as an exception that stops the run (review M9-05)
         try { return CheckCore(m, folder, verify); }
-        catch (Exception ex) { return new IntegrityResult(false, new[] { $"Paketordner nicht lesbar: {ex.Message}" }, false, null, false); }
+        catch (Exception ex) { return new IntegrityResult(false, new[] { $"Package folder not readable: {ex.Message}" }, false, null, false); }
     }
 
     private static IntegrityResult CheckCore(PackageManifest m, string folder, Func<string, Authenticode.Result>? verify)
     {
         var problems = new List<string>();
         var invalid = PackageStore.Validate(m);
-        if (invalid != null) return new IntegrityResult(false, new[] { "package.json ungültig: " + invalid }, false, null, false);
-        if (!Directory.Exists(folder)) return new IntegrityResult(false, new[] { "Paketordner fehlt" }, false, null, false);
+        if (invalid != null) return new IntegrityResult(false, new[] { "package.json invalid: " + invalid }, false, null, false);
+        if (!Directory.Exists(folder)) return new IntegrityResult(false, new[] { "package folder missing" }, false, null, false);
 
         var root = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
         // Junctions and symbolic links could point outside the package folder (review M9-05)
         if ((new DirectoryInfo(root).Attributes & FileAttributes.ReparsePoint) != 0)
-            problems.Add("Paketordner ist eine Verknüpfung (Junction/Symlink)");
+            problems.Add("package folder is a link (junction/symlink)");
         // Also the package and Packages\ folders above it (review M9-05, round 3)
         var storeRoot = Path.GetFullPath(PackageStore.Root).TrimEnd('\\', '/');
         if (root.StartsWith(storeRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             for (var d = new DirectoryInfo(root.TrimEnd('\\', '/')).Parent; d != null && d.FullName.Length >= storeRoot.Length; d = d.Parent)
                 if ((d.Attributes & FileAttributes.ReparsePoint) != 0)
-                    problems.Add($"{d.FullName}: Verknüpfung (Junction/Symlink) oberhalb des Pakets nicht erlaubt");
+                    problems.Add($"{d.FullName}: link (junction/symlink) above the package not allowed");
         foreach (var entry in new DirectoryInfo(root).EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
             if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
-                problems.Add($"{Norm(Path.GetRelativePath(root, entry.FullName))}: Verknüpfung (Junction/Symlink) nicht erlaubt");
+                problems.Add($"{Norm(Path.GetRelativePath(root, entry.FullName))}: link (junction/symlink) not allowed");
         if (problems.Count > 0) return new IntegrityResult(false, problems, false, null, false);
 
         foreach (var (rel, pinned) in m.Files.OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase))
         {
             var full = Path.GetFullPath(Path.Combine(root, rel));
-            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) { problems.Add($"{rel}: Pfad außerhalb des Pakets"); continue; }
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) { problems.Add($"{rel}: path outside the package"); continue; }
             if (!File.Exists(full)) { problems.Add($"{rel}: fehlt"); continue; }
             string actual;
             try { actual = HashFile(full); }
-            catch (Exception ex) { problems.Add($"{rel}: nicht lesbar ({ex.Message})"); continue; }
+            catch (Exception ex) { problems.Add($"{rel}: not readable ({ex.Message})"); continue; }
             if (!string.Equals(actual, pinned, StringComparison.OrdinalIgnoreCase))
-                problems.Add($"{rel}: geändert (SHA256 passt nicht)");
+                problems.Add($"{rel}: changed (SHA256 does not match)");
         }
 
         // The whole folder goes to the server: nothing unpinned may travel with it.
@@ -77,8 +77,8 @@ public static class PackageIntegrity
             var rel = Norm(Path.GetRelativePath(root, file));
             if (listed.Contains(rel)) continue;
             problems.Add(ExecutableExtensions.Contains(Path.GetExtension(file))
-                ? $"{rel}: zusätzliche ausführbare Datei, nicht in Files"
-                : $"{rel}: zusätzliche Datei, nicht in Files");
+                ? $"{rel}: additional executable file, not in Files"
+                : $"{rel}: additional file, not in Files");
         }
 
         // Signature only matters when the installer itself is intact.
@@ -95,9 +95,9 @@ public static class PackageIntegrity
             signer = sig.Signer;
             // The approval covers unsigned files only: a present but invalid signature (revoked, tampered) is refused
             if (!signed && !sig.NoSignature)
-                problems.Add($"{m.Installer}: Signatur ungültig ({sig.Message}); die Freigabe gilt nur für unsignierte Installer");
+                problems.Add($"{m.Installer}: signature invalid ({sig.Message}); the approval applies to unsigned installers only");
             else if (!signed && !approved)
-                problems.Add($"{m.Installer}: nicht gültig signiert ({sig.Message}) und keine Freigabe für unsignierte Installer");
+                problems.Add($"{m.Installer}: not validly signed ({sig.Message}) and no approval for unsigned installers");
         }
 
         return new IntegrityResult(problems.Count == 0, problems, signed, signer, approved && !signed);
@@ -122,18 +122,18 @@ public static class PackageIntegrity
                 var to = Path.GetFullPath(Path.Combine(target, rel));
                 if (!from.StartsWith(src, StringComparison.OrdinalIgnoreCase) || !to.StartsWith(target + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 {
-                    problems.Add($"{rel}: Pfad außerhalb des Pakets");
+                    problems.Add($"{rel}: path outside the package");
                     continue;
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
                 File.Copy(from, to, overwrite: false);
                 if (!string.Equals(HashFile(to), pinned, StringComparison.OrdinalIgnoreCase))
-                    problems.Add($"{rel}: beim Bereitstellen geändert (SHA256 passt nicht)");
+                    problems.Add($"{rel}: changed while staging (SHA256 does not match)");
             }
         }
         catch (Exception ex)
         {
-            problems.Add($"Bereitstellen fehlgeschlagen: {ex.Message}");
+            problems.Add($"Staging failed: {ex.Message}");
         }
         if (problems.Count == 0) return target;
         DeleteStage(target);
@@ -151,7 +151,7 @@ public static class PackageIntegrity
         var root = Path.GetDirectoryName(full);
         if (root == null || !root.StartsWith(stageBase, StringComparison.OrdinalIgnoreCase) || root.Length <= stageBase.Length) return;
         try { if (root != null && Directory.Exists(root)) Directory.Delete(root, true); }
-        catch (Exception ex) { Log.Error($"Bereitgestellte Paketkopie nicht gelöscht: {root}", ex); }
+        catch (Exception ex) { Log.Error($"Staged package copy not deleted: {root}", ex); }
     }
 
     /// <summary>SHA256 of a file as upper-case hex (same format as DownloadService).</summary>

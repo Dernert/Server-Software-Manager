@@ -15,7 +15,7 @@ public sealed class HistoryRow
     public required string RollbackText { get; init; }
     public bool CanRollback { get; init; }
 
-    public string TimeText => Record.Time.ToString("dd.MM. HH:mm");
+    public string TimeText => Record.Time.ToString("MM-dd HH:mm");
     public string Software => Record.Software ?? Record.AppId;
     public string ToText => Record.Action switch
     {
@@ -27,10 +27,10 @@ public sealed class HistoryRow
     /// <summary>ok | warn | err for the result colour.</summary>
     public string State => !Record.Success ? "err" : Record.Verified == false || Record.RebootRequired ? "warn" : "ok";
 
-    public string ResultText => !Record.Success ? "Fehler"
-        : Record.Verified == true ? "bestätigt"
-        : Record.RebootRequired ? "Neustart nötig"
-        : Record.Verified == false ? "nicht bestätigt"
+    public string ResultText => !Record.Success ? "error"
+        : Record.Verified == true ? "confirmed"
+        : Record.RebootRequired ? "restart needed"
+        : Record.Verified == false ? "not confirmed"
         : "ok";
 }
 
@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
 
     /// <summary>null = rollback possible; otherwise the reason shown in the Rollback column.</summary>
     private string? OldInstallerAvailable(string appId, string version) =>
-        IsDemo ? (DemoData.RepoHas(appId, version) ? null : "Installer fehlt") : RollbackSource(appId, version, out _);
+        IsDemo ? (DemoData.RepoHas(appId, version) ? null : "installer missing") : RollbackSource(appId, version, out _);
 
     /// <summary>
     /// Where a rollback to <paramref name="version"/> would install from: the package version, or the one repo folder that
@@ -75,17 +75,17 @@ public sealed partial class MainViewModel
     {
         source = null;
         var def = _catalog.ById(appId);
-        if (def == null) return "keine Zuordnung mehr";
-        if (def.CheckOnly) return "nur Versionsprüfung";
+        if (def == null) return "no mapping any more";
+        if (def.CheckOnly) return "version check only";
         if (def.SourceKind == "package")
         {
-            if (def.Package == null || PackageStore.Find(def.Package, version) == null) return "Paketversion fehlt";
+            if (def.Package == null || PackageStore.Find(def.Package, version) == null) return "package version missing";
             source = version;
             return null;
         }
-        if (!def.Download) return "Installation über das Tool aus";
+        if (!def.Download) return "installation through the tool off";
         source = RepoRetention.FindFolder(RepoRetention.RepoVersions(_settings, appId), version, def.CompareParts);
-        return source == null ? "Installer fehlt" : null;
+        return source == null ? "installer missing" : null;
     }
 
     /// <summary>"Zurück auf Version …": the normal install path with the old installer (M6-07).</summary>
@@ -95,18 +95,18 @@ public sealed partial class MainViewModel
         if (row is not { CanRollback: true }) return Task.CompletedTask;
         var rec = row.Record;
         var nl = Environment.NewLine;
-        void Info(string text) => Dialog.Info(text, "Zurück auf Version");
+        void Info(string text) => Dialog.Info(text, "Roll back to version");
 
         var byName = Servers.Where(s => string.Equals(s.Name, rec.Server, StringComparison.OrdinalIgnoreCase)).ToList();
         // M19: same short name twice (e.g. server and client in two OUs): never guess the target (review M19-01)
-        if (byName.Count > 1) { Info($"Kein Rollback: {rec.Server} steht {byName.Count}-mal in der Liste (gleicher Name, verschiedene Geräte)."); return Task.CompletedTask; }
+        if (byName.Count > 1) { Info($"No rollback: {rec.Server} is in the list {byName.Count} times (same name, different devices)."); return Task.CompletedTask; }
         var server = byName.FirstOrDefault();
-        if (server == null) { Info($"Server {rec.Server} ist nicht in der Liste. Erst \"AD laden\"."); return Task.CompletedTask; }
-        if (server.LastScan == null && !IsDemo) { Info($"{server.Name} ist noch nicht gescannt. Erst \"Neu scannen\"."); return Task.CompletedTask; }
+        if (server == null) { Info($"Server {rec.Server} is not in the list. Run \"Load AD\" first."); return Task.CompletedTask; }
+        if (server.LastScan == null && !IsDemo) { Info($"{server.Name} is not scanned yet. Run \"Rescan\" first."); return Task.CompletedTask; }
 
         // Current catalog decides, not the state when the history line was written (review M6-07)
         string? folder = rec.FromVersion;
-        if (!IsDemo && RollbackSource(rec.AppId, rec.FromVersion!, out folder) is string why) { Info($"Kein Rollback: {why}."); return Task.CompletedTask; }
+        if (!IsDemo && RollbackSource(rec.AppId, rec.FromVersion!, out folder) is string why) { Info($"No rollback: {why}."); return Task.CompletedTask; }
 
         // The installation it applies to: same app id, else the same display name (demo rows have no app id)
         var current = server.Software.Where(e => string.Equals(e.AppId, rec.AppId, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -114,8 +114,8 @@ public sealed partial class MainViewModel
             current = server.Software.Where(e => string.Equals(e.Name, rec.Software, StringComparison.OrdinalIgnoreCase)).ToList();
         if (current.Count > 1)
         {
-            Info($"{rec.Software ?? rec.AppId} ist auf {server.Name} mehrfach installiert ({string.Join(", ", current.Select(c => c.InstalledVersion))}).{nl}" +
-                 "Erst eine Installation entfernen (Rechtsklick → „Deinstallieren …“).");
+            Info($"{rec.Software ?? rec.AppId} is installed more than once on {server.Name} ({string.Join(", ", current.Select(c => c.InstalledVersion))}).{nl}" +
+                 "Remove one installation first (right-click → “Uninstall …”).");
             return Task.CompletedTask;
         }
         // No installation left (e.g. removed after a refused downgrade): installs the old version new, same checks (review M6-07)
@@ -123,9 +123,9 @@ public sealed partial class MainViewModel
         if (cur != null)
         {
             var dir = VersionUtil.Compare(cur.InstalledVersion, rec.FromVersion);
-            if (dir == 0) { Info($"{server.Name} hat bereits {rec.FromVersion}."); return Task.CompletedTask; }
+            if (dir == 0) { Info($"{server.Name} already has {rec.FromVersion}."); return Task.CompletedTask; }
             // Never an upgrade from this command: the confirmation talks about an older version (review M6-07)
-            if (dir < 0) { Info($"{server.Name} hat {cur.InstalledVersion}, also älter als {rec.FromVersion}. Für neuere Versionen \"Auswahl installieren …\" verwenden."); return Task.CompletedTask; }
+            if (dir < 0) { Info($"{server.Name} has {cur.InstalledVersion}, which is older than {rec.FromVersion}. For newer versions use \"Install selection …\"."); return Task.CompletedTask; }
         }
 
         var def = _catalog.ById(rec.AppId);
@@ -135,7 +135,7 @@ public sealed partial class MainViewModel
         if (!IsDemo && def != null && !isPkg && !string.IsNullOrEmpty(cur?.Architecture))
         {
             folder = RepoRetention.FindFolder(RepoRetention.RepoVersions(_settings, rec.AppId), rec.FromVersion!, def.CompareParts, cur.Architecture);
-            if (folder == null) { Info($"Kein Rollback: Installer {rec.FromVersion} für {cur.Architecture} fehlt im Repo."); return Task.CompletedTask; }
+            if (folder == null) { Info($"No rollback: installer {rec.FromVersion} for {cur.Architecture} is missing in the repo."); return Task.CompletedTask; }
         }
         var entry = new SoftwareEntry
         {
@@ -151,7 +151,7 @@ public sealed partial class MainViewModel
         };
         if (!IsDemo && !isPkg && (RepoRetention.UsesArch(def) || RepoRetention.SplitKey(entry.LatestVersion ?? "").Arch != null) && string.IsNullOrEmpty(entry.Architecture))
         {
-            Info($"Architektur von {entry.Name} auf {server.Name} unbekannt – der Installer im Repo hängt von der Architektur ab. Erst neu scannen.");
+            Info($"Architecture of {entry.Name} on {server.Name} unknown – the installer in the repo depends on the architecture. Rescan first.");
             return Task.CompletedTask;
         }
         return RunRollbackAsync(server, entry);
@@ -168,11 +168,11 @@ public sealed partial class MainViewModel
         var r = AuditLog.Default.Verify();
         Dialog.Show(new DialogContent
         {
-            Title = r.Ok ? "Audit-Log in Ordnung" : "Audit-Log beschädigt",
+            Title = r.Ok ? "Audit log intact" : "Audit log damaged",
             Tone = r.Ok ? DialogTone.Ok : DialogTone.Error,
-            Text = r.Ok ? $"{r.Lines} Einträge, Kette und Anker passen." : r.Message,
+            Text = r.Ok ? $"{r.Lines} entries, chain and anchor match." : r.Message,
         });
-        AuditLog.Write("audit-verify", null, null, r.Ok ? "ok" : "beschädigt", r.Message);
+        AuditLog.Write("audit-verify", null, null, r.Ok ? "ok" : "damaged", r.Message);
         return Task.CompletedTask;
     }
 
@@ -187,7 +187,7 @@ public sealed partial class MainViewModel
         var history = new List<InstallRecord>();
         if (!IsDemo && !InstallHistory.TryLoadAll(out history, out var histError))
         {
-            Dialog.Warn($"Repo wird nicht aufgeräumt: {histError}.", "Repo aufräumen");
+            Dialog.Warn($"Repo is not cleaned up: {histError}.", "Clean up repo");
             return;
         }
         IsBusy = true;
@@ -202,9 +202,9 @@ public sealed partial class MainViewModel
 
         if (all.Count == 0)
         {
-            Dialog.Info($"Nichts aufzuräumen. Behalten werden pro App die neuesten {Math.Max(1, _settings.RepoKeepVersions)} Versionen, " +
-                            "jede noch installierte und jede, auf die ein Rollback der letzten 90 Tage zurückgeht.",
-                "Repo aufräumen");
+            Dialog.Info($"Nothing to clean up. Kept per app: the newest {Math.Max(1, _settings.RepoKeepVersions)} versions, " +
+                            "every version still installed and every version a rollback of the last 90 days returned to.",
+                "Clean up repo");
             return;
         }
         // Whole versions only: x64 and x86 folders of one version go together (review F-08)
@@ -216,18 +216,18 @@ public sealed partial class MainViewModel
             batch.AddRange(items);
         }
         static string Size(long b) => b >= 1 << 20 ? $"{b / 1048576.0:0.#} MB" : $"{Math.Max(1, b / 1024)} KB";
-        var text = $"Diese {batch.Count} Repo-Ordner löschen ({Size(batch.Sum(c => c.Bytes))})?{nl}{nl}" +
+        var text = $"Delete these {batch.Count} repo folders ({Size(batch.Sum(c => c.Bytes))})?{nl}{nl}" +
                    string.Join(nl, batch.Select(c => $"  {c.AppId} {c.Version}  ({Size(c.Bytes)})")) +
-                   (all.Count > batch.Count ? $"{nl}{nl}Weitere {all.Count - batch.Count} beim nächsten Aufräumen." : "") +
-                   $"{nl}{nl}Danach ist für diese Versionen kein Rollback mehr möglich. Eigene Pakete werden hier nie gelöscht.";
-        if (!Dialog.Ask(text, "Repo aufräumen", "Löschen", tone: DialogTone.Warn))
+                   (all.Count > batch.Count ? $"{nl}{nl}{all.Count - batch.Count} more on the next cleanup." : "") +
+                   $"{nl}{nl}After that no rollback to these versions is possible. Own packages are never deleted here.";
+        if (!Dialog.Ask(text, "Clean up repo", "Delete", tone: DialogTone.Warn))
         {
-            StatusText = "Repo aufräumen abgebrochen.";
+            StatusText = "Repo cleanup cancelled.";
             return;
         }
         if (IsDemo)
         {
-            StatusText = $"Demo: {batch.Count} Ordner würden gelöscht (nichts gelöscht).";
+            StatusText = $"Demo: {batch.Count} folders would be deleted (nothing deleted).";
             return;
         }
 
@@ -245,16 +245,16 @@ public sealed partial class MainViewModel
             {
                 Directory.Delete(full, recursive: true);
                 ok++;
-                AuditLog.Write("repo-cleanup", null, $"{c.AppId} {c.Version}", "gelöscht", Size(c.Bytes));
+                AuditLog.Write("repo-cleanup", null, $"{c.AppId} {c.Version}", "deleted", Size(c.Bytes));
             }
             catch (Exception ex)
             {
                 failed++;
-                Log.Error($"Repo-Ordner nicht gelöscht: {full}", ex);
-                AuditLog.Write("repo-cleanup", null, $"{c.AppId} {c.Version}", "fehlgeschlagen", ex.Message);
+                Log.Error($"Repo folder not deleted: {full}", ex);
+                AuditLog.Write("repo-cleanup", null, $"{c.AppId} {c.Version}", "failed", ex.Message);
             }
         }
-        StatusText = $"Repo aufgeräumt: {ok} gelöscht" + (failed > 0 ? $", {failed} nicht gelöscht (Log)" : "");
+        StatusText = $"Repo cleaned up: {ok} deleted" + (failed > 0 ? $", {failed} not deleted (log)" : "");
         LoadHistory();
     }
 }

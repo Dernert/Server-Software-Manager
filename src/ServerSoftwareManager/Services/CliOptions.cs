@@ -35,16 +35,16 @@ public sealed class CliOptions
         if (args.Length > 0 && string.Equals(args[0], "--window", StringComparison.OrdinalIgnoreCase))
             return args.Length == 2 && MaintenanceWindowStore.IsValidId(args[1])
                 ? new CliOptions { WindowId = args[1] }
-                : new CliOptions { Error = "Aufruf: ServerSoftwareManager.exe --window <ID> (12 Zeichen 0-9a-f), ohne weitere Parameter" };
+                : new CliOptions { Error = "Usage: ServerSoftwareManager.exe --window <ID> (12 characters 0-9a-f), no other parameters" };
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i];
             // Never echo an unknown value: it could be a password typed by mistake (review M7-01)
-            if (!Flags.Contains(a, StringComparer.OrdinalIgnoreCase)) return new CliOptions { Error = $"Parameter {i + 1} unbekannt. Aufruf: {Usage}" };
-            if (!set.Add(a)) return new CliOptions { Error = $"Parameter doppelt: {a.ToLowerInvariant()}" };
+            if (!Flags.Contains(a, StringComparer.OrdinalIgnoreCase)) return new CliOptions { Error = $"Parameter {i + 1} unknown. Usage: {Usage}" };
+            if (!set.Add(a)) return new CliOptions { Error = $"Parameter repeated: {a.ToLowerInvariant()}" };
         }
-        if (set.Count == 0) return new CliOptions { Error = "kein Parameter. Aufruf: " + Usage };
+        if (set.Count == 0) return new CliOptions { Error = "no parameter. Usage: " + Usage };
         return new CliOptions
         {
             Ad = set.Contains("--ad"),

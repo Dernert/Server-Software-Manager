@@ -17,17 +17,17 @@ public sealed partial class MainViewModel
     /// <summary>Runs the chosen steps in a fixed order: AD, scan, check, download, report. Returns the exit code.</summary>
     public async Task<int> RunCliAsync(CliOptions o)
     {
-        Log.Info($"Kommandozeile: {o} (Demo={IsDemo})");
+        Log.Info($"Command line: {o} (Demo={IsDemo})");
         if (AppSettings.LastLoadError != null)
         {
-            Log.Error("Kommandozeile: settings.json nicht lesbar, keine Arbeit mit Standardwerten");
+            Log.Error("Command line: settings.json not readable, no work with default values");
             return CliOptions.ExitNotRun;
         }
         if (o.WindowId != null) return await RunWindowAsync(o.WindowId);   // M9-12
         _inventorySaveFailed = false;
         var errors = 0;
         // Review F-20: an inventory that cannot be saved (conflict, disk) stops the run; later steps would work on unsaved data
-        int Stopped() { Log.Error("Kommandozeile: Inventar nicht gespeichert, Lauf abgebrochen"); return CliOptions.ExitCode(errors + 1); }
+        int Stopped() { Log.Error("Command line: inventory not saved, run stopped"); return CliOptions.ExitCode(errors + 1); }
         if (o.Ad)
         {
             await LoadAdAsync();
@@ -36,7 +36,7 @@ public sealed partial class MainViewModel
         }
         if (Servers.Count == 0)
         {
-            Log.Error("Kommandozeile: keine Server (erst --ad oder einmal \"AD laden\" im Tool)");
+            Log.Error("Command line: no servers (use --ad first, or \"Load AD\" once in the tool)");
             return CliOptions.ExitNotRun;
         }
         if (o.Scan)
@@ -47,7 +47,7 @@ public sealed partial class MainViewModel
             // Every server the scan skipped (offline, ping only) or failed counts (review M7-01)
             var bad = Servers.Where(s => s.Status is not (ServerStatus.WinRm or ServerStatus.RpcSmb) && !LocalHost.IsLocal(s.HostName)
                                          || s.ScanError != null).ToList();
-            if (bad.Count > 0) Log.Info("Kommandozeile: Server mit Fehler oder nicht erreichbar: " + string.Join(", ", bad.Select(s => s.Name)));
+            if (bad.Count > 0) Log.Info("Command line: servers with errors or unreachable: " + string.Join(", ", bad.Select(s => s.Name)));
             errors += bad.Count;
         }
         if (o.Check)
@@ -69,11 +69,11 @@ public sealed partial class MainViewModel
         if (o.Report)
         {
             var path = ReportService.Write(Servers.ToList(), DomainText, _settings.ReportEventMessages);
-            Log.Info($"Kommandozeile: Report {path}");
+            Log.Info($"Command line: report {path}");
         }
         if (_inventorySaveFailed) errors++;
         var code = CliOptions.ExitCode(errors);
-        Log.Info($"Kommandozeile fertig: Exit {code}, {errors} Fehler");
+        Log.Info($"Command line done: exit {code}, {errors} errors");
         return code;
     }
 }

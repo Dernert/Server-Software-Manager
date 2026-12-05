@@ -7,7 +7,7 @@ public sealed class UpdateSnapshot
 {
     public DateTime Collected { get; set; }
 
-    /// <summary>"WinRM" or "Lokal".</summary>
+    /// <summary>"WinRM" or "Local".</summary>
     public string? Method { get; set; }
 
     /// <summary>"WSUS", "Microsoft Update" or "Windows Update" (as configured on the server, never changed).</summary>
@@ -49,10 +49,10 @@ public sealed class UpdateSnapshot
     /// </summary>
     [JsonIgnore]
     public string HeaderText =>
-        $"Quelle {Source ?? "unbekannt"}" + (WsusServer != null ? $" ({WsusServer})" : "") +
+        $"Source {Source ?? "unknown"}" + (WsusServer != null ? $" ({WsusServer})" : "") +
         (Error == null
-            ? $" · gesucht {Collected:dd.MM. HH:mm}" + (Seconds > 0 ? $" · {Math.Round(Seconds)} s" : "") + $" · {Method}"
-            : (DataFrom is DateTime d ? $" · Stand {d:dd.MM. HH:mm}" : " · keine Daten") + $" · letzter Versuch {Collected:dd.MM. HH:mm} fehlgeschlagen");
+            ? $" · searched {Collected:MM-dd HH:mm}" + (Seconds > 0 ? $" · {Math.Round(Seconds)} s" : "") + $" · {Method}"
+            : (DataFrom is DateTime d ? $" · as of {d:MM-dd HH:mm}" : " · no data") + $" · last attempt {Collected:MM-dd HH:mm} failed");
 }
 
 public sealed class MissingUpdate : System.ComponentModel.INotifyPropertyChanged
@@ -108,5 +108,5 @@ public sealed class MissingUpdate : System.ComponentModel.INotifyPropertyChanged
     /// <summary>MaxDownloadSize is the largest possible package, hence "bis zu".</summary>
     [JsonIgnore] public string SizeText => Services.WindowsUpdateService.SizeText(SizeBytes);
     /// <summary>WUA only says "may need a reboot" (RebootBehavior not "never"), so "möglich" (review M15-02).</summary>
-    [JsonIgnore] public string RebootText => RebootRequired ? "Neustart möglich" : "";
+    [JsonIgnore] public string RebootText => RebootRequired ? "restart possible" : "";
 }

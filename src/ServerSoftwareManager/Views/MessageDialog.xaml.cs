@@ -11,7 +11,7 @@ namespace ServerSoftwareManager.Views;
 /// <summary>Themed replacement for MessageBox (F-11). Use <see cref="Dialog"/>.</summary>
 public partial class MessageDialog : Window
 {
-    /// <summary>Items shown before "+ N weitere anzeigen".</summary>
+    /// <summary>Items shown before "+ N more".</summary>
     public const int Collapsed = 5;
 
     public sealed record GroupView(DialogGroup Group, bool Expanded)
@@ -21,7 +21,7 @@ public partial class MessageDialog : Window
         public string CountText => $"{Group.Items.Count} ×";
         public IReadOnlyList<string> Shown => Expanded || Group.Items.Count <= Collapsed + 1 ? Group.Items : Group.Items.Take(Collapsed).ToList();
         public bool HasMore => Shown.Count < Group.Items.Count;
-        public string MoreText => $"+ {Group.Items.Count - Shown.Count} weitere anzeigen";
+        public string MoreText => $"+ {Group.Items.Count - Shown.Count} more";
     }
 
     public sealed record NoteView(string Text, DialogTone Tone);
@@ -87,7 +87,7 @@ public partial class MessageDialog : Window
         var target = File.Exists(path) ? path : Path.GetDirectoryName(path);
         if (target == null || !(File.Exists(target) || Directory.Exists(target))) return;
         try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
-        catch (Exception ex) { Log.Error("Log öffnen", ex); }
+        catch (Exception ex) { Log.Error("Open log", ex); }
     }
 }
 
@@ -107,7 +107,7 @@ public static class Dialog
     {
         if (Headless)
         {
-            Log.Info($"Dialog ohne Fenster{(content.Yes != null ? " (Antwort: " + content.No + ")" : "")}: " +
+            Log.Info($"Dialog without window{(content.Yes != null ? " (answer: " + content.No + ")" : "")}: " +
                      content.PlainText().Replace(Environment.NewLine, " | "));
             return false;
         }
@@ -123,7 +123,7 @@ public static class Dialog
     public static void Error(string text, string title, Window? owner = null) => Show(new DialogContent { Title = title, Text = text, Tone = DialogTone.Error }, owner);
 
     /// <summary>A yes/no question; the default button is <paramref name="no"/>.</summary>
-    public static bool Ask(string text, string title, string yes, string no = "Abbrechen", DialogTone tone = DialogTone.Question, Window? owner = null) =>
+    public static bool Ask(string text, string title, string yes, string no = "Cancel", DialogTone tone = DialogTone.Question, Window? owner = null) =>
         Show(new DialogContent { Title = title, Text = text, Tone = tone, Yes = yes, No = no }, owner);
 
     /// <summary>The active visible window of this app, else the main window, else none.</summary>

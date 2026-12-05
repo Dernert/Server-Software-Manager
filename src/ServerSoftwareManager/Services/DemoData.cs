@@ -18,36 +18,36 @@ public static class DemoData
             ("Notepad++", "Notepad++ Team", "8.6.9", "8.7.4"),
             ("Google Chrome", "Google LLC", "131.0.6778.86", "131.0.6778.86"),
         }),
-        new("SRV-FS01", "Windows Server 2019 Standard", "Firma/Server/Datei", true, true, new[]
+        new("SRV-FS01", "Windows Server 2019 Standard", "Company/Servers/Files", true, true, new[]
         {
             ("7-Zip", "Igor Pavlov", "24.09", (string?)"24.09"),
             ("Adobe Acrobat Reader DC", "Adobe", "24.002.21005", "24.005.20320"),
             ("VMware Tools", "VMware, Inc.", "12.4.5", "12.5.0"),
         }),
-        new("SRV-SQL01", "Windows Server 2022 Datacenter", "Firma/Server/SQL", true, true, new[]
+        new("SRV-SQL01", "Windows Server 2022 Datacenter", "Company/Servers/SQL", true, true, new[]
         {
             ("SQL Server Management Studio", "Microsoft", "20.1", (string?)"20.2"),
             ("Notepad++", "Notepad++ Team", "8.6.9", "8.7.4"),   // M6-09: pilot gate example (pilot SRV-DC01 not verified)
             ("Microsoft Edge", "Microsoft", "131.0.2903.70", "131.0.2903.70"),
             ("Microsoft .NET Runtime - 8.0.11 (x64)", "Microsoft Corporation", "8.0.11.34221", (string?)"8.0.22"),
-            ("Custom ERP Client", "Intern", "4.2", null),
+            ("Custom ERP Client", "Internal", "4.2", null),
         }),
-        new("SRV-APP02", "Windows Server 2016 Standard", "Firma/Server/App", false, true, new[]
+        new("SRV-APP02", "Windows Server 2016 Standard", "Company/Servers/App", false, true, new[]
         {
             ("Java 8 Update 401", "Oracle", "8.0.4010", (string?)"8.0.4310"),
             ("Eclipse Temurin JDK with Hotspot 17.0.9+9 (x64)", "Eclipse Adoptium", "17.0.9.9", (string?)"17.0.17.10"),
             ("7-Zip", "Igor Pavlov", "19.00", "24.09"),
             ("WinRAR 6.11 (64-bit)", "win.rar GmbH", "6.11.0", null),
         }),
-        new("SRV-WEB01", "Windows Server 2019 Standard", "Firma/Server/DMZ", false, false,
+        new("SRV-WEB01", "Windows Server 2019 Standard", "Company/Servers/DMZ", false, false,
             Array.Empty<(string, string, string, string?)>()),
         // M19: clients (inventory only, shown with IncludeClients)
-        new("PC-0142", "Windows 11 Pro", "Firma/Clients", true, true, new[]
+        new("PC-0142", "Windows 11 Pro", "Company/Clients", true, true, new[]
         {
             ("7-Zip", "Igor Pavlov", "23.01", (string?)"24.09"),
             ("Google Chrome", "Google LLC", "131.0.6778.86", "131.0.6778.86"),
         }),
-        new("NB-0217", "Windows 10 Enterprise", "Firma/Clients/Notebooks", false, true, new[]
+        new("NB-0217", "Windows 10 Enterprise", "Company/Clients/Notebooks", false, true, new[]
         {
             ("Adobe Acrobat Reader DC", "Adobe", "24.002.21005", (string?)"24.005.20320"),
         }),
@@ -76,8 +76,8 @@ public static class DemoData
     /// <summary>Example Blocked rules for the demo only (the shipped apps.json list is empty).</summary>
     public static List<BlockedRule> BlockedRules() => new()
     {
-        new() { Match = @"^Java \d+ Update", Publisher = "^Oracle", Reason = "keine Lizenz für Oracle Java" },
-        new() { Match = @"^WinRAR\b", Reason = "7-Zip ist Standard" },
+        new() { Match = @"^Java \d+ Update", Publisher = "^Oracle", Reason = "no license for Oracle Java" },
+        new() { Match = @"^WinRAR\b", Reason = "7-Zip is the standard" },
     };
 
     // ---------- Verlauf and rollback (M6-07) ----------
@@ -96,14 +96,14 @@ public static class DemoData
         // M6-09: the pilot SRV-DC01 got 8.7.4, but the rescan still shows 8.6.9 → the gate holds Notepad++ back on SRV-SQL01
         new() { Time = DateTime.Today.AddHours(11), User = "DEMO\\admin", Server = "SRV-DC01", AppId = "notepadplusplus", Software = "Notepad++",
                 FromVersion = "8.6.9", ToVersion = "8.7.4", Method = "WinRM", ExitCode = 0, Success = true, Verified = false,
-                Message = "erfolgreich · installiert, nicht bestätigt: gefunden 8.6.9, erwartet 8.7.4" },
+                Message = "success · installed, not confirmed: found 8.6.9, expected 8.7.4" },
         new() { Time = DateTime.Today.AddHours(10).AddMinutes(15), User = "DEMO\\admin", Server = "SRV-DC01", AppId = "notepadplusplus", Software = "Notepad++",
-                FromVersion = "8.6.4", ToVersion = "8.6.9", Method = "WinRM", ExitCode = 0, Success = true, Verified = true, Message = "erfolgreich · bestätigt (8.6.9)" },
+                FromVersion = "8.6.4", ToVersion = "8.6.9", Method = "WinRM", ExitCode = 0, Success = true, Verified = true, Message = "success · confirmed (8.6.9)" },
         new() { Time = DateTime.Today.AddHours(10).AddMinutes(14), User = "DEMO\\admin", Server = "SRV-FS01", AppId = "7zip", Software = "7-Zip",
-                FromVersion = "24.08", ToVersion = "24.09", Method = "WinRM", ExitCode = 0, Success = true, Verified = true, Message = "erfolgreich · bestätigt (24.09)" },
+                FromVersion = "24.08", ToVersion = "24.09", Method = "WinRM", ExitCode = 0, Success = true, Verified = true, Message = "success · confirmed (24.09)" },
         new() { Time = DateTime.Today.AddDays(-1).AddHours(16).AddMinutes(40), User = "DEMO\\admin", Server = "SRV-SQL01", AppId = "dotnet-runtime",
                 Software = "Microsoft .NET Runtime - 8.0.11 (x64)", FromVersion = "8.0.8", ToVersion = "8.0.11", Method = "WinRM", ExitCode = 3010, Success = true,
-                RebootRequired = true, Verified = false, Message = "erfolgreich, Neustart erforderlich · Neustart nötig" },
+                RebootRequired = true, Verified = false, Message = "success, restart required · restart needed" },
     };
 
     /// <summary>What "Repo aufräumen …" would list in the demo (nothing is deleted).</summary>
@@ -122,7 +122,7 @@ public static class DemoData
     {
         ("SRV-FS01", "Contoso Agent 4.2.17", "4.2.17"),
         ("SRV-APP02", "Contoso Agent 4.1.9", "4.1.9"),
-        ("SRV-APP02", "Lager-Client 2024.3", "2024.3"),
+        ("SRV-APP02", "Warehouse-Client 2024.3", "2024.3"),
         ("SRV-SQL01", "Monitoring-Plugin 3.0.4", "3.0.4"),
         // Two installations side by side: not selectable in "Installieren auf …" (F-05)
         ("SRV-SQL01", "Contoso Agent 4.0.2", "4.0.2"),
@@ -153,9 +153,9 @@ public static class DemoData
                 new[] { @"cfg\site.mst", @"cfg\agent.ini" }, false, now.AddHours(-2), new[] { @"cfg\site.mst" }),
             P("contoso-agent", "Contoso Agent", "4.1.9", "Contoso", "Contoso-Agent-4.1.9.msi", "msi", "/qn /norestart", @"^Contoso Agent \d",
                 new[] { @"cfg\site.mst" }, false, now.AddDays(-78), new[] { @"cfg\site.mst" }),
-            P("lager-client", "Lager-Client", "2024.3", "Lager GmbH", "LagerSetup-2024.3.exe", "exe", "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
-                @"^Lager-Client v?\d+(\.\d+)*$", Array.Empty<string>(), true, now.AddDays(-5)),
-            P("drucker-e3", "Druckertreiber Etage 3", "1.4.0", "Contoso", "Drucker-E3.msi", "msi", "/qn /norestart", @"^Druckertreiber Etage 3",
+            P("lager-client", "Warehouse-Client", "2024.3", "Warehouse Ltd", "WarehouseSetup-2024.3.exe", "exe", "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+                @"^Warehouse-Client v?\d+(\.\d+)*$", Array.Empty<string>(), true, now.AddDays(-5)),
+            P("drucker-e3", "Printer driver floor 3", "1.4.0", "Contoso", "Printer-F3.msi", "msi", "/qn /norestart", @"^Printer driver floor 3",
                 Array.Empty<string>(), false, now.AddDays(-12)),
             P("mon-plugin", "Monitoring-Plugin", "3.1.0", "Contoso", "MonPlugin-3.1.0.exe", "exe", "/S", @"^Monitoring-Plugin \d",
                 Array.Empty<string>(), false, now.AddDays(-30)),
@@ -169,10 +169,10 @@ public static class DemoData
     public static IntegrityResult PackageIntegrity(PackageVersion p)
     {
         if (p.Manifest.Id == "mon-plugin")
-            return new IntegrityResult(false, new[] { $"{p.Manifest.Installer}: geändert (SHA256 passt nicht)" }, false, null, false);
+            return new IntegrityResult(false, new[] { $"{p.Manifest.Installer}: changed (SHA256 does not match)" }, false, null, false);
         var unsigned = UnsignedPackages.Contains(p.Manifest.Id) || p.Manifest.UnsignedApproved != null;
         if (unsigned && p.Manifest.UnsignedApproved == null)
-            return new IntegrityResult(false, new[] { $"{p.Manifest.Installer}: nicht signiert und keine Freigabe (Demo)" }, false, null, false);
+            return new IntegrityResult(false, new[] { $"{p.Manifest.Installer}: not signed and no approval (demo)" }, false, null, false);
         return new IntegrityResult(true, Array.Empty<string>(), !unsigned, unsigned ? null : "Contoso Ltd", unsigned);
     }
 
@@ -188,7 +188,7 @@ public static class DemoData
                 Name = name, Publisher = pkg.Manifest.Publisher ?? "", InstalledVersion = version, LatestVersion = newest.Manifest.Version,
                 AppId = PackageStore.AppId(pkg.Manifest.Id), IsPackage = true,
                 LatestUri = $"{PackageStore.UriPrefix}{newest.Manifest.Id}/{newest.Manifest.Version}",
-                Category = SoftwareCategory.Checked, UpdateNote = "eigenes Paket (Demo)",
+                Category = SoftwareCategory.Checked, UpdateNote = "own package (demo)",
             };
             e.IsSelected = e.CanUpdate;
             s.Software.Add(e);
@@ -285,7 +285,7 @@ public static class DemoData
                 SqlInstances = name == "SRV-APP02"
                     ? new() { new SqlInstance { Name = "MSSQLSERVER", InstanceId = "MSSQL13.MSSQLSERVER", Edition = "Standard Edition", Version = "13.2.5026.0", PatchLevel = "13.2.5888.11", ServiceName = "MSSQLSERVER", ServiceState = "Running", StartMode = "Automatic" } }
                     : new(),
-                Warnings = new() { "Nur eingeschränkt erfasst (kein WinRM): keine Hardware, Hotfixes, Rollen und Dienste." },
+                Warnings = new() { "Only partly collected (no WinRM): no hardware, hotfixes, roles and services." },
             };
         }
 
@@ -302,7 +302,7 @@ public static class DemoData
                 new HotfixInfo { Id = "KB5066131", Description = "Update", InstalledOn = now.AddDays(-36).Date, InstalledBy = "NT AUTHORITY\\SYSTEM" },
             },
             RebootReasons = new(),
-            Features = new() { new FeatureInfo { Name = "FileAndStorage-Services", DisplayName = "Datei-/Speicherdienste", Type = "Role" } },
+            Features = new() { new FeatureInfo { Name = "FileAndStorage-Services", DisplayName = "File and Storage Services", Type = "Role" } },
             StoppedAutoServices = new(),
             WatchedServices = new(),
             SqlInstances = new(),
@@ -312,10 +312,10 @@ public static class DemoData
         switch (name)
         {
             case "SRV-DC01":
-                si.Features.Add(new FeatureInfo { Name = "AD-Domain-Services", DisplayName = "Active Directory-Domänendienste", Type = "Role" });
-                si.Features.Add(new FeatureInfo { Name = "DNS", DisplayName = "DNS-Server", Type = "Role" });
-                si.WatchedServices.Add(new ServiceInfo { Name = "NTDS", DisplayName = "Active Directory-Domänendienste", State = "Running", StartMode = "Auto" });
-                si.WatchedServices.Add(new ServiceInfo { Name = "DNS", DisplayName = "DNS-Server", State = "Running", StartMode = "Auto" });
+                si.Features.Add(new FeatureInfo { Name = "AD-Domain-Services", DisplayName = "Active Directory Domain Services", Type = "Role" });
+                si.Features.Add(new FeatureInfo { Name = "DNS", DisplayName = "DNS Server", Type = "Role" });
+                si.WatchedServices.Add(new ServiceInfo { Name = "NTDS", DisplayName = "Active Directory Domain Services", State = "Running", StartMode = "Auto" });
+                si.WatchedServices.Add(new ServiceInfo { Name = "DNS", DisplayName = "DNS Server", State = "Running", StartMode = "Auto" });
                 break;
             case "SRV-FS01":
                 si.Disks.Add(new DiskInfo { Drive = "D:", Label = "Daten", SizeBytes = 2048L * 1073741824, FreeBytes = 96L * 1073741824 });
@@ -329,8 +329,8 @@ public static class DemoData
                 si.SqlInstances.Add(new SqlInstance { Name = "MSSQLSERVER", InstanceId = "MSSQL16.MSSQLSERVER", Edition = "Standard Edition", Version = "16.0.1000.6", PatchLevel = "16.0.4175.1", ServiceName = "MSSQLSERVER", ServiceState = "Running", StartMode = "Auto" });
                 si.SqlInstances.Add(new SqlInstance { Name = "SQLEXPRESS", InstanceId = "MSSQL15.SQLEXPRESS", Edition = "Express Edition", Version = "15.0.2000.5", PatchLevel = "15.0.2000.5", ServiceName = "MSSQL$SQLEXPRESS", ServiceState = "Stopped", StartMode = "Manual" });
                 si.WatchedServices.Add(new ServiceInfo { Name = "MSSQLSERVER", DisplayName = "SQL Server (MSSQLSERVER)", State = "Running", StartMode = "Auto" });
-                si.WatchedServices.Add(new ServiceInfo { Name = "SQLAgent$SQLEXPRESS", DisplayName = "SQL Server-Agent (SQLEXPRESS)", State = "Stopped", StartMode = "Disabled" });
-                si.Features.Add(new FeatureInfo { Name = "NET-Framework-45-Features", DisplayName = ".NET Framework 4.8-Funktionen", Type = "Feature" });
+                si.WatchedServices.Add(new ServiceInfo { Name = "SQLAgent$SQLEXPRESS", DisplayName = "SQL Server Agent (SQLEXPRESS)", State = "Stopped", StartMode = "Disabled" });
+                si.Features.Add(new FeatureInfo { Name = "NET-Framework-45-Features", DisplayName = ".NET Framework 4.8 Features", Type = "Feature" });
                 break;
         }
         // M15-04: a demo reboot clears the pending flags and sets the boot time
@@ -356,7 +356,7 @@ public static class DemoData
             {
                 ServerStatus.WinRm => new InventoryResult(s.Software.ToList(), "WinRM", null, Sys(s.Name, s.OperatingSystem, true)),
                 ServerStatus.RpcSmb => new InventoryResult(s.Software.ToList(), "Remote-Registry", null, Sys(s.Name, s.OperatingSystem, false)),
-                _ => new InventoryResult(null, "-", "Keine Verwaltungsports offen."),
+                _ => new InventoryResult(null, "-", "No management ports open."),
             };
             progress.Report((s, result));
         }
@@ -380,23 +380,23 @@ public static class DemoData
             reported++;
             if (s.Status != ServerStatus.WinRm)
             {
-                progress.Report((s, new UpdateSnapshot { Collected = now, Method = "-", Error = "Nur über WinRM möglich (\"Erreichbarkeit prüfen\")." }));
+                progress.Report((s, new UpdateSnapshot { Collected = now, Method = "-", Error = "Only possible via WinRM (\"Check reachability\")." }));
                 continue;
             }
             var list = new List<string>
             {
-                U("KB5044281", "2026-11 Kumulatives Update für Microsoft server operating system (KB5044281)", sec, "Critical", 612, 12, true),
-                U("KB5044089", "2026-11 Kumulatives Update für .NET Framework 3.5 und 4.8 (KB5044089)", sec, "Important", 74, 12, false),
-                U("KB2267602", "Security Intelligence-Update für Microsoft Defender Antivirus (KB2267602)", def, null, 95, 1, false),
-                U("KB890830", "Tool zum Entfernen bösartiger Software x64 – v5.131 (KB890830)", upd, null, 68, 12, false),
-                U("KB5044290", "2026-10 Kumulatives Update Vorschau für Microsoft server operating system (KB5044290)", upd, null, 600, 20, true),
+                U("KB5044281", "2026-11 Cumulative Update for Microsoft server operating system (KB5044281)", sec, "Critical", 612, 12, true),
+                U("KB5044089", "2026-11 Cumulative Update for .NET Framework 3.5 and 4.8 (KB5044089)", sec, "Important", 74, 12, false),
+                U("KB2267602", "Security Intelligence Update for Microsoft Defender Antivirus (KB2267602)", def, null, 95, 1, false),
+                U("KB890830", "Windows Malicious Software Removal Tool x64 – v5.131 (KB890830)", upd, null, 68, 12, false),
+                U("KB5044290", "2026-10 Cumulative Update Preview for Microsoft server operating system (KB5044290)", upd, null, 600, 20, true),
             };
-            if (s.Name.Contains("SQL", StringComparison.OrdinalIgnoreCase)) list.Add(U("KB5040936", "Sicherheitsupdate für SQL Server 2022 RTM CU (KB5040936)", sec, "Important", 410, 30, true));
+            if (s.Name.Contains("SQL", StringComparison.OrdinalIgnoreCase)) list.Add(U("KB5040936", "Security Update for SQL Server 2022 RTM CU (KB5040936)", sec, "Important", 410, 30, true));
             // M15-03: updates "installed" in this demo session are no longer missing
             list.RemoveAll(u => DemoInstalledUpdates.Any(k => k.StartsWith(s.Name + "|", StringComparison.OrdinalIgnoreCase) && u.Contains($"\"Kb\":\"{k[(s.Name.Length + 1)..]}\"")));
             var wsus = !s.Name.Contains("WEB", StringComparison.OrdinalIgnoreCase);
             var json = wsus && s.Name.Contains("FS", StringComparison.OrdinalIgnoreCase)
-                ? "{\"Source\":\"WSUS\",\"WsusServer\":\"http://wsus.demo.local:8530\",\"Seconds\":31.2,\"Error\":\"Es wurde keine Verbindung hergestellt\",\"HResult\":\"0x8024402C\",\"Updates\":[]}"
+                ? "{\"Source\":\"WSUS\",\"WsusServer\":\"http://wsus.demo.local:8530\",\"Seconds\":31.2,\"Error\":\"No connection could be made\",\"HResult\":\"0x8024402C\",\"Updates\":[]}"
                 : $"{{\"Source\":\"{(wsus ? "WSUS" : "Microsoft Update")}\",\"WsusServer\":{(wsus ? "\"http://wsus.demo.local:8530\"" : "null")},\"Seconds\":47.5,\"Updates\":[{string.Join(",", list)}]}}";
             progress.Report((s, WindowsUpdateService.Build(json, "WinRM", now)));
         }
@@ -420,7 +420,7 @@ public static class DemoData
                 {
                     Server = job.Server,
                     NotStarted = true,
-                    Items = job.Updates.Select(u => new UpdateItemResult(u.UpdateId ?? "", u.Kb, u.Title, UpdateOutcome.NotRun, "Abbruch vor dem Start")).ToList(),
+                    Items = job.Updates.Select(u => new UpdateItemResult(u.UpdateId ?? "", u.Kb, u.Title, UpdateOutcome.NotRun, "cancelled before the start")).ToList(),
                 });
                 continue;
             }
@@ -467,20 +467,20 @@ public static class DemoData
             reported++;
             if (s.Status is not (ServerStatus.WinRm or ServerStatus.RpcSmb))
             {
-                progress.Report((s, new EventSnapshot { Collected = now, Method = "-", Error = "Weder WinRM noch RPC erreichbar." }));
+                progress.Report((s, new EventSnapshot { Collected = now, Method = "-", Error = "Neither WinRM nor RPC reachable." }));
                 continue;
             }
             var groups = new List<EventGroup>
             {
-                G("System", "Microsoft-Windows-DistributedCOM", 10016, 3, 212, 1, "Die anwendungsspezifischen Berechtigungseinstellungen gewähren keine Berechtigung für Lokal Aktivierung für die COM-Serveranwendung …"),
-                G("System", "Microsoft-Windows-Time-Service", 129, 3, 4, 30, "NtpClient konnte keinen Domänenpeer als Zeitquelle festlegen …"),
-                G("Application", "Microsoft-Windows-Perflib", 1008, 2, 2, 50, "Der Dienst \"BITS\" konnte nicht geöffnet werden …"),
+                G("System", "Microsoft-Windows-DistributedCOM", 10016, 3, 212, 1, "The application-specific permission settings do not grant Local Activation permission for the COM Server application …"),
+                G("System", "Microsoft-Windows-Time-Service", 129, 3, 4, 30, "NtpClient was unable to set a domain peer to use as a time source …"),
+                G("Application", "Microsoft-Windows-Perflib", 1008, 2, 2, 50, "Unable to open the \"BITS\" service …"),
             };
             var logs = new List<EventLogSummary>
             {
-                new() { Log = "System", Reason = "Standard" },
-                new() { Log = "Application", Reason = "Standard" },
-                new() { Log = "Setup", Reason = "Standard" },
+                new() { Log = "System", Reason = "Default" },
+                new() { Log = "Application", Reason = "Default" },
+                new() { Log = "Setup", Reason = "Default" },
             };
             switch (s.Name)
             {
@@ -488,23 +488,23 @@ public static class DemoData
                     logs.Add(new() { Log = "Directory Service", Reason = "AD-Domain-Services" });
                     logs.Add(new() { Log = "DFS Replication", Reason = "AD-Domain-Services" });
                     logs.Add(new() { Log = "DNS Server", Reason = "DNS" });
-                    groups.Add(G("Directory Service", "Microsoft-Windows-ActiveDirectory_DomainService", 1925, 3, 6, 5, "Der Versuch, eine Replikationsverknüpfung für die folgende beschreibbare Verzeichnispartition herzustellen, ist fehlgeschlagen …"));
-                    groups.Add(G("DFS Replication", "DFSR", 2213, 3, 1, 70, "Der DFS-Replikationsdienst hat beendet …"));
-                    groups.Add(G("DNS Server", "Microsoft-Windows-DNS-Server-Service", 4013, 3, 2, 80, "Der DNS-Server wartet darauf, dass Active Directory-Domänendienste die erste Synchronisierung …"));
-                    groups.Add(G("Security", "Microsoft-Windows-Security-Auditing", 4625, 0, 37, 0.5, "Fehler beim Anmelden eines Kontos. Konto: svc-backup, Fehlercode 0xC000006A …"));
-                    groups.Add(G("Security", "Microsoft-Windows-Security-Auditing", 4740, 0, 1, 26, "Ein Benutzerkonto wurde gesperrt. Konto: m.mueller …"));
+                    groups.Add(G("Directory Service", "Microsoft-Windows-ActiveDirectory_DomainService", 1925, 3, 6, 5, "The attempt to establish a replication link for the following writable directory partition failed …"));
+                    groups.Add(G("DFS Replication", "DFSR", 2213, 3, 1, 70, "The DFS Replication service stopped …"));
+                    groups.Add(G("DNS Server", "Microsoft-Windows-DNS-Server-Service", 4013, 3, 2, 80, "The DNS server is waiting for Active Directory Domain Services to signal the initial synchronization …"));
+                    groups.Add(G("Security", "Microsoft-Windows-Security-Auditing", 4625, 0, 37, 0.5, "An account failed to log on. Account: svc-backup, error code 0xC000006A …"));
+                    groups.Add(G("Security", "Microsoft-Windows-Security-Auditing", 4740, 0, 1, 26, "A user account was locked out. Account: m.mueller …"));
                     break;
                 case "SRV-SQL01":
-                    groups.Add(G("Application", "MSSQLSERVER", 17806, 2, 14, 3, "SSPI-Handshake fehlgeschlagen mit Fehlercode 0x8009030c …"));
-                    groups.Add(G("Application", "SQLSERVERAGENT", 208, 3, 3, 20, "SQL Server Scheduled Job 'Backup.Full' – Status: Fehler …"));
+                    groups.Add(G("Application", "MSSQLSERVER", 17806, 2, 14, 3, "SSPI handshake failed with error code 0x8009030c …"));
+                    groups.Add(G("Application", "SQLSERVERAGENT", 208, 3, 3, 20, "SQL Server Scheduled Job 'Backup.Full' – Status: Failed …"));
                     break;
                 case "SRV-FS01":
-                    groups.Add(G("System", "disk", 153, 3, 9, 8, "Der E/A-Vorgang an der logischen Blockadresse … wurde wiederholt."));
-                    groups.Add(G("System", "Microsoft-Windows-Kernel-Power", 41, 1, 1, 100, "Das System wurde neu gestartet, ohne dass es zuvor ordnungsgemäß heruntergefahren wurde …"));
-                    groups.Add(G("System", "Ntfs", 55, 2, 1, 100, "Auf dem Datenträger wurde eine Beschädigung der Dateisystemstruktur festgestellt …"));
+                    groups.Add(G("System", "disk", 153, 3, 9, 8, "An I/O operation initiated at logical block address … was retried."));
+                    groups.Add(G("System", "Microsoft-Windows-Kernel-Power", 41, 1, 1, 100, "The system has rebooted without cleanly shutting down first …"));
+                    groups.Add(G("System", "Ntfs", 55, 2, 1, 100, "A corruption was discovered in the file system structure on the volume …"));
                     break;
                 case "SRV-APP02":
-                    groups.Add(G("Application", "Application Error", 1000, 2, 5, 12, "Name der fehlerhaften Anwendung: erp.exe, Version: 4.2.0.0 …"));
+                    groups.Add(G("Application", "Application Error", 1000, 2, 5, 12, "Faulting application name: erp.exe, version: 4.2.0.0 …"));
                     break;
             }
             foreach (var l in logs)
@@ -513,9 +513,9 @@ public static class DemoData
                     switch (g.Level) { case 1: l.Critical += g.Count; break; case 2: l.Errors += g.Count; break; case 3: l.Warnings += g.Count; break; }
             }
             if (groups.Any(g => g.Log == "Security"))
-                logs.Add(new() { Log = "Security", Reason = "Sicherheit", Audit = groups.Where(g => g.Log == "Security").Sum(g => g.Count) });
+                logs.Add(new() { Log = "Security", Reason = "Security", Audit = groups.Where(g => g.Log == "Security").Sum(g => g.Count) });
             else
-                logs.Add(new() { Log = "Security", Reason = "Sicherheit" });
+                logs.Add(new() { Log = "Security", Reason = "Security" });
             progress.Report((s, new EventSnapshot
             {
                 Collected = now, Method = s.Status == ServerStatus.WinRm ? "WinRM" : "RPC", Days = days, Logs = logs, Groups = groups,

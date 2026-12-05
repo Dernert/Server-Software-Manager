@@ -8,9 +8,9 @@ public sealed record InstallVerification(bool? Verified, string? FoundVersion, s
 {
     public string Label => Verified switch
     {
-        true => "bestätigt",
-        false => "nicht bestätigt",
-        null => "fehlgeschlagen",
+        true => "confirmed",
+        false => "not confirmed",
+        null => "failed",
     };
 }
 
@@ -36,8 +36,8 @@ public static class InstallVerify
     public static InstallVerification Evaluate(bool installSuccess, bool rebootRequired, bool rescanOk,
         IEnumerable<(string? Version, string? Arch)> found, string? target, int? compareParts, string? arch, bool exact = false)
     {
-        if (!installSuccess) return new(null, null, "fehlgeschlagen");
-        if (!rescanOk) return new(false, null, "installiert, nicht bestätigt (Neuscan fehlgeschlagen)");
+        if (!installSuccess) return new(null, null, "failed");
+        if (!rescanOk) return new(false, null, "installed, not confirmed (rescan failed)");
 
         var targetNorm = Normalize(target);
         var targetMajor = UpdateMatcher.MajorOf(targetNorm);
@@ -58,25 +58,25 @@ public static class InstallVerify
                 .Where(f => string.IsNullOrEmpty(arch) || string.IsNullOrEmpty(f.Arch) || string.Equals(f.Arch, arch, StringComparison.OrdinalIgnoreCase))
                 .Select(f => Normalize(f.Version)!).ToList();
             var other = all.FirstOrDefault(v => VersionUtil.Compare(v, targetNorm) != 0);
-            if (all.Count > 0 && other == null) return new(true, targetNorm, $"bestätigt ({targetNorm})");
+            if (all.Count > 0 && other == null) return new(true, targetNorm, $"confirmed ({targetNorm})");
             if (all.Count == 0)
-                return rebootRequired ? new(false, null, "Neustart nötig, Software nach dem Neustart erneut prüfen")
-                                      : new(false, null, "installiert, nicht bestätigt (nicht im Inventar gefunden)");
+                return rebootRequired ? new(false, null, "restart needed, check the software again after the restart")
+                                      : new(false, null, "installed, not confirmed (not found in the inventory)");
             return rebootRequired
-                ? new(false, other, $"Neustart nötig, Version noch {other}")
-                : new(false, other, $"installiert, nicht bestätigt: gefunden {other}, erwartet {target} (Installer verweigert evtl. ältere Version)");
+                ? new(false, other, $"restart needed, version still {other}")
+                : new(false, other, $"installed, not confirmed: found {other}, expected {target} (the installer may refuse an older version)");
         }
 
         if (best == null)
             return rebootRequired
-                ? new(false, null, "Neustart nötig, Software nach dem Neustart erneut prüfen")
-                : new(false, null, "installiert, nicht bestätigt (in dieser Reihe/Architektur nicht im Inventar gefunden)");
+                ? new(false, null, "restart needed, check the software again after the restart")
+                : new(false, null, "installed, not confirmed (not found in the inventory for this line/architecture)");
         if (targetNorm == null)
-            return new(false, best, $"installiert, nicht bestätigt (Zielversion unbekannt, gefunden {best})");
+            return new(false, best, $"installed, not confirmed (target version unknown, found {best})");
         if (VersionUtil.Compare(best, targetNorm, compareParts) >= 0)
-            return new(true, best, $"bestätigt ({best})");
+            return new(true, best, $"confirmed ({best})");
         return rebootRequired
-            ? new(false, best, $"Neustart nötig, Version noch alt ({best})")
-            : new(false, best, $"installiert, nicht bestätigt: gefunden {best}, erwartet {target}");
+            ? new(false, best, $"restart needed, version still old ({best})")
+            : new(false, best, $"installed, not confirmed: found {best}, expected {target}");
     }
 }

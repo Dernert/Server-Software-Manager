@@ -34,7 +34,7 @@ public static class RebootFromHistory
     /// <summary>"Installation 7-Zip 24.09 am 20.11.2026 10:15" (newest first, at most three).</summary>
     public static string? Text(IReadOnlyList<InstallRecord> pending) => pending.Count == 0 ? null
         : string.Join(", ", pending.Take(3).Select(r => r.Action == "uninstall"
-              ? $"Deinstallation {r.Software ?? r.AppId} {r.FromVersion} am {r.Time:dd.MM.yyyy HH:mm}"   // M6-06
-              : $"Installation {r.Software ?? r.AppId} {r.ToVersion} am {r.Time:dd.MM.yyyy HH:mm}"))
+              ? $"uninstall {r.Software ?? r.AppId} {r.FromVersion} on {r.Time:yyyy-MM-dd HH:mm}"   // M6-06
+              : $"installation {r.Software ?? r.AppId} {r.ToVersion} on {r.Time:yyyy-MM-dd HH:mm}"))
           + (pending.Count > 3 ? $" (+{pending.Count - 3})" : "");
 }

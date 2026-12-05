@@ -22,8 +22,8 @@ public static class SideBySide
     public static string? Block(SoftwareEntry e, AppDefinition? def) =>
         IsMajorUpgrade(e, def)
             ? def!.SourceKind == "package"
-                ? "neue Hauptversion installiert sich neben der alten – erst die alte deinstallieren (Rechtsklick → Deinstallieren …), dann das Paket mit „Installieren auf …“ (F-05)"
-                : "neue Hauptversion installiert sich neben der alten – Rechtsklick → „Auf neue Hauptversion umsteigen …“ (erst alte entfernen, dann neue installieren, F-05/F-10)"
+                ? "the new major version installs next to the old one – uninstall the old one first (right-click → Uninstall …), then the package with “Install on …” (F-05)"
+                : "the new major version installs next to the old one – right-click → “Switch to new major version …” (remove the old one first, then install the new one, F-05/F-10)"
             : null;
 
     /// <summary>
@@ -40,7 +40,7 @@ public static class SideBySide
         var other = software.FirstOrDefault(s => !string.Equals(s.AppId, def.Id, StringComparison.OrdinalIgnoreCase)
             && (s.AppId != null && string.Equals(byId(s.AppId)?.Family, def.Family, StringComparison.OrdinalIgnoreCase)
                 || rx != null && !string.IsNullOrEmpty(s.Name) && rx.IsMatch(s.Name)));
-        return other == null ? null : $"{other.Name} {other.InstalledVersion} installiert – erst deinstallieren (F-05, eine Installation je App)";
+        return other == null ? null : $"{other.Name} {other.InstalledVersion} installed – uninstall it first (F-05, one installation per app)";
     }
 
     /// <summary>

@@ -22,18 +22,18 @@ public static class MajorSwitch
     /// <summary>Null = this row may be switched; otherwise the reason (row-level checks).</summary>
     public static string? Refusal(SoftwareEntry e, AppDefinition? def, bool demo)
     {
-        if (def == null) return "keine Zuordnung";
-        if (def.SourceKind == "package") return "eigenes Paket – erst deinstallieren, dann Paket „Installieren auf …“";
-        if (!SideBySide.IsMajorUpgrade(e, def)) return "keine neue Hauptversion neben der alten";
+        if (def == null) return "no mapping";
+        if (def.SourceKind == "package") return "own package – uninstall first, then package “Install on …”";
+        if (!SideBySide.IsMajorUpgrade(e, def)) return "no new major version next to the old one";
         // Both majors must be known numbers and the target strictly higher ("-" or "Preview" never count as older, review F-10)
         if (!IsRelease(e.InstalledVersion) || !IsRelease(e.LatestVersion)
             || !int.TryParse(UpdateMatcher.MajorOf(InstallVerify.Normalize(e.InstalledVersion)), out var from)
             || !int.TryParse(UpdateMatcher.MajorOf(InstallVerify.Normalize(e.LatestVersion)), out var to))
-            return "Version unbekannt – Hauptversion nicht vergleichbar";
-        if (to <= from || VersionUtil.Compare(e.LatestVersion, e.InstalledVersion, e.CompareParts) <= 0) return "Ziel ist nicht neuer als die installierte Version";
-        if (e.Status == SoftwareStatus.Blocked) return "unerwünscht – nur Deinstallation";
-        if (e.CheckOnly || !e.Downloadable) return "keine Installation über das Tool";
-        if (!demo && string.IsNullOrWhiteSpace(e.LatestUri)) return "keine Quelle – erst „Updates prüfen“";
+            return "version unknown – major version not comparable";
+        if (to <= from || VersionUtil.Compare(e.LatestVersion, e.InstalledVersion, e.CompareParts) <= 0) return "the target is not newer than the installed version";
+        if (e.Status == SoftwareStatus.Blocked) return "unwanted – uninstall only";
+        if (e.CheckOnly || !e.Downloadable) return "no installation through the tool";
+        if (!demo && string.IsNullOrWhiteSpace(e.LatestUri)) return "no source – “Check for updates” first";
         return null;
     }
 
@@ -116,7 +116,7 @@ public static class MajorSwitch
         var participating = list.Where(p => Has(p) || Removed(p)).ToList();
         if (participating.Count == 0) return null;   // no pilot ever had the app: same as the normal gate (M6-09)
         var missing = participating.Where(p => !AtTarget(p)).Select(p => p.Name).ToList();
-        return missing.Count == 0 ? null : $"erst die Pilot-Server umstellen, die neue Version fehlt noch auf {string.Join(", ", missing)}";
+        return missing.Count == 0 ? null : $"switch the pilot servers first, the new version is still missing on {string.Join(", ", missing)}";
     }
 
     /// <summary>Mixed pilot and production rows with the pilot gate on: only the pilots run now.</summary>
@@ -125,7 +125,7 @@ public static class MajorSwitch
         var list = plan.ToList();
         if (!gateActive || !list.Any(p => p.Server.IsPilot) || !list.Any(p => !p.Server.IsPilot)) return (list, new());
         return (list.Where(p => p.Server.IsPilot).ToList(),
-                list.Where(p => !p.Server.IsPilot).Select(p => (p, "erst die Pilot-Server umstellen, dann die übrigen (eigener Lauf)")).ToList());
+                list.Where(p => !p.Server.IsPilot).Select(p => (p, "switch the pilot servers first, then the others (separate run)")).ToList());
     }
 
     /// <summary>Another installation of the app or a family member on the server, besides <paramref name="except"/>. Null = none.</summary>
@@ -133,7 +133,7 @@ public static class MajorSwitch
     {
         var rest = software.Where(s => !ReferenceEquals(s, except)).ToList();
         var same = rest.FirstOrDefault(s => string.Equals(s.AppId, def.Id, StringComparison.OrdinalIgnoreCase));
-        if (same != null) return $"{same.Name} {same.InstalledVersion} ist auch installiert – erst entfernen";
+        if (same != null) return $"{same.Name} {same.InstalledVersion} is installed too – remove it first";
         return SideBySide.FamilyMember(rest, def, byId);
     }
 
@@ -153,11 +153,11 @@ public static class MajorSwitch
         var multi = list.GroupBy(GroupKey, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).SelectMany(g => g).ToHashSet();
         foreach (var c in list)
         {
-            string? why = !c.ScanFresh ? "Neuscan vor dem Umstieg fehlgeschlagen oder nicht per WinRM – Inventar unsicher"
+            string? why = !c.ScanFresh ? "rescan before the switch failed or not via WinRM – inventory uncertain"
                 : Refusal(c.Old, c.Def, demo)
-                ?? (multi.Contains(c) ? "mehrere Versionen dieser App auf dem Server markiert – je Server eine" : null)
+                ?? (multi.Contains(c) ? "several versions of this app selected on the server – one per server" : null)
                 ?? OtherInstalled(c.Server.Software, c.Old, c.Def!, byId)
-                ?? (TargetNames(c.Old).Any(n => blocked(n, c.Old.Publisher)) ? "neue Version steht (vermutlich) auf der Liste unerwünschter Software" : null);
+                ?? (TargetNames(c.Old).Any(n => blocked(n, c.Old.Publisher)) ? "the new version is (probably) on the unwanted software list" : null);
             if (why != null) refused.Add((c, why));
             else ok.Add((c, new SwitchItem(c.Server, c.Old, NewEntry(c.Old), c.Def!)));
         }
@@ -168,7 +168,7 @@ public static class MajorSwitch
             foreach (var x in g.ToList())
             {
                 ok.Remove(x);
-                refused.Add((x.C, "verschiedene Installer für dieselbe Zielversion – einzeln umstellen"));
+                refused.Add((x.C, "different installers for the same target version – switch one at a time"));
             }
         }
         return (ok.Select(x => x.Item).ToList(), refused);
@@ -185,14 +185,14 @@ public static class MajorSwitch
         var kept = new List<(SwitchItem, string)>();
         foreach (var p in plan)
         {
-            var why = !removed(p) ? "alte Version nicht bestätigt entfernt – neue nicht installiert"
+            var why = !removed(p) ? "old version not confirmed removed – new one not installed"
                 : OtherInstalled(p.Server.Software, null, p.Def, byId)
-                ?? (TargetNames(p.Old).Any(n => blocked(n, p.Old.Publisher)) ? "neue Version steht auf der Liste unerwünschter Software" : null);
+                ?? (TargetNames(p.Old).Any(n => blocked(n, p.Old.Publisher)) ? "the new version is on the unwanted software list" : null);
             if (why == null) install.Add(p); else kept.Add((p, why));
         }
         // Never two installs of one family on one server in a run
         foreach (var g in install.GroupBy(i => i.Server.HostName + "|" + (i.Def.Family ?? i.Def.Id), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).ToList())
-            foreach (var i in g) { install.Remove(i); kept.Add((i, "mehrere Ziele für einen Server – nichts installiert")); }
+            foreach (var i in g) { install.Remove(i); kept.Add((i, "several targets for one server – nothing installed")); }
         return (install, kept);
     }
 }

@@ -5,7 +5,7 @@ Active Directory domain, compare it against the latest versions, download and ve
 and install, update or remove software remotely. It also documents servers (system, patches,
 roles, services, SQL Server, event logs) and handles Windows Updates.
 
-> The user interface is **German**. Status: beta (0.x). Use it on a test server first.
+> The user interface is **English**. Status: beta (0.x). Use it on a test server first.
 
 > **Built with AI.** This tool was developed with the help of AI coding assistants: they wrote most of the code
 > and reviewed each other's work, guided, tested and approved by a human admin. Read the code and test it in

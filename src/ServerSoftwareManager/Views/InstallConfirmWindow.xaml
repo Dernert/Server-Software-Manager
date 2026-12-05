@@ -7,9 +7,9 @@
     <DockPanel>
         <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="OkButton" Content="Installieren" Padding="14,5" Margin="0,0,8,0" Click="OnOk" />
+                <Button x:Name="OkButton" Content="Install" Padding="14,5" Margin="0,0,8,0" Click="OnOk" />
                 <!-- Abbrechen is the default button: Enter and Esc both cancel -->
-                <Button Content="Abbrechen" IsDefault="True" IsCancel="True" Style="{StaticResource Primary}" Padding="18,5" MinWidth="84" />
+                <Button Content="Cancel" IsDefault="True" IsCancel="True" Style="{StaticResource Primary}" Padding="18,5" MinWidth="84" />
             </StackPanel>
         </Border>
         <!-- Whole body scrolls, buttons stay visible (review M6-09: 80 locked rows pushed the override tick out of reach) -->
@@ -31,7 +31,7 @@
                 <TextBlock x:Name="MaintLabel" TextWrapping="Wrap" />
             </CheckBox>
             <CheckBox x:Name="PilotTick" Margin="0,6,0,0" Checked="OnTick" Unchecked="OnTick">
-                <TextBlock Text="Pilot-Sperre für diesen Lauf aufheben (wird im Audit-Log vermerkt)" TextWrapping="Wrap" />
+                <TextBlock Text="Lift the pilot gate for this run (recorded in the audit log)" TextWrapping="Wrap" />
             </CheckBox>
             <TextBlock x:Name="Warnings" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0" />
         </StackPanel>

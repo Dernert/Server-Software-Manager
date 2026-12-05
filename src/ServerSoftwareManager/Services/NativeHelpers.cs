@@ -41,7 +41,7 @@ internal sealed class WinSqlite : IDisposable
     public WinSqlite(string path)
     {
         var rc = sqlite3_open_v2(Utf8z(path), out _db, SQLITE_OPEN_READONLY, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException($"SQLite: {path} nicht lesbar ({rc} {Error()})");
+        if (rc != SQLITE_OK) throw new InvalidOperationException($"SQLite: {path} not readable ({rc} {Error()})");
     }
 
     /// <summary>Führt eine Abfrage aus und ruft pro Zeile den Callback mit dem Leser auf.</summary>

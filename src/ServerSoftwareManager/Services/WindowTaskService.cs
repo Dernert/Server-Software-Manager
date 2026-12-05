@@ -15,7 +15,7 @@ public static class WindowTaskService
     /// <summary>Script that registers the task (pure, for the self-test). Values are quoted literals; the ID is validated.</summary>
     public static string RegisterScript(string exePath, MaintenanceWindow w)
     {
-        if (!MaintenanceWindowStore.IsValidId(w.Id)) throw new ArgumentException("ungültige Fenster-ID");
+        if (!MaintenanceWindowStore.IsValidId(w.Id)) throw new ArgumentException("invalid window ID");
         var at = w.Start.ToString("yyyy-MM-ddTHH:mm:ss");
         return @"
 $ErrorActionPreference = 'Stop'
@@ -27,7 +27,7 @@ try {
     $s.StartWhenAvailable = $false
     $p = @{ TaskPath = " + WindowsPowerShell.Quote(TaskPath) + "; TaskName = " + WindowsPowerShell.Quote(w.TaskName) + @"; Action = $a; Trigger = $t; Settings = $s; RunLevel = 'Limited' }
     # The run-as account must be the one from the dialog; never register without it (review M9-11)
-    if (-not $__cred -or $__cred.UserName -ne " + WindowsPowerShell.Quote(w.Account) + @") { throw 'Konto nicht übernommen' }
+    if (-not $__cred -or $__cred.UserName -ne " + WindowsPowerShell.Quote(w.Account) + @") { throw 'account not taken over' }
     $p.User = $__cred.UserName
     $p.Password = $__cred.GetNetworkCredential().Password
     Register-ScheduledTask @p | Out-Null
@@ -40,7 +40,7 @@ try {
 
     public static string UnregisterScript(MaintenanceWindow w)
     {
-        if (!MaintenanceWindowStore.IsValidId(w.Id)) throw new ArgumentException("ungültige Fenster-ID");
+        if (!MaintenanceWindowStore.IsValidId(w.Id)) throw new ArgumentException("invalid window ID");
         return @"
 try {
     # A lookup error must not count as 'task missing' (review M9-11): list all tasks, errors stop
@@ -78,6 +78,6 @@ try {
             Log.Error("Aufgabenplanung", ex);
             return ex.Message.Split('\n')[0].Trim();
         }
-        return ok ? null : err ?? "keine Antwort von der Aufgabenplanung";
+        return ok ? null : err ?? "no answer from the Task Scheduler";
     }
 }

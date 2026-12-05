@@ -26,7 +26,7 @@ public partial class MappingWindow : Window
         MappingAssistant.Preselect(rows);
         Grid.ItemsSource = rows;
         var auto = rows.Count(r => r.Selected?.Kind == "winget");
-        StatusLine.Text = $"{rows.Count} Einträge · {auto} sichere winget-Vorschläge · {indexText}";
+        StatusLine.Text = $"{rows.Count} entries · {auto} sure winget suggestions · {indexText}";
         Closed += (_, _) => _cts.Cancel();
     }
 
@@ -50,7 +50,7 @@ public partial class MappingWindow : Window
             row.Resolved = info;
             var host = Uri.TryCreate(info.Uri, UriKind.Absolute, out var u) ? u.Host : "";
             row.Detail = info.Error ?? $"{info.Version} · {info.InstallerType} · {host}" +
-                (MappingAssistant.Installable(info) ? " · installierbar" : " · nur Download/Prüfung") +
+                (MappingAssistant.Installable(info) ? " · installable" : " · download/check only") +
                 $" · {opt.Match.Reason} ({opt.Match.Score} %)";
         }
         catch (OperationCanceledException)
@@ -76,22 +76,22 @@ public partial class MappingWindow : Window
             return;
         }
         var pending = _rows.Count(r => r.Selected?.Kind == "winget" && r.Resolved == null);
-        var text = $"{apps.Count} winget-Zuordnung(en) und {rules.Count} Kategorie-Regel(n) in config\\apps.local.json speichern?" +
-                   (pending > 0 ? $"{Environment.NewLine}{Environment.NewLine}{pending} Vorschläge sind noch nicht abgefragt; sie werden vorsichtshalber nur geprüft, nicht installiert." : "");
-        if (!Dialog.Ask(text, "Zuordnung übernehmen", "Speichern", owner: this))
+        var text = $"Save {apps.Count} winget mapping(s) and {rules.Count} category rule(s) to config\\apps.local.json?" +
+                   (pending > 0 ? $"{Environment.NewLine}{Environment.NewLine}{pending} suggestions are not queried yet; to be safe they are only checked, not installed." : "");
+        if (!Dialog.Ask(text, "Apply mapping", "Save", owner: this))
             return;
         try
         {
             AppCatalog.SaveLocal(apps, rules);
-            AuditLog.Write("mapping", null, $"{apps.Count} Zuordnung(en), {rules.Count} Regel(n)", "gespeichert",
+            AuditLog.Write("mapping", null, $"{apps.Count} mapping(s), {rules.Count} rule(s)", "saved",
                 string.Join(", ", apps.Select(a => a.Id).Concat(rules.Select(r => $"{r.Category}:{r.Match}")).Take(20)));
             Applied = apps.Count + rules.Count;
             DialogResult = true;
         }
         catch (Exception ex)
         {
-            Log.Error("apps.local.json nicht schreibbar", ex);
-            Dialog.Error(ex.Message, "Speichern fehlgeschlagen", this);
+            Log.Error("apps.local.json not writable", ex);
+            Dialog.Error(ex.Message, "Save failed", this);
         }
     }
 }

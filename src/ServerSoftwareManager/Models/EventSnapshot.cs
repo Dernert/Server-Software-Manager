@@ -7,7 +7,7 @@ public sealed class EventSnapshot
 {
     public DateTime Collected { get; set; }
 
-    /// <summary>"WinRM", "RPC" oder "Lokal".</summary>
+    /// <summary>"WinRM", "RPC" or "Local".</summary>
     public string? Method { get; set; }
 
     public int Days { get; set; }
@@ -51,12 +51,12 @@ public sealed class EventLogSummary
     public string Text => Error != null ? $"{Log}: {Error}"
         : $"{Log}: " + string.Join(" · ", new[]
           {
-              Shown(Critical, 1) > 0 ? $"{Shown(Critical, 1)} kritisch" : null,
-              Shown(Errors, 2) > 0 ? $"{Shown(Errors, 2)} Fehler" : null,
-              Shown(Warnings, 3) > 0 ? $"{Shown(Warnings, 3)} Warnungen" : null,
-              Shown(Audit, 0) > 0 ? $"{Shown(Audit, 0)} Sicherheit" : null,
-          }.Where(x => x != null).DefaultIfEmpty("keine Einträge"))
-          + (Hidden.Sum() > 0 ? $" ({Hidden.Sum()} ausgeblendet)" : "") + (Truncated ? " (gekürzt)" : "");
+              Shown(Critical, 1) > 0 ? $"{Shown(Critical, 1)} critical" : null,
+              Shown(Errors, 2) > 0 ? $"{Shown(Errors, 2)} errors" : null,
+              Shown(Warnings, 3) > 0 ? $"{Shown(Warnings, 3)} warnings" : null,
+              Shown(Audit, 0) > 0 ? $"{Shown(Audit, 0)} security" : null,
+          }.Where(x => x != null).DefaultIfEmpty("no entries"))
+          + (Hidden.Sum() > 0 ? $" ({Hidden.Sum()} hidden)" : "") + (Truncated ? " (truncated)" : "");
 
     [JsonIgnore]
     public bool HasCritical => Shown(Critical, 1) > 0;
@@ -88,10 +88,10 @@ public sealed class EventGroup
     [JsonIgnore]
     public string LevelText => Level switch
     {
-        1 => "kritisch",
-        2 => "Fehler",
-        3 => "Warnung",
-        0 => "Sicherheit",
+        1 => "critical",
+        2 => "error",
+        3 => "warning",
+        0 => "security",
         _ => "Info",
     };
 

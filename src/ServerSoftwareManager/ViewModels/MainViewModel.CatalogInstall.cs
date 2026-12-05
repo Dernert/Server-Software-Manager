@@ -7,7 +7,7 @@ using ServerSoftwareManager.Views;
 
 namespace ServerSoftwareManager.ViewModels;
 
-/// <summary>M9-09: "Installieren auf …" for catalog apps (vendor installers), same picker and install path as packages.</summary>
+/// <summary>M9-09: "Install on …" for catalog apps (vendor installers), same picker and install path as packages.</summary>
 public sealed partial class MainViewModel
 {
     private RelayCommand? _installAppOnCommand;
@@ -17,18 +17,18 @@ public sealed partial class MainViewModel
     {
         var group = SelectedSoftware;
         if (group == null) return;
-        void Info(string text) => Dialog.Info(text, "Installieren auf …");
+        void Info(string text) => Dialog.Info(text, "Install on …");
 
         var def = group.AppId == null ? null : _catalog.ById(group.AppId);
-        if (CatalogInstall.Refusal(def) is string why) { Info($"{group.Name}: keine Neuinstallation – {why}."); return; }
+        if (CatalogInstall.Refusal(def) is string why) { Info($"{group.Name}: no new installation – {why}."); return; }
         // Unwanted software is never installed new: rule on the name, or any installation of the app marked unwanted (review M9-09)
         if (group.Rows.Any(r => r.Entry.Status == SoftwareStatus.Blocked) || _catalog.BlockedFor(group.Name, group.Publisher) != null)
-        { Info($"{group.Name} steht auf der Liste unerwünschter Software – keine Neuinstallation."); return; }
+        { Info($"{group.Name} is on the unwanted software list – no new installation."); return; }
         var template = CatalogInstall.Template(def!, Servers.SelectMany(s => s.Software), requireUri: !IsDemo);
         if (template == null)
         {
-            Info($"Für {group.Name} ist keine Quelle für {CatalogInstall.NewArch} bekannt. Erst „Updates prüfen“" +
-                 (RepoRetention.UsesArch(def) ? $" (die Quelle hängt von der Architektur ab; nötig ist eine {CatalogInstall.NewArch}-Installation im Inventar)." : "."));
+            Info($"No source for {CatalogInstall.NewArch} is known for {group.Name}. Run “Check for updates” first" +
+                 (RepoRetention.UsesArch(def) ? $" (the source depends on the architecture; an {CatalogInstall.NewArch} installation in the inventory is needed)." : "."));
             return;
         }
         var version = template.LatestVersion!;

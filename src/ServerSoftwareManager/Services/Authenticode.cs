@@ -92,8 +92,8 @@ public static class Authenticode
 
             var signer = SignerOf(path);
             return hr == 0
-                ? new Result(true, signer, "Signatur gültig")
-                : new Result(false, signer, hr == TRUST_E_NOSIGNATURE ? "nicht signiert" : $"Signatur ungültig (0x{hr:X8})") { NoSignature = hr == TRUST_E_NOSIGNATURE && signer == null };
+                ? new Result(true, signer, "signature valid")
+                : new Result(false, signer, hr == TRUST_E_NOSIGNATURE ? "not signed" : $"signature invalid (0x{hr:X8})") { NoSignature = hr == TRUST_E_NOSIGNATURE && signer == null };
         }
         finally
         {

@@ -14,11 +14,11 @@ public static class ManualServers
 
     public static string? Validate(string host, IEnumerable<ServerInfo> existing)
     {
-        if (string.IsNullOrWhiteSpace(host)) return "Hostname eingeben.";
-        if (!HostPattern.IsMatch(host)) return "Ungültiger Hostname. Erlaubt: Buchstaben, Ziffern, Bindestrich, Punkt.";
+        if (string.IsNullOrWhiteSpace(host)) return "Enter a host name.";
+        if (!HostPattern.IsMatch(host)) return "Invalid host name. Allowed: letters, digits, hyphen, dot.";
         if (existing.Any(s => string.Equals(s.Name, host, StringComparison.OrdinalIgnoreCase)
                               || string.Equals(s.HostName, host, StringComparison.OrdinalIgnoreCase)))
-            return "Server ist schon in der Liste.";
+            return "The server is already in the list.";
         return null;
     }
 
@@ -31,7 +31,7 @@ public static class ManualServers
         }
         catch (Exception ex)
         {
-            Log.Error($"manual-servers.json nicht lesbar ({FilePath})", ex);
+            Log.Error($"manual-servers.json not readable ({FilePath})", ex);
         }
         return new List<string>();
     }

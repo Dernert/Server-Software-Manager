@@ -92,12 +92,12 @@ public sealed class MaintenanceWindow
     [JsonIgnore]
     public string StatusText => Status switch
     {
-        WindowStatus.Planned => "geplant",
-        WindowStatus.Running => "läuft",
-        WindowStatus.Done => "fertig",
-        WindowStatus.DoneWithErrors => "mit Fehlern",
-        WindowStatus.Missed => "verpasst",
-        _ => "fehlgeschlagen",
+        WindowStatus.Planned => "planned",
+        WindowStatus.Running => "running",
+        WindowStatus.Done => "done",
+        WindowStatus.DoneWithErrors => "with errors",
+        WindowStatus.Missed => "missed",
+        _ => "failed",
     };
 
     [JsonIgnore]
@@ -105,14 +105,14 @@ public sealed class MaintenanceWindow
     {
         get
         {
-            var items = $"{ServerCount} Server · {Items.Count} Software · {Updates.Count} Windows Updates" + (RebootHosts.Count > 0 ? $" · Neustart: {RebootHosts.Count}" : "");
+            var items = $"{ServerCount} servers · {Items.Count} software · {Updates.Count} Windows Updates" + (RebootHosts.Count > 0 ? $" · restart: {RebootHosts.Count}" : "");
             if (Status is WindowStatus.Planned or WindowStatus.Running) return items;
             if (Error != null && Results.Count == 0) return items + " · " + Error;
             var ok = Results.Count(r => r.Outcome == "installed");
             var total = TotalCount;
             var skipped = Results.Count(r => r.Outcome == "skipped");
-            return $"{ok} von {total} installiert" + (skipped > 0 ? $" · {skipped} übersprungen" : "")
-                   + (Results.Count(r => r.Outcome == "failed") is int f and > 0 ? $" · {f} Fehler" : "");
+            return $"{ok} of {total} installed" + (skipped > 0 ? $" · {skipped} skipped" : "")
+                   + (Results.Count(r => r.Outcome == "failed") is int f and > 0 ? $" · {f} errors" : "");
         }
     }
 }
@@ -165,7 +165,7 @@ public static class MaintenanceWindowStore
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(m)))).ToLowerInvariant();
 
     public static string PathFor(string id) =>
-        IsValidId(id) ? Path.Combine(Dir, id + ".json") : throw new ArgumentException("ungültige Fenster-ID");
+        IsValidId(id) ? Path.Combine(Dir, id + ".json") : throw new ArgumentException("invalid window ID");
 
     public static void Save(MaintenanceWindow w)
     {
@@ -197,7 +197,7 @@ public static class MaintenanceWindowStore
             }
             catch (Exception ex)
             {
-                Log.Error($"Wartungsfenster {Path.GetFileName(f)} unlesbar", ex);
+                Log.Error($"Maintenance window {Path.GetFileName(f)} unreadable", ex);
             }
         }
         return list.OrderByDescending(w => w.Start).ToList();
@@ -226,10 +226,10 @@ public static class MaintenanceWindowStore
     /// <summary>Planning rules (pure): start in the future, end after the start and at most 24 h later, at least one item.</summary>
     public static string? PlanError(DateTime start, DateTime latestEnd, int items, DateTime now)
     {
-        if (items == 0) return "nichts ausgewählt";
-        if (start <= now.AddMinutes(5)) return "Start muss mindestens 5 Minuten in der Zukunft liegen";
-        if (latestEnd <= start) return "„Spätestens bis“ muss nach dem Start liegen";
-        if (latestEnd - start > TimeSpan.FromHours(24)) return "Fenster höchstens 24 Stunden";
+        if (items == 0) return "nothing selected";
+        if (start <= now.AddMinutes(5)) return "the start must be at least 5 minutes in the future";
+        if (latestEnd <= start) return "“Latest start” must be after the start";
+        if (latestEnd - start > TimeSpan.FromHours(24)) return "window at most 24 hours";
         return null;
     }
 
@@ -239,11 +239,11 @@ public static class MaintenanceWindowStore
     /// </summary>
     public static string? RunRefusal(MaintenanceWindow w, DateTime now)
     {
-        if (w.Status != WindowStatus.Planned || w.RunStarted != null) return $"Status „{w.StatusText}“: kein zweiter Lauf";
-        if (now < w.Start.AddMinutes(-5)) return $"zu früh (Start {w.Start:dd.MM.yyyy HH:mm})";
-        if (now > w.LatestEnd) return $"nach „Spätestens bis“ ({w.LatestEnd:dd.MM.yyyy HH:mm})";
-        if (w.Items.Count == 0 && w.Updates.Count == 0) return "keine Installationen geplant";
-        if (w.Updates.Any(u => !UpdateInstallService.IsValidUpdateId(u.UpdateId))) return "ungültige Update-ID im Plan";
+        if (w.Status != WindowStatus.Planned || w.RunStarted != null) return $"Status “{w.StatusText}”: no second run";
+        if (now < w.Start.AddMinutes(-5)) return $"too early (start {w.Start:yyyy-MM-dd HH:mm})";
+        if (now > w.LatestEnd) return $"after “Latest start” ({w.LatestEnd:yyyy-MM-dd HH:mm})";
+        if (w.Items.Count == 0 && w.Updates.Count == 0) return "no installations planned";
+        if (w.Updates.Any(u => !UpdateInstallService.IsValidUpdateId(u.UpdateId))) return "invalid update ID in the plan";
         return null;
     }
 

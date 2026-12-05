@@ -20,7 +20,7 @@ public sealed record EolInfo(string Product, string ProductLabel, EolRelease Rel
         !Reached(today) && Release.EolFrom is DateTime d && (d.Date - today.Date).TotalDays <= warnDays;
 
     /// <summary>Kurztext für Tabellen: Datum, "beendet" oder "offen".</summary>
-    public string DateText => Release.EolFrom is DateTime d ? d.ToString("dd.MM.yyyy") : Release.IsEol ? "beendet" : "offen";
+    public string DateText => Release.EolFrom is DateTime d ? d.ToString("yyyy-MM-dd") : Release.IsEol ? "ended" : "open";
 
     public string Describe(DateTime today)
     {
@@ -28,10 +28,10 @@ public sealed record EolInfo(string Product, string ProductLabel, EolRelease Rel
         var label = Release.Label ?? Release.Name;
         var name = char.IsDigit(label.FirstOrDefault()) ? $"{ProductLabel} {label}" : label;
         var text = Reached(today)
-            ? $"{name}: Support beendet" + (Release.EolFrom is DateTime d ? $" seit {d:dd.MM.yyyy}" : "")
-            : Release.EolFrom is DateTime e ? $"{name}: Support bis {e:dd.MM.yyyy}" : $"{name}: kein Supportende angekündigt";
-        if (Release.EoesFrom is DateTime x && x.Date > today.Date) text += $" · erweiterter Support (kostenpflichtig) bis {x:dd.MM.yyyy}";
-        return text + " · Quelle endoflife.date";
+            ? $"{name}: support ended" + (Release.EolFrom is DateTime d ? $" on {d:yyyy-MM-dd}" : "")
+            : Release.EolFrom is DateTime e ? $"{name}: support until {e:yyyy-MM-dd}" : $"{name}: no end of support announced";
+        if (Release.EoesFrom is DateTime x && x.Date > today.Date) text += $" · extended support (paid) until {x:yyyy-MM-dd}";
+        return text + " · source endoflife.date";
     }
 }
 
@@ -79,7 +79,7 @@ public sealed class EolService : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Error("EOL-Cache nicht lesbar", ex);
+            Log.Error("EOL cache not readable", ex);
         }
     }
 
@@ -106,7 +106,7 @@ public sealed class EolService : IDisposable
             ct.ThrowIfCancellationRequested();
             if (!ProductName.IsMatch(product))
             {
-                errors.Add($"{product}: ungültiger Produktname");
+                errors.Add($"{product}: invalid product name");
                 continue;
             }
             var path = CachePath(product);
@@ -120,13 +120,13 @@ public sealed class EolService : IDisposable
             {
                 var url = (s.EolApiUrl ?? "").Replace("{product}", Uri.EscapeDataString(product), StringComparison.OrdinalIgnoreCase);
                 if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps)
-                    throw new InvalidOperationException($"EolApiUrl muss eine https-Adresse sein: {s.EolApiUrl}");
+                    throw new InvalidOperationException($"EolApiUrl must be an https address: {s.EolApiUrl}");
                 using var resp = await _http.GetAsync(u, ct);
                 if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
-                    throw new InvalidDataException("Produkt bei endoflife.date unbekannt");
+                    throw new InvalidDataException("product unknown at endoflife.date");
                 resp.EnsureSuccessStatusCode();
                 var json = await resp.Content.ReadAsStringAsync(ct);
-                if (!TryLoad(product, json)) throw new InvalidDataException("unerwartetes Format");
+                if (!TryLoad(product, json)) throw new InvalidDataException("unexpected format");
                 Directory.CreateDirectory(CacheDir);
                 var tmp = path + ".tmp";
                 await File.WriteAllTextAsync(tmp, json, ct);
@@ -139,14 +139,14 @@ public sealed class EolService : IDisposable
             }
             catch (Exception ex)
             {
-                Log.Error($"endoflife.date {product} laden fehlgeschlagen", ex);
+                Log.Error($"endoflife.date {product} load failed", ex);
                 errors.Add($"{product}: {ex.Message}");
                 if (!_products.ContainsKey(product) && File.Exists(path)) TryLoad(product, File.ReadAllText(path));
             }
         }
         LastErrors = errors.Count;   // M7-01: source errors for the exit code
-        var text = $"Supportende: {fresh} geladen, {cached} aus Cache";
-        if (errors.Count > 0) text += $", {errors.Count} Fehler ({string.Join("; ", errors)})";
+        var text = $"End of support: {fresh} loaded, {cached} from cache";
+        if (errors.Count > 0) text += $", {errors.Count} errors ({string.Join("; ", errors)})";
         Log.Info(text);
         return text;
     }
@@ -179,7 +179,7 @@ public sealed class EolService : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Error($"endoflife.date {product}: Antwort nicht lesbar", ex);
+            Log.Error($"endoflife.date {product}: answer not readable", ex);
             return false;
         }
     }

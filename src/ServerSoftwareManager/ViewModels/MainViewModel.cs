@@ -41,17 +41,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<KeyValuePair<ServerFilterMode, string>> ServerFilterOptions { get; } = new[]
     {
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.All, "Alle"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Outdated, "Nur mit veralteter Software"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Errors, "Nur mit Scan-Fehlern"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Unreachable, "Nur nicht erreichbar"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Manual, "Nur manuell ergänzt"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.PatchCritical, "Patchstand kritisch"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.SecurityUpdates, "Sicherheitsupdates fehlen"),   // M15-02
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.RebootPending, "Neustart ausstehend"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.LowDisk, "Speicher knapp"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.SqlOutdated, "SQL Server veraltet"),
-        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Blocked, "Nur mit unerwünschter Software"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.All, "All"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Outdated, "Only with outdated software"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Errors, "Only with scan errors"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Unreachable, "Only unreachable"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Manual, "Only added by hand"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.PatchCritical, "Patch level critical"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.SecurityUpdates, "Security updates missing"),   // M15-02
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.RebootPending, "Restart pending"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.LowDisk, "Low disk space"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.SqlOutdated, "SQL Server outdated"),
+        new KeyValuePair<ServerFilterMode, string>(ServerFilterMode.Blocked, "Only with unwanted software"),
     };
 
     public bool IsDemo { get; }
@@ -114,8 +114,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AuditLog.EventSource = _settings.AuditEventSource;
         AuditLog.WriteFailed += msg => Application.Current?.Dispatcher.BeginInvoke(() => StatusText = msg);
         DomainText = IsDemo
-            ? "demo.local (Testdaten)"
-            : (domain ?? _settings.DomainController ?? "Domäne unbekannt") +
+            ? "demo.local (test data)"
+            : (domain ?? _settings.DomainController ?? "Domain unknown") +
               (string.IsNullOrWhiteSpace(_settings.SearchBase) ? "" : " · " + _settings.SearchBase);
 
         LoadAdCommand = new RelayCommand(LoadAdAsync, () => !IsBusy);
@@ -185,17 +185,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SelectedServer = FirstServer();
             RebuildSoftwareGroups();
         }
-        Log.Info($"apps.json: {_catalog.Apps.Count} Zuordnungen");
+        Log.Info($"apps.json: {_catalog.Apps.Count} mappings");
 
         StatusText = IsDemo
-            ? "Demo-Modus: PC ist nicht in einer Domäne. \"AD laden\" lädt Testdaten."
+            ? "Demo mode: this PC is not in a domain. \"Load AD\" loads test data."
             : Servers.Count > 0
-                ? $"Letzter Stand geladen: {Servers.Count} Server. \"AD laden\" aktualisiert die Liste."
-                : "Bereit. \"AD laden\" holt die Serverliste vom Domain Controller.";
+                ? $"Last state loaded: {Servers.Count} servers. \"Load AD\" refreshes the list."
+                : "Ready. \"Load AD\" gets the server list from the domain controller.";
         ApplyHistoryReboot();   // pending reboots from the history right after start (review M6-04)
         RefreshKpis();
         RefreshPackages();
-        Log.Info($"Start. Demo={IsDemo}, Domäne={domain ?? "-"}, Server aus Cache={Servers.Count}");
+        Log.Info($"Start. Demo={IsDemo}, domain={domain ?? "-"}, servers from cache={Servers.Count}");
     }
 
     // ---------- Zustand ----------
@@ -210,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public List<MissingUpdate> UpdateRows { get; private set; } = new();
 
     private string _updateClassFilter = "";
-    /// <summary>Short class name ("Sicherheit", …) or "" for all; kept when switching servers.</summary>
+    /// <summary>Short class name ("Security", …) or "" for all; kept when switching servers.</summary>
     public string UpdateClassFilter { get => _updateClassFilter; set { if (Set(ref _updateClassFilter, value ?? "")) RefreshUpdateRows(); } }
 
     public void RefreshUpdateRows()
@@ -356,11 +356,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         "clients" => "Clients",
         "software" => "Software",
-        "packages" => "Pakete",
-        "history" => "Verlauf",
-        "windows" => "Wartungsfenster",
+        "packages" => "Packages",
+        "history" => "History",
+        "windows" => "Maintenance windows",
         "sql" => "SQL Server",
-        _ => "Server",
+        _ => "Servers",
     };
     public bool IsServerPage { get => Page == "server"; set { if (value) Page = "server"; } }
     public bool IsClientPage { get => Page == "clients"; set { if (value) Page = "clients"; } }   // F-12
@@ -369,7 +369,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string _listPage = "server";
     /// <summary>Which kind the list shows ("server" or "clients"); stays when another page is open.</summary>
     public string ListPage => _listPage;
-    public string ServerFilterHint => _listPage == "clients" ? "Clients filtern" : "Server filtern";
+    public string ServerFilterHint => _listPage == "clients" ? "Filter clients" : "Filter servers";
     public bool IsSoftwarePage { get => Page == "software"; set { if (value) Page = "software"; } }
     public bool IsSqlPage { get => Page == "sql"; set { if (value) Page = "sql"; } }
 
@@ -417,20 +417,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             .Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
         KpiServers = all.Count.ToString();
-        KpiServersSub = all.Count == 0 ? "\"AD laden\" holt die Liste" : (all.Count(s => s.IsClient) is int cl and > 0 ? $"davon {cl} Clients · " : "")   // M19
-                        + $"{winrm} per WinRM erreichbar";
+        KpiServersSub = all.Count == 0 ? "\"Load AD\" gets the list" : (all.Count(s => s.IsClient) is int cl and > 0 ? $"{cl} of them clients · " : "")   // M19
+                        + $"{winrm} reachable via WinRM";
         KpiOutdated = outdated.ToString();
-        KpiOutdatedSub = $"auf {outdatedServers} Servern" + (eolSw + eolOs > 0 ? $" · {eolSw + eolOs} ohne Support" : "")
-                         + (blocked > 0 ? $" · {blocked} unerwünscht" : "");   // M6-08
+        KpiOutdatedSub = $"on {outdatedServers} servers" + (eolSw + eolOs > 0 ? $" · {eolSw + eolOs} out of support" : "")
+                         + (blocked > 0 ? $" · {blocked} unwanted" : "");   // M6-08
         KpiOffline = off.ToString();
-        KpiOfflineSub = rpc > 0 ? $"{rpc} nur RPC/SMB" : "alle anderen erreichbar";
+        KpiOfflineSub = rpc > 0 ? $"{rpc} RPC/SMB only" : "all others reachable";
         // M15-02: the fourth card counts missing security updates; the old patch age stays in the sub line
         var (secMissing, secDevices, searched) = WindowsUpdateService.Kpi(all.Select(s => s.WindowsUpdates));
         KpiPatch = searched == 0 ? "–" : secMissing.ToString();
-        KpiPatchSub = (searched == 0 ? (all.Any(s => s.WindowsUpdates != null) ? "Suche fehlgeschlagen, keine Daten" : "noch nicht gesucht (Daten holen ▾)")
-                                     : $"auf {secDevices} Geräten")
-                      + (patch > 0 ? $" · {patch}× Patchstand > {ServerInfo.PatchCriticalDays} Tage" : "")
-                      + (reboot > 0 ? $" · {reboot}× Neustart offen" : "");
+        KpiPatchSub = (searched == 0 ? (all.Any(s => s.WindowsUpdates != null) ? "Search failed, no data" : "not searched yet (Collect data ▾)")
+                                     : $"on {secDevices} devices")
+                      + (patch > 0 ? $" · {patch}× patch level > {ServerInfo.PatchCriticalDays} days" : "")
+                      + (reboot > 0 ? $" · {reboot}× restart pending" : "");
         var clients = all.Count(s => s.IsClient);
         NavServers = all.Count - clients > 0 ? (all.Count - clients).ToString() : "";
         NavClients = clients > 0 ? clients.ToString() : "";
@@ -439,7 +439,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (!HasClients && Page == "clients") Page = "server";
         NavSoftware = SoftwareGroups.Count > 0 ? SoftwareGroups.Count.ToString() : "";
         NavSql = SqlRows.Count > 0 ? SqlRows.Count.ToString() : "";
-        NavMapping = unmapped > 0 ? $"{unmapped} offen" : "";
+        NavMapping = unmapped > 0 ? $"{unmapped} open" : "";
         UpdatePackageCounts();
         foreach (var p in new[] { nameof(KpiServers), nameof(KpiServersSub), nameof(KpiOutdated), nameof(KpiOutdatedSub),
                      nameof(KpiOffline), nameof(KpiOfflineSub), nameof(KpiPatch), nameof(KpiPatchSub),
@@ -454,8 +454,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool CanCancel => _cts != null && !_cts.IsCancellationRequested;
 
     public string IdentityText => _cred == null
-        ? $"Als: {Environment.UserDomainName}\\{Environment.UserName}"
-        : $"Als: {_cred.UserName}";
+        ? $"As: {Environment.UserDomainName}\\{Environment.UserName}"
+        : $"As: {_cred.UserName}";
 
     public bool HasAlternateCredential => _cred != null;
 
@@ -527,7 +527,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ApplyPilot(list);   // M6-09
     }
 
-    /// <summary>M6-04: installs with 3010/1641 after the last boot count as "Neustart ausstehend" (display only).</summary>
+    /// <summary>M6-04: installs with 3010/1641 after the last boot count as "Restart pending" (display only).</summary>
     private void ApplyHistoryReboot()
     {
         if (IsDemo) return;
@@ -575,12 +575,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             _inventoryStamp = await Task.Run(() => InventoryStore.Save(snapshot!, seen));
-            AuditLog.Write("inventory-conflict", null, null, "überschrieben", null);
+            AuditLog.Write("inventory-conflict", null, null, "overwritten", null);
             return true;
         }
         catch (Exception ex)
         {
-            AuditLog.Write("inventory-conflict", null, null, "Fehler", ex.Message);
+            AuditLog.Write("inventory-conflict", null, null, "error", ex.Message);
             ReportInventorySaveFailure(ex);
             return false;
         }
@@ -597,14 +597,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (_inventoryConflictDeclined) return false;
         var yes = Dialog.Ask(
-            "Das Inventar wurde seit dem Start von einem anderen Lauf geändert (z. B. Wartungsfenster oder geplanter Scan)." +
-            $"{Environment.NewLine}{Environment.NewLine}Überschreiben speichert den Stand dieses Fensters. " +
-            "Behalten lässt die Datei unverändert; dieses Fenster speichert dann nicht mehr, bis das Tool neu gestartet ist.",
-            "Inventar geändert", "Überschreiben", "Behalten", DialogTone.Warn);
+            "Another run changed the inventory since the start (e.g. maintenance window or scheduled scan)." +
+            $"{Environment.NewLine}{Environment.NewLine}Overwrite saves the state of this window. " +
+            "Keep leaves the file unchanged; this window then stops saving until the tool is restarted.",
+            "Inventory changed", "Overwrite", "Keep", DialogTone.Warn);
         if (!yes)
         {
             _inventoryConflictDeclined = true;
-            AuditLog.Write("inventory-conflict", null, null, "behalten", null);
+            AuditLog.Write("inventory-conflict", null, null, "kept", null);
         }
         return yes;
     }
@@ -618,24 +618,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var current = InventoryStore.CurrentStamp();
         if (current == _inventoryStamp) return _inventoryStamp;
         if (!ConfirmInventoryOverwrite())
-            throw new InventoryStore.ConflictException("Das Inventar wurde inzwischen von einem anderen Lauf geändert.", current);
+            throw new InventoryStore.ConflictException("Another run has changed the inventory meanwhile.", current);
         return current;
     }
 
     private void ReportInventorySaveFailure(Exception ex)
     {
-        Log.Error("Inventar speichern fehlgeschlagen", ex);
+        Log.Error("Saving the inventory failed", ex);
         _inventorySaveFailed = true;
         StatusText = ex is InventoryStore.ConflictException
-            ? "Inventar nicht gespeichert: ein anderer Lauf hat es geändert. Tool neu starten, um den neuen Stand zu laden."
-            : $"Speichern fehlgeschlagen: {ex.Message}";
+            ? "Inventory not saved: another run changed it. Restart the tool to load the new state."
+            : $"Save failed: {ex.Message}";
     }
 
     // ---------- Ereignisprotokolle (M18) ----------
 
-    public static IReadOnlyList<string> EventLevelFilters { get; } = new[] { "Alle Stufen", "Kritisch und Fehler", "Warnungen", "Sicherheit" };
+    public static IReadOnlyList<string> EventLevelFilters { get; } = new[] { "All levels", "Critical and error", "Warnings", "Security" };
 
-    private string _eventLevelFilter = "Alle Stufen";
+    private string _eventLevelFilter = "All levels";
     public string EventLevelFilter { get => _eventLevelFilter; set { if (Set(ref _eventLevelFilter, value)) RefreshEventRows(); } }
 
     private string _eventSearch = "";
@@ -661,9 +661,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (!ShowIgnoredEvents) rows = rows.Where(g => !g.Ignored);
         rows = EventLevelFilter switch
         {
-            "Kritisch und Fehler" => rows.Where(g => g.Level is 1 or 2),
-            "Warnungen" => rows.Where(g => g.Level == 3),
-            "Sicherheit" => rows.Where(g => g.Level == 0),
+            "Critical and error" => rows.Where(g => g.Level is 1 or 2),
+            "Warnings" => rows.Where(g => g.Level == 3),
+            "Security" => rows.Where(g => g.Level == 0),
             _ => rows,
         };
         var q = EventSearch.Trim();
@@ -691,7 +691,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             foreach (var s in readable) s.IsReadingEvents = true;
             ProgressMax = Math.Max(1, readable.Count);
             ProgressValue = 0;
-            StatusText = $"Lese Ereignisprotokolle ({_settings.EventDays} Tage) …";
+            StatusText = $"Reading event logs ({_settings.EventDays} days) …";
 
             Task pendingSave = Task.CompletedTask;
             var progress = new Progress<(ServerInfo Server, EventSnapshot Result)>(r =>
@@ -713,7 +713,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                         CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 if (snap.Error == null) ok++; else failed++;
                 ProgressValue = ++done;
-                StatusText = $"Lese Ereignisprotokolle … {done}/{readable.Count}";
+                StatusText = $"Reading event logs … {done}/{readable.Count}";
                 if (srv == SelectedServer) RefreshEventRows();
             });
 
@@ -730,13 +730,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 s.RefreshEvents();
             }
             var crit = readable.Sum(s => s.EventCritical);
-            StatusText = (ct.IsCancellationRequested ? "Ereignisse abgebrochen · " : $"Ereignisse {DateTime.Now:HH:mm} · ") +
-                         $"{ok} ok · {failed} Fehler · {skipped} nicht erreichbar · {crit} kritische Einträge";
+            StatusText = (ct.IsCancellationRequested ? "Events cancelled · " : $"Events {DateTime.Now:HH:mm} · ") +
+                         $"{ok} ok · {failed} errors · {skipped} unreachable · {crit} critical entries";
             Log.Info(StatusText);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Ereignisse abgebrochen (während der Erreichbarkeitsprüfung).";
+            StatusText = "Events cancelled (during the reachability check).";
         }
         finally
         {
@@ -766,7 +766,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             foreach (var s in searchable) s.IsSearchingUpdates = true;
             ProgressMax = Math.Max(1, searchable.Count);
             ProgressValue = 0;
-            StatusText = "Suche fehlende Windows Updates (kann einige Minuten dauern) …";
+            StatusText = "Searching missing Windows Updates (can take a few minutes) …";
 
             Task pendingSave = Task.CompletedTask;
             var progress = new Progress<(ServerInfo Server, UpdateSnapshot Result)>(r =>
@@ -787,10 +787,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 pendingSave = pendingSave.ContinueWith(_ =>
                 {
                     if (!IsDemo) WindowsUpdateService.Save(srv, snap);
-                    AuditLog.Write("updates-search", srv.Name, null, snap.Error == null ? "ok" : "Fehler", WindowsUpdateService.Summary(snap));
+                    AuditLog.Write("updates-search", srv.Name, null, snap.Error == null ? "ok" : "error", WindowsUpdateService.Summary(snap));
                 }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 ProgressValue = ++done;
-                StatusText = $"Suche Windows Updates … {done}/{searchable.Count}";
+                StatusText = $"Searching Windows Updates … {done}/{searchable.Count}";
             });
 
             var reported = IsDemo
@@ -801,13 +801,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             var missing = searchable.Sum(s => s.WindowsUpdates?.Updates.Count ?? 0);
             var security = searchable.Sum(s => s.WindowsUpdates?.SecurityCount ?? 0);
-            StatusText = (ct.IsCancellationRequested ? "Windows-Update-Suche abgebrochen · " : $"Windows Updates {DateTime.Now:HH:mm} · ") +
-                         $"{ok} ok · {failed} Fehler · {skipped} nicht per WinRM erreichbar · {missing} fehlend, davon {security} Sicherheit";
+            StatusText = (ct.IsCancellationRequested ? "Windows Update search cancelled · " : $"Windows Updates {DateTime.Now:HH:mm} · ") +
+                         $"{ok} ok · {failed} errors · {skipped} not reachable via WinRM · {missing} missing, {security} of them security";
             Log.Info(StatusText);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Windows-Update-Suche abgebrochen (während der Erreichbarkeitsprüfung).";
+            StatusText = "Windows Update search cancelled (during the reachability check).";
         }
         finally
         {
@@ -853,7 +853,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await CheckReachabilityAsync(req.Select(r => r.Server).Where(s => s.Status == ServerStatus.Unknown).ToList(), ct);
-            StatusText = "Prüfe Server vor der Update-Installation …";
+            StatusText = "Checking servers before the update installation …";
             var opt = new PreInstallOptions { MinFreeBytes = (long)(Math.Max(0, _settings.MinFreeGb) * 1073741824) };
             var jobs = new List<UpdateInstallJob>();
             var rebootJobs = new List<(UpdateInstallJob Job, string Reason)>();
@@ -863,34 +863,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ct.ThrowIfCancellationRequested();
                 var list = ups.Where(u => u.CanInstall).ToList();
                 var why = UpdateInstallService.TargetSkipReason(srv, IsDemo, LocalHost.IsElevated);
-                if (why == null && list.Count == 0) why = "keine installierbaren Updates (Update-ID fehlt, erneut suchen)";
+                if (why == null && list.Count == 0) why = "no installable updates (update ID missing, search again)";
                 if (why != null) { skipped.Add((srv, ups.Count, why)); continue; }
                 var facts = IsDemo ? DemoData.PreInstallFacts(srv)
                     : await PreInstallCheck.CollectAsync(srv, Array.Empty<string>(), _settings, _cred, ct);
                 var d = UpdateInstallService.Precheck(facts, UpdateInstallService.TotalSize(list), opt);
                 var job = new UpdateInstallJob(srv, list);
                 if (d.Install) jobs.Add(job);
-                else if (d.RebootOnly) rebootJobs.Add((job, d.Reason ?? "Neustart ausstehend"));
-                else skipped.Add((srv, list.Count, d.Reason ?? "Prüfung fehlgeschlagen"));
+                else if (d.RebootOnly) rebootJobs.Add((job, d.Reason ?? "Restart pending"));
+                else skipped.Add((srv, list.Count, d.Reason ?? "Check failed"));
             }
 
             string Item(UpdateInstallJob j) =>
-                $"{j.Server.Name} · {UpdatesText(j.Updates.Count)} ({KbList(j.Updates)})" + (j.Updates.Any(u => u.RebootRequired) ? " · Neustart möglich" : "");
-            var lines = jobs.Select(j => new ResultLine(DialogTone.Info, "Wird installiert", Item(j)))
-                .Concat(rebootJobs.Select(r => new ResultLine(DialogTone.Warn, r.Reason + " – nur mit Häkchen unten", Item(r.Job))))
+                $"{j.Server.Name} · {UpdatesText(j.Updates.Count)} ({KbList(j.Updates)})" + (j.Updates.Any(u => u.RebootRequired) ? " · restart possible" : "");
+            var lines = jobs.Select(j => new ResultLine(DialogTone.Info, "Will be installed", Item(j)))
+                .Concat(rebootJobs.Select(r => new ResultLine(DialogTone.Warn, r.Reason + " – only with the tick below", Item(r.Job))))
                 .Concat(skipped.Select(s => new ResultLine(DialogTone.Neutral, s.Reason, $"{s.Server.Name} · {UpdatesText(s.Count)}")))
                 .ToList();
-            foreach (var s in skipped) AuditUpdates("updates-install-skip", s.Server.Name, null, "übersprungen", s.Reason);
+            foreach (var s in skipped) AuditUpdates("updates-install-skip", s.Server.Name, null, "skipped", s.Reason);
 
             if (jobs.Count == 0 && rebootJobs.Count == 0)
             {
                 Dialog.Show(new DialogContent
                 {
-                    Title = "Keine Windows Updates installierbar",
+                    Title = "No Windows Updates installable",
                     Tone = DialogTone.Warn,
                     Groups = ResultGroups.Group(lines),
                 });
-                StatusText = "Windows Updates: nichts zu installieren.";
+                StatusText = "Windows Updates: nothing to install.";
                 return;
             }
 
@@ -899,47 +899,47 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var size = WindowsUpdateService.SizeText(all.Sum(j => UpdateInstallService.TotalSize(j.Updates)));
             var confirm = new DialogContent
             {
-                Title = "Windows Updates installieren?",
-                Subtitle = $"{all.Count} Server · {UpdatesText(total)}" + (size.Length > 0 ? $" · {size} Download" : ""),
+                Title = "Install Windows Updates?",
+                Subtitle = $"{all.Count} servers · {UpdatesText(total)}" + (size.Length > 0 ? $" · {size} Download" : ""),
                 Tone = DialogTone.Question,
-                Text = "Die Updates werden auf dem Server über eine einmalige geplante Aufgabe (SYSTEM) geladen und installiert. " +
-                       "Das Tool startet keinen Neustart. Eine laufende Installation wird nicht abgebrochen.",
+                Text = "The updates are downloaded and installed on the server by a one-time scheduled task (SYSTEM). " +
+                       "The tool starts no restart. A running installation is not cancelled.",
                 Groups = ResultGroups.Group(lines),
-                Option = rebootJobs.Count > 0 ? "Trotz ausstehendem Neustart installieren" : null,
+                Option = rebootJobs.Count > 0 ? "Install despite a pending restart" : null,
                 Yes = "Installieren",
             };
             if (!Dialog.Show(confirm))
             {
-                StatusText = "Windows-Update-Installation abgebrochen.";
+                StatusText = "Windows Update installation cancelled.";
                 return;
             }
             run = jobs.ToList();
             if (confirm.OptionChecked)
             {
                 run.AddRange(rebootJobs.Select(r => r.Job));
-                AuditUpdates("updates-install-reboot-override", null, string.Join(", ", rebootJobs.Select(r => r.Job.Server.Name)), "trotz Neustart");
+                AuditUpdates("updates-install-reboot-override", null, string.Join(", ", rebootJobs.Select(r => r.Job.Server.Name)), "despite restart");
             }
             else
-                foreach (var r in rebootJobs) AuditUpdates("updates-install-skip", r.Job.Server.Name, KbList(r.Job.Updates, 50), "übersprungen", r.Reason);
+                foreach (var r in rebootJobs) AuditUpdates("updates-install-skip", r.Job.Server.Name, KbList(r.Job.Updates, 50), "skipped", r.Reason);
             if (run.Count == 0)
             {
-                StatusText = "Windows Updates: nichts installiert (alle Server mit ausstehendem Neustart).";
+                StatusText = "Windows Updates: nothing installed (all servers have a pending restart).";
                 return;
             }
-            foreach (var j in run) AuditUpdates("updates-install-approved", j.Server.Name, KbList(j.Updates, 50), "bestätigt");
+            foreach (var j in run) AuditUpdates("updates-install-approved", j.Server.Name, KbList(j.Updates, 50), "confirmed");
 
             ProgressMax = run.Count;
             ProgressValue = 0;
-            StatusText = $"Installiere Windows Updates auf {run.Count} Server{(run.Count == 1 ? "" : "n")} … (kann lange dauern, kein Neustart)";
+            StatusText = $"Installing Windows Updates on {run.Count} server{(run.Count == 1 ? "" : "s")} … (can take long, no restart)";
             var progress = new Progress<UpdateInstallResult>(r =>
             {
                 results.Add(r);
                 ProgressValue = results.Count;
-                StatusText = $"Windows Updates installieren … {results.Count}/{run.Count}";
+                StatusText = $"Installing Windows Updates … {results.Count}/{run.Count}";
                 var detail = r.Error ?? string.Join("; ", r.Items.Select(i => $"{(i.Kb.Length > 0 ? i.Kb : i.Id)}: {i.Outcome}{(i.Detail != null ? " " + i.Detail : "")}"));
                 AuditUpdates("updates-install", r.Server.Name, KbList(r.Items.Select(i => new MissingUpdate { Kb = i.Kb, Title = i.Title }), 50),
-                    r.NotStarted ? "nicht ausgeführt" : r.Pending ? "offen" : r.Error != null ? "Fehler" : $"{r.InstalledCount}/{r.Items.Count} installiert" + (r.RebootRequired ? ", Neustart nötig" : ""),
-                    (r.RunId != null ? $"Lauf {r.RunId} · " : "") + detail);
+                    r.NotStarted ? "not run" : r.Pending ? "open" : r.Error != null ? "error" : $"{r.InstalledCount}/{r.Items.Count} installed" + (r.RebootRequired ? ", restart needed" : ""),
+                    (r.RunId != null ? $"Run {r.RunId} · " : "") + detail);
                 if (!IsDemo)
                 {
                     // This run is in the history now; its result file on the server is not reported again
@@ -947,7 +947,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     // Runs the server still keeps: written once, retried while the history lacks them (re-review M15-03)
                     foreach (var late in r.Late.Where(l => !UpdateInstallService.IsLateSeen(l.Run)))
                     {
-                        AuditUpdates("updates-install-late", r.Server.Name, $"Lauf {late.Run}", "nachgetragen", late.Text);
+                        AuditUpdates("updates-install-late", r.Server.Name, $"Run {late.Run}", "added later", late.Text);
                         UpdateInstallService.MarkLateSeen(late.Run);
                         r.LateShown.Add(late.Text);
                     }
@@ -959,7 +959,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Windows-Update-Installation abgebrochen (vor dem Start).";
+            StatusText = "Windows Update installation cancelled (before the start).";
         }
         finally
         {
@@ -978,7 +978,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var late = results.SelectMany(r => r.LateShown.Select(l => $"{r.Server.Name} · {l}")).ToList();
         var rebootServers = results.Where(r => r.RebootRequired || r.Items.Any(i => i.Outcome == UpdateOutcome.InstalledReboot)).Select(r => r.Server).Distinct().ToList();
         var reboot = rebootServers.Select(s => s.Name).ToList();
-        // M15-04: the confirmed WU result shows "Neustart ausstehend" and the reboot button at once (review M15-04)
+        // M15-04: the confirmed WU result shows "Restart pending" and the reboot button at once (review M15-04)
         foreach (var s in rebootServers.Where(s => s.SysInfo != null))
         {
             s.SysInfo!.RebootReasons ??= new();
@@ -987,20 +987,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         var minutes = (DateTime.Now - started).TotalMinutes;
         var notes = new List<(string, DialogTone)>();
-        if (reboot.Count > 0) notes.Add(($"Neustart nötig auf: {string.Join(", ", reboot)}. Das Tool startet keinen Neustart.", DialogTone.Warn));
-        if (results.Any(r => r.NotStarted)) notes.Add(("Nicht gestartete Server wurden nicht verändert.", DialogTone.Neutral));
+        if (reboot.Count > 0) notes.Add(($"Restart needed on: {string.Join(", ", reboot)}. The tool starts no restart.", DialogTone.Warn));
+        if (results.Any(r => r.NotStarted)) notes.Add(("Servers not started were not changed.", DialogTone.Neutral));
         if (results.Any(r => r.Pending))
-            notes.Add(("„Ergebnis offen“: der Server hat das Ende nicht bestätigt. Die Neusuche zeigt, was noch fehlt; das Ergebnis wird beim nächsten Lauf auf diesem Server im Verlauf nachgetragen.", DialogTone.Warn));
+            notes.Add(("“Result open”: the server did not confirm the end. The new search shows what is still missing; the result is added to the history on the next run on this server.", DialogTone.Warn));
         else if (results.Any(r => r.Items.Any(i => i.Outcome == UpdateOutcome.Unknown)))
-            notes.Add(("„Ergebnis offen“: Windows meldet „mit Fehlern beendet“. Die Neusuche zeigt, ob das Update noch fehlt.", DialogTone.Warn));
-        foreach (var l in late) notes.Add(("Nachgetragen aus einem früheren Lauf: " + l, DialogTone.Neutral));
-        StatusText = $"Windows Updates {DateTime.Now:HH:mm} · {installed} von {count} installiert · {failed} Fehler" + (reboot.Count > 0 ? $" · Neustart nötig: {reboot.Count}" : "");
+            notes.Add(("“Result open”: Windows reports “completed with errors”. The new search shows whether the update is still missing.", DialogTone.Warn));
+        foreach (var l in late) notes.Add(("Added from an earlier run: " + l, DialogTone.Neutral));
+        StatusText = $"Windows Updates {DateTime.Now:HH:mm} · {installed} of {count} installed · {failed} errors" + (reboot.Count > 0 ? $" · restart needed: {reboot.Count}" : "");
         Log.Info(StatusText);
         Dialog.Show(new DialogContent
         {
-            Title = $"Windows Updates: {installed} von {count} installiert",
-            Subtitle = $"{results.Select(r => r.Server.Name).Distinct().Count()} Server · Dauer {(minutes < 1 ? "unter 1 min" : $"{Math.Round(minutes)} min")}" +
-                       (ran.Count > 0 ? " · danach neu gesucht" : ""),
+            Title = $"Windows Updates: {installed} of {count} installed",
+            Subtitle = $"{results.Select(r => r.Server.Name).Distinct().Count()} servers · duration {(minutes < 1 ? "under 1 min" : $"{Math.Round(minutes)} min")}" +
+                       (ran.Count > 0 ? " · searched again afterwards" : ""),
             Tone = ResultGroups.Overall(failed, count - installed - failed),
             Groups = ResultGroups.Group(UpdateInstallService.ResultLines(results)),
             Notes = notes,
@@ -1013,12 +1013,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (SelectedEvent is not { } g) return Task.CompletedTask;
         var hide = Dialog.Ask(
-            $"Ereignis {g.Id} der Quelle \"{g.Provider}\" auf allen Servern ausblenden?{Environment.NewLine}{Environment.NewLine}" +
-            "Die Regel steht danach in config\\eventlogs.local.json und kann dort wieder entfernt werden.",
-            "Ereignis ausblenden", "Ausblenden");
+            $"Hide event {g.Id} of source \"{g.Provider}\" on all servers?{Environment.NewLine}{Environment.NewLine}" +
+            "The rule is then in config\\eventlogs.local.json and can be removed there again.",
+            "Hide event", "Hide");
         if (!hide) return Task.CompletedTask;
-        EventLogConfig.AddLocalIgnore(new EventIgnore { Provider = g.Provider, Id = g.Id, Note = $"ausgeblendet {DateTime.Now:dd.MM.yyyy} von {Environment.UserName}" });
-        AuditLog.Write("event-ignore", null, $"{g.Provider} {g.Id}", "gespeichert", @"config\eventlogs.local.json");
+        EventLogConfig.AddLocalIgnore(new EventIgnore { Provider = g.Provider, Id = g.Id, Note = $"hidden {DateTime.Now:yyyy-MM-dd} by {Environment.UserName}" });
+        AuditLog.Write("event-ignore", null, $"{g.Provider} {g.Id}", "saved", @"config\eventlogs.local.json");
         _eventConfig = EventLogConfig.Load();
         foreach (var s in Servers.Where(s => s.Events != null))
         {
@@ -1052,9 +1052,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _cts?.Cancel();
         _cancelRequested = true;
-        StatusText = "Abbruch angefordert … laufende Schritte werden noch beendet.";
+        StatusText = "Cancel requested … running steps are finished first.";
         OnPropertyChanged(nameof(CanCancel));
-        Log.Info("Abbruch durch Benutzer");
+        Log.Info("Cancelled by user");
         return Task.CompletedTask;
     }
 
@@ -1085,7 +1085,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Log.Error("Report öffnen fehlgeschlagen", ex);
+            Log.Error("Opening the report failed", ex);
         }
         return Task.CompletedTask;
     }
@@ -1096,12 +1096,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             Clipboard.SetText(text);
-            StatusText = $"{what} in die Zwischenablage kopiert.";
+            StatusText = $"{what} copied to the clipboard.";
         }
         catch (Exception ex)
         {
             // Zwischenablage kann kurz von einem anderen Programm belegt sein
-            StatusText = $"{what} nicht kopiert: {ex.Message}";
+            StatusText = $"{what} not copied: {ex.Message}";
         }
         return Task.CompletedTask;
     }
@@ -1113,28 +1113,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var sb = new System.Text.StringBuilder();
         void L(string k, string? v) { if (!string.IsNullOrWhiteSpace(v)) sb.AppendLine($"{k,-20}{v}"); }
         sb.AppendLine(s.Name);
-        L("Hostname", s.HostName);
+        L("Host name", s.HostName);
         L("OU", s.Container);
-        L("Betriebssystem", si?.OsCaption ?? s.OperatingSystem);
-        L("Version / Build", si == null ? s.OsVersion : $"{si.OsDisplayVersion} {si.OsBuildText}".Trim());
-        L("OS-Support", s.OsSupportText);
+        L("Operating system", si?.OsCaption ?? s.OperatingSystem);
+        L("Version / build", si == null ? s.OsVersion : $"{si.OsDisplayVersion} {si.OsBuildText}".Trim());
+        L("OS support", s.OsSupportText);
         if (si != null)
         {
-            L("Plattform", si.PlatformText);
-            L("Hersteller / Modell", si.Manufacturer == null ? null : $"{si.Manufacturer} {si.Model}");
+            L("Platform", si.PlatformText);
+            L("Manufacturer / model", si.Manufacturer == null ? null : $"{si.Manufacturer} {si.Model}");
             L("CPU", si.CpuName == null ? null : si.CpuText);
             L("RAM", si.RamBytes == null ? null : si.RamText);
             foreach (var d in si.Disks ?? new()) L($"Laufwerk {d.Drive}", $"{d.SizeText}, frei {d.FreeText}");
-            L("Letzter Start", si.LastBoot?.ToString("dd.MM.yyyy HH:mm"));
-            L("Rollen", si.Features is { Count: > 0 } f ? string.Join(", ", f.Where(x => x.Type == "Role").Select(x => x.DisplayName ?? x.Name)) : null);
+            L("Last boot", si.LastBoot?.ToString("yyyy-MM-dd HH:mm"));
+            L("Roles", si.Features is { Count: > 0 } f ? string.Join(", ", f.Where(x => x.Type == "Role").Select(x => x.DisplayName ?? x.Name)) : null);
             foreach (var i in si.SqlInstances ?? new()) L("SQL Server", $"{i.Name}: {i.ProductName} {i.Edition} {i.Build} ({i.StatusText})");
         }
-        L("Letzter Patch", s.PatchText);
-        L("Neustart offen", s.RebootText);
-        L("Zugriff", s.AccessText);
-        L("Inventar", s.ScanText);
-        L("Ereignisse", s.EventsText);
-        sb.AppendLine($"Erstellt {DateTime.Now:dd.MM.yyyy HH:mm} mit ServerSoftwareManager");
+        L("Last patch", s.PatchText);
+        L("Restart pending", s.RebootText);
+        L("Access", s.AccessText);
+        L("Inventory", s.ScanText);
+        L("Events", s.EventsText);
+        sb.AppendLine($"Created {DateTime.Now:yyyy-MM-dd HH:mm} with ServerSoftwareManager");
         return sb.ToString();
     }
 
@@ -1161,8 +1161,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             var scan = Servers.Max(s => s.LastScan);
             var ev = Servers.Where(s => s.Events is { Error: null }).Select(s => (DateTime?)s.Events!.Collected).Max();
-            string T(DateTime? d) => d is DateTime x ? x.ToString("dd.MM. HH:mm") : "–";
-            return $"Zuletzt: Inventar {T(scan)} · Updates {T(_latest.Checked)} · Ereignisse {T(ev)}";
+            string T(DateTime? d) => d is DateTime x ? x.ToString("MM-dd HH:mm") : "–";
+            return $"Last: inventory {T(scan)} · updates {T(_latest.Checked)} · events {T(ev)}";
         }
     }
 
@@ -1178,16 +1178,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AuditLog.CredentialUser = _cred?.UserName;
             OnPropertyChanged(nameof(IdentityText));
             OnPropertyChanged(nameof(HasAlternateCredential));
-            StatusText = _cred == null ? "Anmeldung: aktueller Benutzer." : $"Anmeldung: {_cred.UserName} (nur für diese Sitzung).";
-            Log.Info($"Anmeldedaten gewechselt: {(_cred == null ? "aktueller Benutzer" : _cred.UserName)}");
+            StatusText = _cred == null ? "Logon: current user." : $"Logon: {_cred.UserName} (this session only).";
+            Log.Info($"Credentials changed: {(_cred == null ? "current user" : _cred.UserName)}");
         }
         return Task.CompletedTask;
     }
 
     private Task AddServerAsync()
     {
-        var dlg = new InputDialog("Server hinzufügen",
-            "Hostname oder FQDN des Servers (nicht im AD, z. B. DMZ):",
+        var dlg = new InputDialog("Add server",
+            "Host name or FQDN of the server (not in AD, e.g. DMZ):",
             h => ManualServers.Validate(h, Servers)) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true) return Task.CompletedTask;
 
@@ -1200,7 +1200,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         ApplyPilot(new[] { srv });   // M6-09: pilot mark of a re-added server (review M6-09)
         SelectedServer = srv;
-        StatusText = $"{srv.HostName} hinzugefügt. \"Neu scannen\" liest die Software aus.";
+        StatusText = $"{srv.HostName} added. \"Rescan\" reads the software.";
         return Task.CompletedTask;
     }
 
@@ -1216,7 +1216,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 catch (Exception ex)
                 {
                     ReportInventorySaveFailure(ex);
-                    throw new InvalidOperationException($"Inventar nicht gespeichert, Serverliste unverändert: {ex.Message}", ex);
+                    throw new InvalidOperationException($"Inventory not saved, server list unchanged: {ex.Message}", ex);
                 }
                 var overwrite = expected != _inventoryStamp;
                 var before = ManualServers.Load();
@@ -1225,24 +1225,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 try
                 {
                     _inventoryStamp = InventoryStore.Save(InventoryStore.Capture(Servers), expected);
-                    if (overwrite) AuditLog.Write("inventory-conflict", null, null, "überschrieben", null);
+                    if (overwrite) AuditLog.Write("inventory-conflict", null, null, "overwritten", null);
                 }
                 catch (Exception ex)
                 {
-                    if (overwrite) AuditLog.Write("inventory-conflict", null, null, "Fehler", ex.Message);
+                    if (overwrite) AuditLog.Write("inventory-conflict", null, null, "error", ex.Message);
                     ReportInventorySaveFailure(ex);
                     ManualServers.Save(before);
-                    throw new InvalidOperationException($"Inventar nicht gespeichert, Serverliste zurückgesetzt: {ex.Message}", ex);
+                    throw new InvalidOperationException($"Inventory not saved, server list reset: {ex.Message}", ex);
                 }
             }
-            AuditLog.Write(action, host, null, "ok", "manueller Server");
+            AuditLog.Write(action, host, null, "ok", "manual server");
             return true;
         }
         catch (Exception ex)
         {
-            AuditLog.Write(action, host, null, "fehlgeschlagen", ex.Message);
-            Log.Error($"{action} {host}: Speichern fehlgeschlagen", ex);
-            StatusText = $"Serverliste nicht gespeichert: {ex.Message}";
+            AuditLog.Write(action, host, null, "failed", ex.Message);
+            Log.Error($"{action} {host}: save failed", ex);
+            StatusText = $"Server list not saved: {ex.Message}";
             return false;
         }
     }
@@ -1251,7 +1251,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var srv = SelectedServer;
         if (srv is not { IsManual: true }) return Task.CompletedTask;
-        if (!Dialog.Ask($"{srv.HostName} verschwindet aus der Liste. Der Verlauf bleibt.", "Server entfernen?", "Entfernen"))
+        if (!Dialog.Ask($"{srv.HostName} disappears from the list. The history stays.", "Remove server?", "Remove"))
             return Task.CompletedTask;
 
         var oldIndex = Servers.IndexOf(srv);
@@ -1264,7 +1264,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SelectedServer = FirstServer();
         RebuildSoftwareGroups();
         OnPropertyChanged(nameof(PilotMenuText));   // M6-09
-        StatusText = $"{srv.HostName} entfernt.";
+        StatusText = $"{srv.HostName} removed.";
         return Task.CompletedTask;
     }
 
@@ -1274,7 +1274,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         IsBusy = true;
         var ct = BeginCancelable();
-        StatusText = IsDemo ? "Lade Testdaten …" : "Lade Server aus AD …";
+        StatusText = IsDemo ? "Loading test data …" : "Loading servers from AD …";
         try
         {
             var list = IsDemo ? DemoData.Servers().Where(s => _settings.IncludeClients || !s.IsClient).ToList() : await _ad.LoadServersAsync(_settings, _cred, ct);
@@ -1303,13 +1303,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             var removed = old.Keys.Except(list.Select(s => s.HostName), StringComparer.OrdinalIgnoreCase).Count();
             ApplyHistoryReboot();   // after AD load too (review M6-04)
-            StatusText = $"{Servers.Count} Server geladen · {DateTime.Now:dd.MM.yyyy HH:mm}" +
-                         (removed > 0 ? $" · {removed} nicht mehr im AD (entfernt)" : "");
+            StatusText = $"{Servers.Count} servers loaded · {DateTime.Now:yyyy-MM-dd HH:mm}" +
+                         (removed > 0 ? $" · {removed} no longer in AD (removed)" : "");
             await SaveAsync();
         }
         catch (OperationCanceledException)
         {
-            StatusText = "AD laden abgebrochen.";
+            StatusText = "Load AD cancelled.";
         }
         finally
         {
@@ -1328,13 +1328,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             await CheckReachabilityAsync(snapshot, ct);
             int Count(ServerStatus st) => snapshot.Count(s => s.Status == st);
-            StatusText = $"Geprüft {DateTime.Now:HH:mm} · WinRM {Count(ServerStatus.WinRm)} · nur RPC/SMB {Count(ServerStatus.RpcSmb)} · " +
-                         $"eingeschränkt {Count(ServerStatus.Limited)} · offline {Count(ServerStatus.Offline)}";
+            StatusText = $"Checked {DateTime.Now:HH:mm} · WinRM {Count(ServerStatus.WinRm)} · RPC/SMB only {Count(ServerStatus.RpcSmb)} · " +
+                         $"limited {Count(ServerStatus.Limited)} · offline {Count(ServerStatus.Offline)}";
             Log.Info(StatusText);
         }
         catch (OperationCanceledException)
         {
-            StatusText = $"Prüfung abgebrochen. {snapshot.Count(s => s.LastChecked != null)} Server haben einen Prüfstand.";
+            StatusText = $"Check cancelled. {snapshot.Count(s => s.LastChecked != null)} servers have a check result.";
         }
         finally
         {
@@ -1353,7 +1353,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var progress = new Progress<int>(n =>
         {
             ProgressValue = n;
-            StatusText = $"Prüfe Erreichbarkeit … {n}/{targets.Count}";
+            StatusText = $"Checking reachability … {n}/{targets.Count}";
         });
         if (IsDemo)
             await DemoData.SimulateReachabilityAsync(targets, progress, ct);
@@ -1399,7 +1399,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     failed++;
                 }
                 ProgressValue = ++done;
-                StatusText = $"Scanne Software … {done}/{scannable.Count}";
+                StatusText = $"Scanning software … {done}/{scannable.Count}";
             });
 
             var reported = IsDemo
@@ -1411,14 +1411,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             ApplyCatalog(scannable);
             _sqlBuilds.Apply(scannable);
-            StatusText = (ct.IsCancellationRequested ? "Scan abgebrochen · " : $"Inventar {DateTime.Now:HH:mm} · ") +
-                         $"{ok} ok · {failed} Fehler · {skipped} nicht erreichbar übersprungen" +
-                         (ct.IsCancellationRequested ? $" · {scannable.Count - reported} nicht gescannt" : "");
+            StatusText = (ct.IsCancellationRequested ? "Scan cancelled · " : $"Inventory {DateTime.Now:HH:mm} · ") +
+                         $"{ok} ok · {failed} errors · {skipped} unreachable skipped" +
+                         (ct.IsCancellationRequested ? $" · {scannable.Count - reported} not scanned" : "");
             Log.Info(StatusText);
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Scan abgebrochen (während der Erreichbarkeitsprüfung).";
+            StatusText = "Scan cancelled (during the reachability check).";
         }
         finally
         {
@@ -1440,7 +1440,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Log.Error("Report öffnen fehlgeschlagen", ex);
+            Log.Error("Opening the report failed", ex);
         }
         return Task.CompletedTask;
     }
@@ -1479,17 +1479,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var outdated = all.Where(s => s.Status == SoftwareStatus.Outdated).ToList();
         var nl = Environment.NewLine;
         if (outdated.Count == 0)
-            return "Es gibt hier keine veraltete Software." + nl + nl + "Erst \"Updates prüfen\", dann erscheinen veraltete Einträge mit Haken.";
+            return "There is no outdated software here." + nl + nl + "Run \"Check for updates\" first, then outdated entries appear with a tick.";
         var parts = new List<string>();
         var notTicked = outdated.Count(s => s.CanUpdate && !s.IsSelected);
         var checkOnly = outdated.Count(s => s.CheckOnly);
         var sideBySide = outdated.Count(s => s.SideBySideBlock != null);   // F-05
         var noDownload = outdated.Count(s => !s.CheckOnly && !s.CanUpdate && s.SideBySideBlock == null);
-        if (notTicked > 0) parts.Add($"{notTicked} veraltet, aber ohne Haken – Haken in der Spalte links setzen");
-        if (checkOnly > 0) parts.Add($"{checkOnly} nur Versionsprüfung („veraltet (manuell)“) – Update von Hand oder Zuordnung ändern");
-        if (sideBySide > 0) parts.Add($"{sideBySide} neue Hauptversion neben der alten – Rechtsklick → „Auf neue Hauptversion umsteigen …“, eigene Pakete: erst deinstallieren (F-05/F-10)");
-        if (noDownload > 0) parts.Add($"{noDownload} ohne Download über das Tool (apps.json \"Download\": false)");
-        return "Nichts ausgewählt, das das Tool installieren kann:" + nl + nl + "  " + string.Join(nl + "  ", parts);
+        if (notTicked > 0) parts.Add($"{notTicked} outdated but not ticked – tick them in the left column");
+        if (checkOnly > 0) parts.Add($"{checkOnly} version check only (“outdated (manual)”) – update by hand or change the mapping");
+        if (sideBySide > 0) parts.Add($"{sideBySide} new major version next to the old one – right-click → “Switch to new major version …”, own packages: uninstall first (F-05/F-10)");
+        if (noDownload > 0) parts.Add($"{noDownload} without download through the tool (apps.json \"Download\": false)");
+        return "Nothing selected that the tool can install:" + nl + nl + "  " + string.Join(nl + "  ", parts);
     }
 
     /// <summary>Lädt fehlende Installer, fragt nach, installiert parallel pro Server und scannt danach neu.</summary>
@@ -1500,14 +1500,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private async Task InstallAsync(List<(ServerInfo Server, List<SoftwareEntry> Items)> request, IEnumerable<SoftwareEntry>? candidates = null,
         bool rollback = false, WindowRunContext? window = null)
     {
-        if (window != null && rollback) throw new ArgumentException("Wartungsfenster ohne Rollback");
+        if (window != null && rollback) throw new ArgumentException("Maintenance window without rollback");
         var act = rollback ? "rollback" : "install";   // audit action prefix and history Action
         var jobs = request.Where(j => j.Items.Count > 0).ToList();
         if (jobs.Count == 0)
         {
             // Never a silent no-op: say why nothing starts (F-07, owner T5 "ein Install-Button triggerte nicht")
-            StatusText = "Keine veraltete Software ausgewählt.";
-            Dialog.Info(NothingToInstallText(candidates ?? request.SelectMany(r => r.Server.Software)), "Nichts zu installieren");
+            StatusText = "No outdated software selected.";
+            Dialog.Info(NothingToInstallText(candidates ?? request.SelectMany(r => r.Server.Software)), "Nothing to install");
             return;
         }
 
@@ -1517,14 +1517,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         jobs = gate.Allowed;
         if (gate.Refused.Count > 0)
         {
-            Log.Info($"Installation übersprungen (nur Inventar): {string.Join(", ", gate.Refused.Select(r => $"{r.Server.Name} ({r.Reason})"))}");
+            Log.Info($"Installation skipped (inventory only): {string.Join(", ", gate.Refused.Select(r => $"{r.Server.Name} ({r.Reason})"))}");
             if (jobs.Count == 0)
             {
-                StatusText = "Nichts installiert: nur Inventar für diese Geräte.";
-                Dialog.Info("Auf diesen Geräten installiert das Tool nichts:" + Environment.NewLine + Environment.NewLine +
+                StatusText = "Nothing installed: inventory only for these devices.";
+                Dialog.Info("The tool installs nothing on these devices:" + Environment.NewLine + Environment.NewLine +
                     string.Join(Environment.NewLine, gate.Refused.Take(15).Select(r => $"  {r.Server.Name}: {r.Reason}")) +
-                    (gate.Refused.Count > 15 ? $"{Environment.NewLine}  … und {gate.Refused.Count - 15} weitere" : ""),
-                    "Nur Inventar");
+                    (gate.Refused.Count > 15 ? $"{Environment.NewLine}  … and {gate.Refused.Count - 15} more" : ""),
+                    "Inventory only");
                 return;
             }
         }
@@ -1537,11 +1537,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             jobs = jobs.Select(j => (j.Server, j.Items.Where(e => !sbsBlocked.Contains((j.Server, e))).ToList())).Where(j => j.Item2.Count > 0).ToList();
             if (jobs.Count == 0)
             {
-                StatusText = "Nichts installiert: neue Hauptversion würde neben der alten liegen (F-05).";
-                Dialog.Info("Nicht installiert – die neue Hauptversion installiert sich neben der alten:" + Environment.NewLine + Environment.NewLine +
+                StatusText = "Nothing installed: the new major version would sit next to the old one (F-05).";
+                Dialog.Info("Not installed – the new major version installs next to the old one:" + Environment.NewLine + Environment.NewLine +
                     string.Join(Environment.NewLine, sbsBlocked.Take(15).Select(x => $"  {x.Server.Name}: {x.Entry.Name} {x.Entry.InstalledVersion} → {x.Entry.LatestVersion}" +
                         $"{Environment.NewLine}      {x.Entry.SideBySideBlock ?? SideBySide.Block(x.Entry, DefFor(x.Entry))}")),
-                    "Nur eine Installation je App");
+                    "Only one installation per app");
                 return;
             }
         }
@@ -1556,10 +1556,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             jobs = jobs.Select(j => (j.Server, j.Items.Where(e => !HitsBlocked(j.Server, e) && !NewAndBlocked(e)).ToList())).Where(j => j.Item2.Count > 0).ToList();
             if (jobs.Count == 0)
             {
-                StatusText = "Nichts installiert: Software ist als unerwünscht markiert.";
-                Dialog.Info("Unerwünschte Software wird nicht installiert oder aktualisiert, nur deinstalliert:" + Environment.NewLine + Environment.NewLine +
+                StatusText = "Nothing installed: the software is marked as unwanted.";
+                Dialog.Info("Unwanted software is not installed or updated, only uninstalled:" + Environment.NewLine + Environment.NewLine +
                     string.Join(Environment.NewLine, blockedItems.Take(15).Select(b => $"  {b.Server.Name}: {b.Entry.Name}")),
-                    "Unerwünschte Software");
+                    "Unwanted software");
                 return;
             }
         }
@@ -1570,9 +1570,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (jobs.Count == 0)
         {
             StatusText = unreachable.Count > 0
-                ? $"Nicht installierbar: {string.Join(", ", unreachable.Select(u => u.Server.Name))} nicht per WinRM/SMB erreichbar. Erst Erreichbarkeit prüfen."
-                : "Nichts installierbar: keine Zuordnung oder Download-URL. Erst \"Updates prüfen\".";
-            Dialog.Info(StatusText, "Nichts zu installieren");   // F-07
+                ? $"Not installable: {string.Join(", ", unreachable.Select(u => u.Server.Name))} not reachable via WinRM/SMB. Check reachability first."
+                : "Nothing installable: no mapping or download URL. Run \"Check for updates\" first.";
+            Dialog.Info(StatusText, "Nothing to install");   // F-07
             return;
         }
 
@@ -1580,7 +1580,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var nl = Environment.NewLine;
         var facts = new Dictionary<ServerInfo, PreInstallFacts>();
         IsBusy = true;
-        StatusText = $"Prüfe {jobs.Count} Server vor der Installation (Speicher, Neustart, laufende Programme) …";
+        StatusText = $"Checking {jobs.Count} servers before the installation (disk space, restart, running programs) …";
         var ctPre = BeginCancelable();
         try
         {
@@ -1593,7 +1593,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Installation abgebrochen (während der Prüfung vor der Installation).";
+            StatusText = "Installation cancelled (during the pre-install check).";
             return;
         }
         finally
@@ -1650,13 +1650,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (PilotGateActive)
         {
             IsBusy = true;
-            StatusText = "Prüfe die Pilot-Sperre …";
+            StatusText = "Checking the pilot gate …";
             Dictionary<(ServerInfo, SoftwareEntry), PilotGateResult> gates;
             try { gates = await GatesForAsync(items, rollback); }
             finally { IsBusy = false; }
             foreach (var ((s, e), g) in gates)
             {
-                if (!g.Open) pilotBlock[(s, e)] = $"{e.Name} {(rollback ? e.RollbackTarget ?? e.LatestVersion : e.LatestVersion)} auf {s.Name} ({g.Text})";
+                if (!g.Open) pilotBlock[(s, e)] = $"{e.Name} {(rollback ? e.RollbackTarget ?? e.LatestVersion : e.LatestVersion)} on {s.Name} ({g.Text})";
                 else if (g.Text != null) pilotNotes.Add($"{e.Name}: {g.Text}");
             }
         }
@@ -1684,9 +1684,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             {
                 Time = DateTime.Now, User = _cred?.UserName ?? $"{Environment.UserDomainName}\\{Environment.UserName}",
                 Server = s.Name, AppId = e.AppId ?? "", Software = e.Name, FromVersion = e.InstalledVersion, ToVersion = e.LatestVersion,
-                Method = "-", Success = false, Message = "übersprungen: " + reason, Action = rollback ? "rollback" : null,
+                Method = "-", Success = false, Message = "skipped: " + reason, Action = rollback ? "rollback" : null,
             });
-            AuditLog.Write($"{act}-skip", s.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "übersprungen", reason);
+            AuditLog.Write($"{act}-skip", s.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "skipped", reason);
         }
 
         if (Select(true, true, true).Run.Count == 0)
@@ -1696,38 +1696,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // History and audit for every skip, as before the new dialog (review M6-09)
             foreach (var ((s, e), reason) in none.Skipped) RecordSkip(s, e, reason);
             if (window != null) foreach (var ((s, e), reason) in none.Skipped) window.Results.Add(WindowLine(window, s, e, "skipped", reason));
-            StatusText = $"Nichts installiert: alle {none.Skipped.Count} Pakete bei der Prüfung vor der Installation übersprungen.";
-            Dialog.Info("Keine Installation möglich." + nl + nl + noneText, "Prüfung vor der Installation");
+            StatusText = $"Nothing installed: all {none.Skipped.Count} packages skipped by the pre-install check.";
+            Dialog.Info("No installation possible." + nl + nl + noneText, "Pre-install check");
             return;
         }
 
         // Bestätigung (M6-09): one dialog, ticks for pending reboot, maintenance apps and pilot override, all off
-        var warnings = new List<string> { "Es wird nicht automatisch neu gestartet.", IdentityText };
+        var warnings = new List<string> { "No automatic restart.", IdentityText };
         if (jobs.Any(j => j.Server.Status == ServerStatus.RpcSmb))
-            warnings.Add("PsExec legt auf dem Server kurz einen Dienst an. Virenschutz/EDR kann das blockieren.");
+            warnings.Add("PsExec briefly creates a service on the server. Antivirus/EDR can block this.");
         if (unreachable.Count > 0)
-            warnings.Add($"Übersprungen (nicht erreichbar): {string.Join(", ", unreachable.Select(u => u.Server.Name))}");
+            warnings.Add($"Skipped (unreachable): {string.Join(", ", unreachable.Select(u => u.Server.Name))}");
         if (sbsBlocked.Count > 0)
-            warnings.Add($"Übersprungen (neue Hauptversion neben der alten, F-05): {string.Join(", ", sbsBlocked.Take(5).Select(x => $"{x.Server.Name}: {x.Entry.Name}"))}");
+            warnings.Add($"Skipped (new major version next to the old one, F-05): {string.Join(", ", sbsBlocked.Take(5).Select(x => $"{x.Server.Name}: {x.Entry.Name}"))}");
         if (blockedItems.Count > 0)
-            warnings.Add($"Übersprungen (unerwünscht, nur Deinstallation): {string.Join(", ", blockedItems.Take(5).Select(b => $"{b.Server.Name}: {b.Entry.Name}"))}" +
+            warnings.Add($"Skipped (unwanted, uninstall only): {string.Join(", ", blockedItems.Take(5).Select(b => $"{b.Server.Name}: {b.Entry.Name}"))}" +
                          (blockedItems.Count > 5 ? $" … (+{blockedItems.Count - 5})" : ""));
         if (noDef.Count > 0 && !IsDemo)
-            warnings.Add($"Übersprungen (keine Zuordnung/URL): {noDef.Count} Einträge");
+            warnings.Add($"Skipped (no mapping/URL): {noDef.Count} entries");
         var eolNames = jobs.SelectMany(j => j.Items).Where(e => e.SupportEnded)
             .Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (eolNames.Count > 0)
-            warnings.Add($"Reihe ohne Support – Update nur innerhalb der Reihe, Umstieg auf neue Hauptversion nötig: " +
+            warnings.Add($"Release line out of support – update only within the line, switch to a new major version needed: " +
                          string.Join(", ", eolNames.Take(5)) + (eolNames.Count > 5 ? $" … (+{eolNames.Count - 5})" : ""));
         if (pilotNotes.Count > 0)
-            warnings.Add("Pilot-Sperre offen: " + string.Join("; ", pilotNotes.Take(5)));
+            warnings.Add("Pilot gate open: " + string.Join("; ", pilotNotes.Take(5)));
         if (rollback)
             // Downgrade warning (M6-07, ADR 0004 point 5): the tool never chains uninstall + install by itself
-            warnings.Insert(0, "Ältere Version: Viele Installer verweigern eine ältere Version. Dann vorher deinstallieren " +
-                               "(Rechtsklick → „Deinstallieren …“). Das Tool deinstalliert nicht automatisch. Installer aus dem Repo, SHA256 und Signatur geprüft.");
+            warnings.Insert(0, "Older version: many installers refuse an older version. Then uninstall first " +
+                               "(right-click → “Uninstall …”). The tool does not uninstall automatically. Installer from the repo, SHA256 and signature checked.");
 
         string Line((ServerInfo Server, SoftwareEntry Entry) x) =>
-            $"{x.Server.Name} ({(x.Server.Status == ServerStatus.WinRm ? "WinRM" : "PsExec")}): {x.Entry.Name}  {x.Entry.InstalledVersion ?? "neu"} → {x.Entry.LatestVersion}" +
+            $"{x.Server.Name} ({(x.Server.Status == ServerStatus.WinRm ? "WinRM" : "PsExec")}): {x.Entry.Name}  {x.Entry.InstalledVersion ?? "new"} → {x.Entry.LatestVersion}" +
             (preNotes.TryGetValue(x.Server, out var note) ? $"  ({note})" : "");
         InstallPreview Preview(bool reboot, bool maint, bool pilot)
         {
@@ -1742,12 +1742,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (window == null)
         {
             var dlg = new InstallConfirmWindow(
-                rollback ? $"Zurück auf Version {jobs[0].Items[0].LatestVersion} bestätigen" : "Installation bestätigen",
-                rollback ? "Rollback(s)" : "Installation(en)",
+                rollback ? $"Confirm rollback to version {jobs[0].Items[0].LatestVersion}" : "Confirm installation",
+                rollback ? "rollback(s)" : "installation(s)",
                 Preview, rebootNames, maintenanceApps, pilotBlock.Count > 0, warnings) { Owner = Application.Current.MainWindow };
             if (dlg.ShowDialog() != true)
             {
-                StatusText = rollback ? "Rollback abgebrochen." : "Installation abgebrochen.";
+                StatusText = rollback ? "Rollback cancelled." : "Installation cancelled.";
                 return;
             }
             (allowReboot, includeMaintenance, overridePilot) = (dlg.AllowReboot, dlg.IncludeMaintenance, dlg.OverridePilot);
@@ -1756,11 +1756,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // The run uses exactly the ticks the owner set; Decide() keeps them for the fresh checks before each package
         var final = Select(allowReboot, includeMaintenance, overridePilot);
         var skipped = final.Skipped.Select(x => (Server: x.Item.Server, Entry: x.Item.Entry, Reason: x.Reason))
-            .Concat(final.Locked.Select(x => (Server: x.Item.Server, Entry: x.Item.Entry, Reason: "Pilot nicht bestätigt: " + x.Reason))).ToList();
+            .Concat(final.Locked.Select(x => (Server: x.Item.Server, Entry: x.Item.Entry, Reason: "Pilot not confirmed: " + x.Reason))).ToList();
         jobs = final.Run.GroupBy(x => x.Server).Select(g => (g.Key, g.Select(x => x.Entry).ToList())).ToList();
         if (jobs.Count == 0)
         {
-            StatusText = "Nichts installiert.";
+            StatusText = "Nothing installed.";
             return;
         }
         var total = final.Run.Count;
@@ -1771,7 +1771,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         var skipLines = skipped.Select(x => $"  {x.Server.Name}: {x.Entry.Name} – {x.Reason}").ToList();
         var skipText = skipLines.Count == 0 ? "" :
-            $"{nl}{nl}Übersprungen ({skipLines.Count}):{nl}{string.Join(nl, skipLines.Take(15))}{(skipLines.Count > 15 ? $"{nl}  … und {skipLines.Count - 15} weitere" : "")}";
+            $"{nl}{nl}Skipped ({skipLines.Count}):{nl}{string.Join(nl, skipLines.Take(15))}{(skipLines.Count > 15 ? $"{nl}  … and {skipLines.Count - 15} more" : "")}";
 
         RecordSkips();
         if (!IsDemo)
@@ -1779,13 +1779,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             foreach (var j in jobs)
                 foreach (var e in j.Items)
                 {
-                    AuditLog.Write($"{act}-approved", j.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "bestätigt",
-                        window != null ? $"Wartungsfenster {window.Window.Id}, geplant {window.Window.Created:yyyy-MM-dd HH:mm} von {window.Window.CreatedBy}" : null);
+                    AuditLog.Write($"{act}-approved", j.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "confirmed",
+                        window != null ? $"Maintenance window {window.Window.Id}, planned {window.Window.Created:yyyy-MM-dd HH:mm} by {window.Window.CreatedBy}" : null);
                     // Pilot gate lifted for this run (M6-09): one audit line per entry that runs only because of the tick
                     if (pilotBlock.TryGetValue((j.Server, e), out var why))
-                        AuditLog.Write("pilot-override", j.Server.Name, $"{e.AppId} {e.LatestVersion}", "aufgehoben", why);
+                        AuditLog.Write("pilot-override", j.Server.Name, $"{e.AppId} {e.LatestVersion}", "overridden", why);
                 }
-            if (allowReboot) AuditLog.Write($"{act}-reboot-override", null, string.Join(", ", rebootNames), "trotz Neustart");
+            if (allowReboot) AuditLog.Write($"{act}-reboot-override", null, string.Join(", ", rebootNames), "despite restart");
         }
 
         IsBusy = true;
@@ -1805,7 +1805,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 foreach (var e in needed)
                 {
                     ct.ThrowIfCancellationRequested();
-                    StatusText = $"Installer bereitstellen: {e.AppId} {e.LatestVersion} …";
+                    StatusText = $"Staging installer: {e.AppId} {e.LatestVersion} …";
                     if (_catalog.ById(e.AppId)?.SourceKind == "package")
                     {
                         // Own package: nothing to download, the files are checked against the pinned hashes (M9-05)
@@ -1851,12 +1851,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 {
                     var item = window.Find(e);
                     var src = installers.GetValueOrDefault((e.AppId!, RepoKey(e, false)));
-                    if (src.Path == null || item?.Sha256 == null) { window.Staged[e] = (null, src.Error ?? "kein bestätigter Installer"); continue; }
+                    if (src.Path == null || item?.Sha256 == null) { window.Staged[e] = (null, src.Error ?? "no confirmed installer"); continue; }
                     // Same bytes with other options must not run: silent arguments and unsigned approval as approved
                     var def = EffectiveDef(e);
                     if (!string.Equals(MaintenanceWindowStore.InvocationSha(def.Silent, def.AllowUnsigned), item.InvocationSha, StringComparison.OrdinalIgnoreCase))
                     {
-                        window.Staged[e] = (null, "Installationsparameter (apps.json) geändert seit der Planung");
+                        window.Staged[e] = (null, "installation parameters (apps.json) changed since planning");
                         continue;
                     }
                     var ck = (src.Path, item.Sha256.ToLowerInvariant());
@@ -1887,23 +1887,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 // M9-12: one change per server across processes (GUI and maintenance window); a window starts no
                 // server after its latest end. A server that already started finishes its packages.
                 using var serverLock = IsDemo ? null : ServerLock.TryAcquire(job.Server.HostName);
-                var jobBlock = !IsDemo && serverLock == null ? "anderer Lauf ändert diesen Server gerade (Wartungsfenster oder zweites Tool)"
-                    : window != null && DateTime.Now > window.Window.LatestEnd ? "nach „Spätestens bis“ nicht mehr begonnen"
+                var jobBlock = !IsDemo && serverLock == null ? "another run is changing this server right now (maintenance window or second tool)"
+                    : window != null && DateTime.Now > window.Window.LatestEnd ? "not started after “Latest start”"
                     : null;
                 var serverStarted = false;   // M9-12: first change on this server made
                 foreach (var e in job.Items)
                 {
                     if (jobBlock != null)
                     {
-                        results.Add((job.Server, e, new InstallResult(false, false, null, "übersprungen: " + jobBlock, null, "-", TimeSpan.Zero) { Finished = DateTime.Now }));
+                        results.Add((job.Server, e, new InstallResult(false, false, null, "skipped: " + jobBlock, null, "-", TimeSpan.Zero) { Finished = DateTime.Now }));
                         Interlocked.Increment(ref done);
-                        if (!IsDemo) AuditLog.Write($"{act}-skip", job.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "übersprungen", jobBlock);
+                        if (!IsDemo) AuditLog.Write($"{act}-skip", job.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "skipped", jobBlock);
                         continue;
                     }
                     if (ct.IsCancellationRequested)
                     {
                         Interlocked.Increment(ref skippedByCancel);
-                        if (!IsDemo) AuditLog.Write($"{act}-cancelled", job.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "nicht ausgeführt", "Abbruch vor dem Start");
+                        if (!IsDemo) AuditLog.Write($"{act}-cancelled", job.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "not run", "cancelled before the start");
                         continue;
                     }
 
@@ -1921,7 +1921,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                         res = demoCheck is { Ok: false }
                             ? new InstallResult(false, false, null, demoCheck.Summary, null, "-", TimeSpan.Zero)
                             : demoPkg != null
-                                ? new InstallResult(true, false, 0, $"erfolgreich (Demo: Paketordner mit {demoPkg.Manifest.Files.Count} Dateien kopiert" +
+                                ? new InstallResult(true, false, 0, $"success (demo: package folder with {demoPkg.Manifest.Files.Count} files copied" +
                                     (demoPkg.Manifest.Transforms.Count > 0 ? $", TRANSFORMS={string.Join(";", demoPkg.Manifest.Transforms)}" : "") + ")",
                                     null, "Demo", TimeSpan.FromSeconds(1))
                                 : new InstallResult(true, false, 0, "erfolgreich (Demo)", null, "Demo", TimeSpan.FromSeconds(1));
@@ -1936,11 +1936,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                         if (rebootInRun.ContainsKey(job.Server) && fresh.Error == null)
                         {
                             fresh.RebootPending = true;
-                            fresh.RebootReason = string.Join(", ", new[] { fresh.RebootReason, "voriges Paket in diesem Lauf verlangt Neustart" }.Where(x => !string.IsNullOrEmpty(x)));
+                            fresh.RebootReason = string.Join(", ", new[] { fresh.RebootReason, "previous package in this run requires a restart" }.Where(x => !string.IsNullOrEmpty(x)));
                         }
                         var again = Decide(job.Server, e, isPkg ? SizeOf(e) : new FileInfo(inst.Path).Length, fresh);
                         // Cancel pressed during this last check: do not start the package (review M6-02, round 2)
-                        if (ct.IsCancellationRequested && again.Install) again = new PreInstallDecision(false, "Abbruch vor dem Start", null);
+                        if (ct.IsCancellationRequested && again.Install) again = new PreInstallDecision(false, "cancelled before the start", null);
                         // Own package: check every pinned hash again right before the copy to this server (M9-05)
                         // Package: checked again and staged to a private copy right before the copy to this server
                         var pkgCheck = isPkg && again.Install ? CheckPackage(e, job.Server.Name, stage: true) : null;
@@ -1950,20 +1950,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                             && !string.Equals(MaintenanceWindowStore.ManifestDigest(stagedPkg.Manifest), window.Find(e)?.PackageDigest, StringComparison.OrdinalIgnoreCase))
                         {
                             PackageIntegrity.DeleteStage(stagedPkg.Folder);
-                            pkgCheck = new PackageCheck(false, null, "Paket geändert seit der Planung – nicht installiert");
+                            pkgCheck = new PackageCheck(false, null, "package changed since planning – not installed");
                         }
                         // M9-12: no first change on a server after the latest end; a server that started finishes
                         if (window != null && !serverStarted && DateTime.Now > window.Window.LatestEnd && again.Install)
                         {
                             if (pkgCheck is { Ok: true, Package: { } late }) PackageIntegrity.DeleteStage(late.Folder);
-                            again = new PreInstallDecision(false, "nach „Spätestens bis“ nicht mehr begonnen", null);
+                            again = new PreInstallDecision(false, "not started after “Latest start”", null);
                             pkgCheck = null;
                         }
                         // Cancel pressed during the package check or staging: do not start (review M6-02, round 3)
                         if (ct.IsCancellationRequested && again.Install)
                         {
                             if (pkgCheck is { Ok: true, Package: { } st }) PackageIntegrity.DeleteStage(st.Folder);
-                            again = new PreInstallDecision(false, "Abbruch vor dem Start", null);
+                            again = new PreInstallDecision(false, "cancelled before the start", null);
                             pkgCheck = null;
                         }
                         // The WinRM copy session repeats reboot, disk and process checks right before copying (M6-02, round 3)
@@ -1974,7 +1974,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                         try
                         {
                             res = !again.Install
-                                ? new InstallResult(false, false, null, "übersprungen: " + again.Reason, null, "-", TimeSpan.Zero)
+                                ? new InstallResult(false, false, null, "skipped: " + again.Reason, null, "-", TimeSpan.Zero)
                                 : pkgCheck is { Ok: false }
                                     ? new InstallResult(false, false, null, pkgCheck.Text, null, "-", TimeSpan.Zero)
                                     : pkgCheck != null
@@ -1992,14 +1992,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     }
                     else
                     {
-                        res = new InstallResult(false, false, null, $"Kein Installer: {InstFor(e).Error}", null, "-", TimeSpan.Zero);
+                        res = new InstallResult(false, false, null, $"No installer: {InstFor(e).Error}", null, "-", TimeSpan.Zero);
                     }
 
                     }
                     catch (Exception ex)
                     {
-                        Log.Error($"Install {e.AppId} auf {job.Server.Name}: Vorbereitung fehlgeschlagen", ex);
-                        res = new InstallResult(false, false, null, $"Vorbereitung fehlgeschlagen: {ex.Message}", null, "-", TimeSpan.Zero);
+                        Log.Error($"Install {e.AppId} on {job.Server.Name}: preparation failed", ex);
+                        res = new InstallResult(false, false, null, $"Preparation failed: {ex.Message}", null, "-", TimeSpan.Zero);
                     }
 
                     res = res with { Finished = DateTime.Now };
@@ -2014,7 +2014,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     {
                         // History is written after the rescan, with the verified state (M6-03)
                         AuditLog.Write(act, job.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}",
-                            res.Success ? (res.RebootRequired ? "ok, Neustart nötig" : "ok") : "fehlgeschlagen",
+                            res.Success ? (res.RebootRequired ? "ok, restart needed" : "ok") : "failed",
                             $"{res.Method}, Exit {res.ExitCode?.ToString() ?? "-"}, {Path.GetFileName(installers.GetValueOrDefault((e.AppId!, RepoKey(e, rollback))).Path ?? "-")}: {res.Message}");
                         var level = res.Success ? "OK" : "FEHLER";
                         Log.Info($"Install {level} {job.Server.Name} {e.AppId} {e.InstalledVersion}->{e.LatestVersion} via {res.Method}: {res.Message}" +
@@ -2045,7 +2045,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                         {
                             Name = $"{r.Entry.Name} {r.Entry.LatestVersion}", Publisher = r.Entry.Publisher, InstalledVersion = r.Entry.LatestVersion,
                             LatestVersion = r.Entry.LatestVersion, AppId = r.Entry.AppId, IsPackage = r.Entry.IsPackage, LatestUri = r.Entry.LatestUri,
-                            Category = SoftwareCategory.Checked, UpdateNote = "eigenes Paket (Demo)",
+                            Category = SoftwareCategory.Checked, UpdateNote = "own package (demo)",
                         };
                         var rx = PackageStore.FromUri(r.Entry.LatestUri) is { } pvD ? PackageStatus.DetectRegex(pvD.Manifest) : null;
                         var old = r.Entry.InstalledVersion == null || rx == null ? -1
@@ -2073,18 +2073,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Installation abgebrochen, bevor ein Paket installiert wurde.";
+            StatusText = "Installation cancelled before any package was installed.";
             if (!IsDemo)
                 foreach (var j in jobs)
                     foreach (var e in j.Items)
-                        AuditLog.Write($"{act}-cancelled", j.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "nicht ausgeführt", "Abbruch beim Bereitstellen");
+                        AuditLog.Write($"{act}-cancelled", j.Server.Name, $"{e.AppId} {e.InstalledVersion} -> {e.LatestVersion}", "not run", "cancelled while staging");
             return;
         }
         catch (Exception ex)
         {
             // Unexpected fault: still rescan and write the history of what already ran (below)
-            Log.Error("Installationslauf mit Fehler beendet", ex);
-            StatusText = $"Installationslauf mit Fehler beendet: {ex.Message}";
+            Log.Error("Installation run ended with an error", ex);
+            StatusText = $"Installation run ended with an error: {ex.Message}";
         }
         finally
         {
@@ -2127,16 +2127,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 catch (Exception ex)
                 {
                     // e.g. a detection regex timeout: this result stays unconfirmed, the others are still written (review M6-03)
-                    Log.Error($"Prüfung nach der Installation {r.Entry.AppId} auf {r.Server.Name} fehlgeschlagen", ex);
+                    Log.Error($"Post-install check {r.Entry.AppId} on {r.Server.Name} failed", ex);
                     matches = new List<SoftwareEntry>();
-                    v = r.Result.Success ? new InstallVerification(false, null, $"installiert, nicht bestätigt (Prüfung fehlgeschlagen: {ex.Message})")
-                                         : new InstallVerification(null, null, "fehlgeschlagen");
+                    v = r.Result.Success ? new InstallVerification(false, null, $"installed, not confirmed (check failed: {ex.Message})")
+                                         : new InstallVerification(null, null, "failed");
                 }
                 // Owner rule F-05: report an old installation left next to the new one
                 // F-05: report older versions of the app left next to the target (also parallel runtime lines; same-version rows are not reported)
                 if (r.Result.Success && rescanOk && SideBySide.OlderLeft(matches, rollback ? r.Entry.RollbackTarget ?? r.Entry.LatestVersion : r.Entry.LatestVersion, r.Entry.CompareParts) is { Count: > 0 } older)
                 {
-                    v = v with { Text = v.Text + $" · alte Version noch vorhanden ({string.Join(", ", older)}, F-05)" };
+                    v = v with { Text = v.Text + $" · old version still present ({string.Join(", ", older)}, F-05)" };
                     olderLeft[(r.Server, r.Entry)] = older.Select(o => o ?? "?").ToList();
                 }
                 verification[(r.Server, r.Entry)] = v;
@@ -2176,7 +2176,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // M9-12: one line per item for the window's result file; "installed" only when the rescan confirmed it
             foreach (var r in results)
                 window.Results.Add(WindowLine(window, r.Server, r.Entry,
-                    V(r).Verified == true ? "installed" : r.Result.Message.StartsWith("übersprungen", StringComparison.Ordinal) ? "skipped" : "failed",
+                    V(r).Verified == true ? "installed" : r.Result.Message.StartsWith("skipped", StringComparison.Ordinal) ? "skipped" : "failed",
                     r.Result.Success ? V(r).Text : r.Result.Message));
             foreach (var x in skipped) window.Results.Add(WindowLine(window, x.Server, x.Entry, "skipped", x.Reason));
         }
@@ -2184,46 +2184,46 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var open = results.Count(r => V(r).Verified == false);
         var reboot = results.Where(r => r.Result.RebootRequired).Select(r => r.Server.Name).Distinct().ToList();
         var failed = results.Where(r => !r.Result.Success).ToList();
-        StatusText = $"{(rollback ? "Rollback" : "Installation")}: {ok} bestätigt · {open} nicht bestätigt · {failed.Count} Fehler" +
-                     (skippedByCancel > 0 ? $" · {skippedByCancel} wegen Abbruch nicht ausgeführt" : "") +
-                     $" · Neustart nötig: {(reboot.Count == 0 ? "keiner" : string.Join(", ", reboot))}";
+        StatusText = $"{(rollback ? "Rollback" : "Installation")}: {ok} confirmed · {open} not confirmed · {failed.Count} errors" +
+                     (skippedByCancel > 0 ? $" · {skippedByCancel} not run because of cancel" : "") +
+                     $" · restart needed: {(reboot.Count == 0 ? "none" : string.Join(", ", reboot))}";
 
         // F-11: one group per reason (the reason once, the packages below), errors first
         var allServers = results.Select(r => r.Server.Name).Concat(skipped.Select(x => x.Server.Name)).ToList();
         var manyServers = allServers.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
         string Item(ServerInfo s, SoftwareEntry e, bool withTarget = true) =>
-            (manyServers ? $"{s.Name}: " : "") + $"{e.Name} {e.InstalledVersion ?? "neu"}" + (withTarget ? $" → {e.LatestVersion}" : "");
+            (manyServers ? $"{s.Name}: " : "") + $"{e.Name} {e.InstalledVersion ?? "new"}" + (withTarget ? $" → {e.LatestVersion}" : "");
         var lines = results.OrderBy(r => r.Server.Name).ThenBy(r => r.Entry.Name).Select(r =>
         {
             var v = V(r);
             return v.Verified switch
             {
                 true when olderLeft.TryGetValue((r.Server, r.Entry), out var older) =>
-                    new ResultLine(DialogTone.Warn, "Installiert, aber die alte Version ist noch vorhanden (F-05) – von Hand deinstallieren",
-                        Item(r.Server, r.Entry) + $" · {r.Result.Method} · alt: {string.Join(", ", older)}"),
-                true => new ResultLine(DialogTone.Ok, "Installiert und vom Neuscan bestätigt", Item(r.Server, r.Entry) + $" · {r.Result.Method}"),
-                false => new ResultLine(DialogTone.Warn, "Installer meldet Erfolg, der Neuscan zeigt die Zielversion (noch) nicht", Item(r.Server, r.Entry) + $" · {v.Text}"),
+                    new ResultLine(DialogTone.Warn, "Installed, but the old version is still present (F-05) – uninstall by hand",
+                        Item(r.Server, r.Entry) + $" · {r.Result.Method} · old: {string.Join(", ", older)}"),
+                true => new ResultLine(DialogTone.Ok, "Installed and confirmed by the rescan", Item(r.Server, r.Entry) + $" · {r.Result.Method}"),
+                false => new ResultLine(DialogTone.Warn, "Installer reports success, the rescan does not show the target version (yet)", Item(r.Server, r.Entry) + $" · {v.Text}"),
                 null => new ResultLine(DialogTone.Error, r.Result.Message, Item(r.Server, r.Entry) + (r.Result.Method is { Length: > 0 } m && m != "-" ? $" · {m}" : "")),
             };
         })
         // pre-check skips stay visible in the final summary (review M6-02)
-        .Concat(skipped.Select(x => new ResultLine(DialogTone.Neutral, "Übersprungen: " + x.Reason, Item(x.Server, x.Entry))));
-        var pills = new List<DialogPill> { new($"{ok} bestätigt", DialogTone.Ok) };
-        if (open > 0) pills.Add(new($"{open} offen", DialogTone.Warn));
-        if (olderLeft.Count > 0) pills.Add(new($"{olderLeft.Count} mit alter Version", DialogTone.Warn));
-        if (failed.Count > 0) pills.Add(new($"{failed.Count} Fehler", DialogTone.Error));
-        if (skipped.Count > 0) pills.Add(new($"{skipped.Count} übersprungen", DialogTone.Neutral));
-        pills.Add(reboot.Count > 0 ? new($"Neustart nötig: {reboot.Count}", DialogTone.Warn) : new("kein Neustart nötig", DialogTone.Neutral));
+        .Concat(skipped.Select(x => new ResultLine(DialogTone.Neutral, "Skipped: " + x.Reason, Item(x.Server, x.Entry))));
+        var pills = new List<DialogPill> { new($"{ok} confirmed", DialogTone.Ok) };
+        if (open > 0) pills.Add(new($"{open} open", DialogTone.Warn));
+        if (olderLeft.Count > 0) pills.Add(new($"{olderLeft.Count} with old version", DialogTone.Warn));
+        if (failed.Count > 0) pills.Add(new($"{failed.Count} errors", DialogTone.Error));
+        if (skipped.Count > 0) pills.Add(new($"{skipped.Count} skipped", DialogTone.Neutral));
+        pills.Add(reboot.Count > 0 ? new($"Restart needed: {reboot.Count}", DialogTone.Warn) : new("no restart needed", DialogTone.Neutral));
         var notes = new List<(string, DialogTone)>();
-        if (skippedByCancel > 0) notes.Add(($"Wegen Abbruch nicht ausgeführt: {skippedByCancel}", DialogTone.Warn));
-        if (reboot.Count > 0) notes.Add(($"Neustart erforderlich (nicht ausgelöst): {string.Join(", ", reboot)}", DialogTone.Warn));
-        if (failed.Count > 0) notes.Add(("Details mit MSI-Fehlernummern im Log (keine Log-Auszüge der Installer).", DialogTone.Neutral));
+        if (skippedByCancel > 0) notes.Add(($"Not run because of cancel: {skippedByCancel}", DialogTone.Warn));
+        if (reboot.Count > 0) notes.Add(($"Restart required (not triggered): {string.Join(", ", reboot)}", DialogTone.Warn));
+        if (failed.Count > 0) notes.Add(("Details with MSI error numbers in the log (no log excerpts of the installers).", DialogTone.Neutral));
         Dialog.Show(new DialogContent
         {
-            Title = rollback ? "Rollback abgeschlossen" : "Installation abgeschlossen",
+            Title = rollback ? "Rollback finished" : "Installation finished",
             Subtitle = ResultGroups.Subtitle(allServers, results.Count + skipped.Count),
             Tone = ResultGroups.Overall(failed.Count, open + olderLeft.Count),
-            Text = results.Count == 0 && skipped.Count == 0 ? "Nichts ausgeführt." : null,
+            Text = results.Count == 0 && skipped.Count == 0 ? "Nothing run." : null,
             Pills = pills,
             Groups = ResultGroups.Group(lines),
             Notes = notes,
@@ -2242,22 +2242,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             // SQL Server: Build-Referenz (dbatools) – auch im Demo-Modus, sie ist öffentlich.
-            StatusText = "Lade SQL-Server-Build-Referenz …";
+            StatusText = "Loading SQL Server build reference …";
             var sqlText = await _sqlBuilds.EnsureAsync(_settings, force: false, ct);
             _sqlBuilds.Apply(Servers);
             var sqlOutdated = Servers.SelectMany(s => s.SqlInstances).Count(i => i.Status is SqlStatus.Outdated or SqlStatus.Unsupported);
-            var sqlSummary = $"{sqlText} · {sqlOutdated} SQL-Instanz(en) veraltet/ohne Support";
+            var sqlSummary = $"{sqlText} · {sqlOutdated} SQL instance(s) outdated/out of support";
 
             // Supportende (endoflife.date) – öffentlich, auch im Demo-Modus
-            StatusText = "Lade Supportende (endoflife.date) …";
+            StatusText = "Loading end of support (endoflife.date) …";
             var eolText = await _eol.EnsureAsync(EolService.Needed(Servers, _catalog), _settings, force: false, ct);
             _eol.Apply(Servers, _catalog);
             var osEol = Servers.Count(s => s.OsEolReached);
-            sqlSummary += $" · {eolText}" + (osEol > 0 ? $", {osEol} Server mit OS ohne Support" : "");
+            sqlSummary += $" · {eolText}" + (osEol > 0 ? $", {osEol} servers with OS out of support" : "");
 
             if (IsDemo)
             {
-                StatusText = "Demo-Modus: Software-Versionen aus Testdaten. " + sqlSummary;
+                StatusText = "Demo mode: software versions from test data. " + sqlSummary;
                 return;
             }
 
@@ -2265,34 +2265,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (needed.Count == 0)
             {
                 if (await SaveAsync())
-                    StatusText = $"Keine zugeordnete Software im Inventar. {sqlSummary}";
+                    StatusText = $"No mapped software in the inventory. {sqlSummary}";
                 return;
             }
 
             var custom = needed.Where(n => n.Def.SourceKind is not ("evergreen" or "winget")).ToList();
             if (custom.Count > 0)
             {
-                StatusText = $"Frage Hersteller-Quellen ab ({custom.Count}) …";
+                StatusText = $"Querying vendor sources ({custom.Count}) …";
                 UpdateMatcher.Fill(_latest, await _webSources.QueryAsync(custom, _settings, ct));
             }
 
             var names = needed.Where(n => n.Def.SourceKind == "evergreen")
                 .Select(n => n.Def.Evergreen).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            StatusText = $"Frage Evergreen ab ({names.Count} Apps) …";
+            StatusText = $"Querying Evergreen ({names.Count} apps) …";
             var result = names.Count > 0 ? await _evergreen.QueryAsync(names, _settings, ct) : new EvergreenQueryResult();
             if (result.ModuleError != null)
             {
                 var moduleDir = EvergreenService.ResolvePath(_settings.EvergreenModulePath);
                 Dialog.Warn(
-                    "Das PowerShell-Modul Evergreen wurde nicht gefunden." + Environment.NewLine + Environment.NewLine +
-                    "In Windows PowerShell auf diesem PC ausführen:" + Environment.NewLine +
+                    "The PowerShell module Evergreen was not found." + Environment.NewLine + Environment.NewLine +
+                    "Run in Windows PowerShell on this PC:" + Environment.NewLine +
                     "  Install-Module Evergreen -Scope CurrentUser" + Environment.NewLine + Environment.NewLine +
-                    "oder in den Tool-Ordner speichern:" + Environment.NewLine +
+                    "or save it to the tool folder:" + Environment.NewLine +
                     $"  Save-Module Evergreen -Path \"{moduleDir}\"" + Environment.NewLine + Environment.NewLine +
-                    $"Meldung: {result.ModuleError}" + Environment.NewLine + Environment.NewLine +
-                    (_settings.UseWinget ? "Bis dahin wird, wo möglich, der winget-Katalog genutzt." : ""),
-                    "Evergreen fehlt");
-                Log.Error($"Evergreen-Modul fehlt: {result.ModuleError}");
+                    $"Message: {result.ModuleError}" + Environment.NewLine + Environment.NewLine +
+                    (_settings.UseWinget ? "Until then the winget catalog is used where possible." : ""),
+                    "Evergreen missing");
+                Log.Error($"Evergreen module missing: {result.ModuleError}");
                 // weiter: alle Evergreen-Einträge gelten als fehlgeschlagen, winget springt ein
             }
 
@@ -2307,9 +2307,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var errors = needed.Count(n => _latest.Entries.TryGetValue(UpdateMatcher.Key(n.Def, n.Arch, n.Major), out var li) && li.Error != null);
             _lastCheckErrors = errors;   // M7-01: exit code of the command-line mode
             var outdated = Servers.Sum(s => s.OutdatedCount);
-            if (saved) StatusText = $"Updates geprüft {DateTime.Now:HH:mm} (Evergreen {result.ModuleVersion}, Apps {result.CacheVersion}" +
-                         $"{(result.CacheUpdated ? ", aktualisiert" : "")}) · {needed.Count - errors} ok · " +
-                         $"{errors} Fehler (Tooltip in Spalte Status) · {outdated} veraltete Installationen" +
+            if (saved) StatusText = $"Updates checked {DateTime.Now:HH:mm} (Evergreen {result.ModuleVersion}, Apps {result.CacheVersion}" +
+                         $"{(result.CacheUpdated ? ", refreshed" : "")}) · {needed.Count - errors} ok · " +
+                         $"{errors} errors (tooltip in the Status column) · {outdated} outdated installations" +
                          (result.CacheError != null ? $" · Update-Evergreen: {result.CacheError}" : "") +
                          (wingetText != null ? $" · {wingetText}" : "") +
                          $" · {sqlSummary}";
@@ -2317,7 +2317,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Update-Prüfung abgebrochen.";
+            StatusText = "Update check cancelled.";
         }
         finally
         {
@@ -2368,7 +2368,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         string indexText;
         try
         {
-            StatusText = "Lade winget-Index …";
+            StatusText = "Loading winget index …";
             indexText = await _winget.EnsureIndexAsync(_settings, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -2407,13 +2407,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (t.Fallback)
             {
                 if (info.Error != null || info.Version == null) continue;   // Evergreen-Fehler bleibt sichtbar
-                Log.Info($"winget ersetzt Evergreen-Fehler für {t.Key}: {id} {info.Version}");
+                Log.Info($"winget replaces Evergreen error for {t.Key}: {id} {info.Version}");
                 replaced++;
             }
             else if (info.Error == null) ok++;
             _latest.Entries[t.Key] = info;
         }
-        return $"{indexText} · {ok} winget-Zuordnung(en) · {replaced} Evergreen-Fehler ersetzt";
+        return $"{indexText} · {ok} winget mapping(s) · {replaced} Evergreen errors replaced";
     }
 
     /// <summary>F-09: architectures of the installations that share this Evergreen key (x64 when unknown).</summary>
@@ -2428,19 +2428,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Zuordnungs-Assistent: Vorschläge für nicht zugeordnete Software, Ergebnis in apps.local.json.</summary>
     private async Task MapAsync()
     {
-        var indexText = "winget aus (settings.json UseWinget)";
+        var indexText = "winget off (settings.json UseWinget)";
         if (_settings.UseWinget)
         {
             IsBusy = true;
             try
             {
-                StatusText = "Lade winget-Index …";
+                StatusText = "Loading winget index …";
                 indexText = await _winget.EnsureIndexAsync(_settings, CancellationToken.None);
             }
             catch (Exception ex)
             {
-                Log.Error("winget-Index für den Assistenten nicht verfügbar", ex);
-                indexText = $"winget nicht verfügbar: {ex.Message}";
+                Log.Error("winget index for the assistant not available", ex);
+                indexText = $"winget not available: {ex.Message}";
             }
             finally
             {
@@ -2451,10 +2451,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var rows = MappingAssistant.BuildRows(Servers, _settings.UseWinget && _winget.IsLoaded ? _winget : null);
         if (rows.Count == 0)
         {
-            StatusText = "Keine nicht zugeordnete Software im Inventar.";
+            StatusText = "No unmapped software in the inventory.";
             return;
         }
-        StatusText = $"Zuordnung: {rows.Count} offene Einträge · {indexText}";
+        StatusText = $"Mapping: {rows.Count} open entries · {indexText}";
 
         var w = new MappingWindow(rows, _winget, _settings, indexText) { Owner = Application.Current.MainWindow };
         if (w.ShowDialog() != true || w.Applied == 0) return;
@@ -2462,7 +2462,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _catalog = AppCatalog.Load();
         ApplyCatalog(Servers);
         RefreshViews();
-        Log.Info($"Zuordnungs-Assistent: {w.Applied} Einträge übernommen");
+        Log.Info($"Mapping assistant: {w.Applied} entries applied");
         IsBusy = true;
         try { await SaveAsync(); }
         finally { IsBusy = false; }
@@ -2479,8 +2479,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var pv = PackageStore.FromUri(e.LatestUri);
         if (pv == null)
         {
-            var missing = $"Paket gesperrt: {e.LatestUri ?? e.AppId} nicht (mehr) in Packages\\";
-            AuditLog.Write("package-check", server, $"{e.AppId} {e.LatestVersion}", "gesperrt", missing);
+            var missing = $"Package locked: {e.LatestUri ?? e.AppId} not (or no longer) in Packages\\";
+            AuditLog.Write("package-check", server, $"{e.AppId} {e.LatestVersion}", "locked", missing);
             return new PackageCheck(false, null, missing);
         }
         // package.json is read again from disk: a withdrawn approval or edited hash counts now, not the cached copy
@@ -2490,8 +2490,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             m = PackageStore.ReadManifest(pv.Folder, out var problem)!;
             if (m == null)
             {
-                var text = $"Paket gesperrt: {problem}";
-                AuditLog.Write("package-check", server, $"{pv.Manifest.Id} {pv.Manifest.Version}", "gesperrt", text);
+                var text = $"Package locked: {problem}";
+                AuditLog.Write("package-check", server, $"{pv.Manifest.Id} {pv.Manifest.Version}", "locked", text);
                 return new PackageCheck(false, null, text);
             }
         }
@@ -2516,8 +2516,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 else PackageIntegrity.DeleteStage(staged);
             }
         }
-        AuditLog.Write("package-check", server, $"{m.Id} {m.Version}", r.Ok ? "ok" : "gesperrt", summary);
-        if (!r.Ok) Log.Error($"Paket {m.Id} {m.Version}: {string.Join("; ", r.Problems)}");
+        AuditLog.Write("package-check", server, $"{m.Id} {m.Version}", r.Ok ? "ok" : "locked", summary);
+        if (!r.Ok) Log.Error($"Package {m.Id} {m.Version}: {string.Join("; ", r.Problems)}");
         return new PackageCheck(r.Ok, target, summary);
     }
 
@@ -2558,7 +2558,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (IsDemo)
         {
-            StatusText = "Demo-Modus: keine echten Downloads.";
+            StatusText = "Demo mode: no real downloads.";
             return;
         }
 
@@ -2569,7 +2569,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             .ToList();
         if (jobs.Count == 0)
         {
-            StatusText = "Nichts herunterzuladen: keine veraltete, zugeordnete Software mit Download-URL ausgewählt.";
+            StatusText = "Nothing to download: no outdated, mapped software with a download URL selected.";
             return;
         }
 
@@ -2586,17 +2586,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 var label = $"[{i + 1}/{jobs.Count}] {e.AppId} {e.LatestVersion}";
                 ProgressMax = 1000;
                 ProgressValue = 0;
-                StatusText = $"Lade {label} …";
+                StatusText = $"Downloading {label} …";
                 var progress = new Progress<(long Done, long? Total)>(p =>
                 {
                     if (p.Total is long t && t > 0)
                     {
                         ProgressValue = (int)(p.Done * 1000 / t);
-                        StatusText = $"Lade {label} … {p.Done / 1048576.0:0.0} / {t / 1048576.0:0.0} MB";
+                        StatusText = $"Downloading {label} … {p.Done / 1048576.0:0.0} / {t / 1048576.0:0.0} MB";
                     }
                     else
                     {
-                        StatusText = $"Lade {label} … {p.Done / 1048576.0:0.0} MB";
+                        StatusText = $"Downloading {label} … {p.Done / 1048576.0:0.0} MB";
                     }
                 });
 
@@ -2626,7 +2626,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 {
                     failed++;
                     messages.Add((e.AppId + " " + e.LatestVersion, ex.Message));
-                    Log.Error($"Download {e.AppId} {e.LatestVersion} fehlgeschlagen", ex);
+                    Log.Error($"Download {e.AppId} {e.LatestVersion} failed", ex);
                 }
             }
         }
@@ -2637,14 +2637,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _lastDownloadFailed = failed;   // M7-01: exit code of the command-line mode
-        StatusText = (canceled ? "Downloads abgebrochen · " : "Downloads: ") +
-                     $"{ok} neu · {cached} schon im Repo · {failed} Fehler · Repo: {DownloadService.RepoRoot(_settings)}";
+        StatusText = (canceled ? "Downloads cancelled · " : "Downloads: ") +
+                     $"{ok} new · {cached} already in the repo · {failed} errors · Repo: {DownloadService.RepoRoot(_settings)}";
         // Popup nur bei echten Fehlern. Hinweise (z. B. unsigniert, aber Prüfsumme ok) stehen im Log.
         if (messages.Count > 0)
             Dialog.Show(new DialogContent
             {
-                Title = "Downloads fehlgeschlagen",
-                Subtitle = $"{failed} Fehler · {ok} neu · {cached} schon im Repo",
+                Title = "Downloads failed",
+                Subtitle = $"{failed} errors · {ok} new · {cached} already in the repo",
                 Tone = DialogTone.Warn,
                 Groups = ResultGroups.Group(messages.Select(m => new ResultLine(DialogTone.Error, m.Error, m.Item))),
                 LogPath = Log.TodayFile,

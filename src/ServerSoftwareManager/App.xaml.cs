@@ -47,7 +47,7 @@ public partial class App : Application
         var o = CliOptions.Parse(args);
         if (o.Error != null)
         {
-            Log.Error("Kommandozeile: " + o.Error);
+            Log.Error("Command line: " + o.Error);
             return CliOptions.ExitNotRun;
         }
         Mutex? mtx = null;
@@ -59,7 +59,7 @@ public partial class App : Application
             try { got = mtx.WaitOne(o.WindowId != null ? TimeSpan.FromMinutes(15) : TimeSpan.Zero); } catch (AbandonedMutexException) { got = true; }
             if (!got)
             {
-                Log.Error("Kommandozeile: läuft bereits (anderer Aufruf), beendet ohne Arbeit");
+                Log.Error("Command line: already running (other call), exiting without work");
                 mtx.Dispose();
                 mtx = null;
                 return CliOptions.ExitNotRun;
@@ -69,7 +69,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error("Kommandozeile abgebrochen", ex);
+            Log.Error("Command line cancelled", ex);
             return CliOptions.ExitNotRun;
         }
         finally
@@ -84,10 +84,10 @@ public partial class App : Application
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        Log.Error("Unbehandelter Fehler", e.Exception);
+        Log.Error("Unhandled error", e.Exception);
         // If the dialog itself fails (e.g. a missing resource), only log: never throw out of the handler (F-11 review)
-        try { Dialog.Error(e.Exception.Message, "Fehler"); }
-        catch (Exception ex) { Log.Error("Fehlerdialog fehlgeschlagen", ex); }
+        try { Dialog.Error(e.Exception.Message, "Error"); }
+        catch (Exception ex) { Log.Error("Error dialog failed", ex); }
         e.Handled = true;
     }
 }

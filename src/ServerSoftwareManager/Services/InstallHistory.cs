@@ -49,7 +49,7 @@ public static class InstallHistory
         }
         catch (Exception ex)
         {
-            Log.Error("Install-Historie schreiben fehlgeschlagen", ex);
+            Log.Error("Writing the install history failed", ex);
         }
     }
 
@@ -72,14 +72,14 @@ public static class InstallHistory
                 InstallRecord? r;
                 try { r = JsonSerializer.Deserialize<InstallRecord>(line); }
                 catch (JsonException) { r = null; }
-                if (r == null) { error = $"Zeile {n} von install-history.jsonl nicht lesbar"; return false; }
+                if (r == null) { error = $"Line {n} of install-history.jsonl not readable"; return false; }
                 records.Add(r);
             }
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            error = "install-history.jsonl nicht lesbar: " + ex.Message;
+            error = "install-history.jsonl not readable: " + ex.Message;
             return false;
         }
     }
@@ -100,7 +100,7 @@ public static class InstallHistory
         }
         catch (Exception ex)
         {
-            Log.Error("Install-Historie lesen fehlgeschlagen", ex);
+            Log.Error("Reading the install history failed", ex);
             return new List<InstallRecord>();
         }
     }

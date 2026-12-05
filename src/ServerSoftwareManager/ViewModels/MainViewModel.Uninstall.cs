@@ -35,8 +35,8 @@ public sealed partial class MainViewModel
         var nl = Environment.NewLine;
         if (rows.Count == 0)
         {
-            Dialog.Info("Erst eine oder mehrere Zeilen in der Tabelle markieren, dann Rechtsklick → Deinstallieren.",
-                "Nichts ausgewählt");
+            Dialog.Info("First select one or more rows in the table, then right-click → Uninstall.",
+                "Nothing selected");
             return new();
         }
 
@@ -46,27 +46,27 @@ public sealed partial class MainViewModel
         foreach (var r in rows)
         {
             var plan = UninstallPlanner.Plan(r.Entry, DefFor(r.Entry));
-            if (ChangeGate.Refusal(r.Server) is string gateWhy) refused.Add((r, gateWhy + ", keine Deinstallation"));   // M19
-            else if (!plan.CanRun) refused.Add((r, plan.Refusal ?? "nicht ausführbar"));
+            if (ChangeGate.Refusal(r.Server) is string gateWhy) refused.Add((r, gateWhy + ", no uninstall"));   // M19
+            else if (!plan.CanRun) refused.Add((r, plan.Refusal ?? "not runnable"));
             else if (!IsDemo && r.Server.Status != ServerStatus.WinRm && !LocalHost.IsLocal(r.Server.HostName))
-                refused.Add((r, "nicht per WinRM erreichbar (Deinstallation nur über WinRM)"));
+                refused.Add((r, "not reachable via WinRM (uninstall only via WinRM)"));
             else planned.Add((r, plan));
         }
         var refusedText = refused.Count == 0 ? "" :
-            $"{nl}{nl}Nicht möglich ({refused.Count}):{nl}" + string.Join(nl, refused.Take(15).Select(x => $"  {x.Row.Server.Name}: {x.Row.Entry.Name} – {x.Reason}")) +
-            (refused.Count > 15 ? $"{nl}  … und {refused.Count - 15} weitere" : "");
+            $"{nl}{nl}Not possible ({refused.Count}):{nl}" + string.Join(nl, refused.Take(15).Select(x => $"  {x.Row.Server.Name}: {x.Row.Entry.Name} – {x.Reason}")) +
+            (refused.Count > 15 ? $"{nl}  … and {refused.Count - 15} more" : "");
         if (planned.Count == 0)
         {
-            StatusText = "Keine Deinstallation möglich.";
-            Dialog.Info("Keine stille Deinstallation möglich." + refusedText, "Deinstallieren");
+            StatusText = "No uninstall possible.";
+            Dialog.Info("No silent uninstall possible." + refusedText, "Uninstall");
             return new();
         }
 
         // Every entry that runs must be visible in the dialog (review M6-06): at most MaxPerRun per run
         if (planned.Count > MaxUninstallsPerRun)
         {
-            StatusText = $"Zu viele Deinstallationen auf einmal ({planned.Count}).";
-            Dialog.Info($"{planned.Count} Deinstallationen auf einmal sind zu viele: höchstens {MaxUninstallsPerRun} pro Lauf, damit jede im Dialog sichtbar ist.{nl}{nl}Weniger Zeilen markieren.",
+            StatusText = $"Too many uninstalls at once ({planned.Count}).";
+            Dialog.Info($"{planned.Count} uninstalls at once are too many: at most {MaxUninstallsPerRun} per run, so that each one is visible in the dialog.{nl}{nl}Select fewer rows.",
                 "Deinstallieren");
             return new();
         }
@@ -77,21 +77,21 @@ public sealed partial class MainViewModel
         var shown = string.Join(nl, lines);
         var servers = planned.Select(p => p.Row.Server).Distinct().ToList();
         var exeNote = planned.Any(p => !p.Plan.IsMsi)
-            ? $"{nl}EXE-Deinstaller: das Tool startet keinen Neustart, kann ihn bei EXE-Deinstallern aber nicht für jeden Hersteller unterdrücken."
+            ? $"{nl}EXE uninstallers: the tool starts no restart, but cannot suppress one for every vendor's EXE uninstaller."
             : "";
         var go = Dialog.Ask(
-            $"{planned.Count} Deinstallation(en) auf {servers.Count} Server(n):{nl}{nl}{shown}{refusedText}{nl}{nl}" +
-            $"Die Software wird still entfernt. Es wird nicht automatisch neu gestartet.{exeNote}{nl}{IdentityText}{nl}{nl}Jetzt deinstallieren?",
-            "Deinstallation bestätigen", "Deinstallieren", "Nein", DialogTone.Warn);
+            $"{planned.Count} uninstall(s) on {servers.Count} server(s):{nl}{nl}{shown}{refusedText}{nl}{nl}" +
+            $"The software is removed silently. No automatic restart.{exeNote}{nl}{IdentityText}{nl}{nl}Uninstall now?",
+            "Confirm uninstall", "Uninstall", "No", DialogTone.Warn);
         if (!go)
         {
-            StatusText = "Deinstallation abgebrochen.";
+            StatusText = "Uninstall cancelled.";
             return new();
         }
         string Subject(SoftwareRow r) => $"{r.Entry.Name} {r.Entry.InstalledVersion}".Trim();
         if (!IsDemo)
             foreach (var p in planned)
-                AuditLog.Write("uninstall-approved", p.Row.Server.Name, Subject(p.Row), "bestätigt", p.Plan.Method + ": " + p.Plan.Display);
+                AuditLog.Write("uninstall-approved", p.Row.Server.Name, Subject(p.Row), "confirmed", p.Plan.Method + ": " + p.Plan.Display);
 
         // 3. Run: servers in parallel, entries per server one after another; cancel acts between entries, never inside one
         IsBusy = true;
@@ -101,7 +101,7 @@ public sealed partial class MainViewModel
         var done = 0;
         ProgressMax = planned.Count;
         ProgressValue = 0;
-        IProgress<string> progress = new Progress<string>(t => { ProgressValue = done; StatusText = $"Deinstalliere {done}/{planned.Count} · {t}"; });
+        IProgress<string> progress = new Progress<string>(t => { ProgressValue = done; StatusText = $"Uninstalling {done}/{planned.Count} · {t}"; });
         try
         {
             var jobs = planned.GroupBy(p => p.Row.Server).ToList();
@@ -113,16 +113,16 @@ public sealed partial class MainViewModel
                 {
                     if (!IsDemo && serverLock == null)
                     {
-                        var r0 = new InstallResult(false, false, null, "übersprungen: anderer Lauf ändert diesen Server gerade (Wartungsfenster, Neustart oder zweites Tool)", null, "-", TimeSpan.Zero) { Finished = DateTime.Now };
+                        var r0 = new InstallResult(false, false, null, "skipped: another run is changing this server right now (maintenance window, restart or second tool)", null, "-", TimeSpan.Zero) { Finished = DateTime.Now };
                         results.Add((row, plan, r0));
                         Interlocked.Increment(ref done);
-                        AuditLog.Write("uninstall-skip", row.Server.Name, Subject(row), "übersprungen", r0.Message);
+                        AuditLog.Write("uninstall-skip", row.Server.Name, Subject(row), "skipped", r0.Message);
                         continue;
                     }
                     if (ct.IsCancellationRequested)
                     {
                         Interlocked.Increment(ref skippedByCancel);
-                        if (!IsDemo) AuditLog.Write("uninstall-cancelled", row.Server.Name, Subject(row), "nicht ausgeführt", "Abbruch vor dem Start");
+                        if (!IsDemo) AuditLog.Write("uninstall-cancelled", row.Server.Name, Subject(row), "not run", "cancelled before the start");
                         continue;
                     }
                     progress.Report($"{row.Server.Name}: {row.Entry.Name} …");
@@ -134,7 +134,7 @@ public sealed partial class MainViewModel
                     }
                     catch (Exception ex)
                     {
-                        Log.Error($"Deinstallation {row.Entry.Name} auf {row.Server.Name}", ex);
+                        Log.Error($"Uninstall {row.Entry.Name} on {row.Server.Name}", ex);
                         res = new InstallResult(false, false, null, ex.Message, null, "-", TimeSpan.Zero);
                     }
                     res = res with { Finished = DateTime.Now };
@@ -143,17 +143,17 @@ public sealed partial class MainViewModel
                     progress.Report($"{row.Server.Name}: {row.Entry.Name} → {res.Message}");
                     if (!IsDemo)
                     {
-                        AuditLog.Write("uninstall", row.Server.Name, Subject(row), res.Success ? (res.RebootRequired ? "ok, Neustart nötig" : "ok") : "fehlgeschlagen",
+                        AuditLog.Write("uninstall", row.Server.Name, Subject(row), res.Success ? (res.RebootRequired ? "ok, restart needed" : "ok") : "failed",
                             $"{res.Method}, {plan.Method}: {plan.Display}, Exit {res.ExitCode?.ToString() ?? "-"}: {res.Message}");
-                        Log.Info($"Uninstall {(res.Success ? "OK" : "FEHLER")} {row.Server.Name} {row.Entry.Name} via {res.Method}/{plan.Method}: {res.Message}");
+                        Log.Info($"Uninstall {(res.Success ? "OK" : "ERROR")} {row.Server.Name} {row.Entry.Name} via {res.Method}/{plan.Method}: {res.Message}");
                     }
                 }
             });
         }
         catch (Exception ex)
         {
-            Log.Error("Deinstallationslauf mit Fehler beendet", ex);
-            StatusText = $"Deinstallationslauf mit Fehler beendet: {ex.Message}";
+            Log.Error("Uninstall run ended with an error", ex);
+            StatusText = $"Uninstall run ended with an error: {ex.Message}";
         }
         finally
         {
@@ -211,10 +211,10 @@ public sealed partial class MainViewModel
         var reboot = results.Where(r => r.Result.RebootRequired && r.Result.ExitCode != 1641).Select(r => r.Row.Server.Name).Distinct().ToList();
         // 1641: the uninstaller itself started a restart; never reported as "nicht ausgelöst" (review M6-06)
         var rebootStarted = results.Where(r => r.Result.ExitCode == 1641).Select(r => r.Row.Server.Name).Distinct().ToList();
-        StatusText = $"Deinstallation: {ok} entfernt · {open} nicht bestätigt · {failed} Fehler" +
-                     (skippedByCancel > 0 ? $" · {skippedByCancel} wegen Abbruch nicht ausgeführt" : "") +
-                     $" · Neustart nötig: {(reboot.Count == 0 ? "keiner" : string.Join(", ", reboot))}" +
-                     (rebootStarted.Count > 0 ? $" · Neustart vom Deinstaller ausgelöst: {string.Join(", ", rebootStarted)}" : "");
+        StatusText = $"Uninstall: {ok} removed · {open} not confirmed · {failed} errors" +
+                     (skippedByCancel > 0 ? $" · {skippedByCancel} not run because of cancel" : "") +
+                     $" · restart needed: {(reboot.Count == 0 ? "none" : string.Join(", ", reboot))}" +
+                     (rebootStarted.Count > 0 ? $" · restart triggered by the uninstaller: {string.Join(", ", rebootStarted)}" : "");
         // F-11: grouped by reason, errors first
         var allServers = results.Select(r => r.Row.Server.Name).Concat(refused.Select(x => x.Row.Server.Name)).ToList();
         var manyServers = allServers.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
@@ -224,27 +224,27 @@ public sealed partial class MainViewModel
             var v = verification.GetValueOrDefault(r.Row) ?? new InstallVerification(null, null, r.Result.Message);
             return v.Verified switch
             {
-                true => new ResultLine(DialogTone.Ok, "Entfernt und vom Neuscan bestätigt", Item(r.Row) + $" · {r.Result.Method} · {r.Result.Message}"),
-                false => new ResultLine(DialogTone.Warn, "Deinstaller meldet Erfolg, der Neuscan zeigt die Software (noch)", Item(r.Row) + $" · {v.Text}"),
+                true => new ResultLine(DialogTone.Ok, "Removed and confirmed by the rescan", Item(r.Row) + $" · {r.Result.Method} · {r.Result.Message}"),
+                false => new ResultLine(DialogTone.Warn, "Uninstaller reports success, the rescan still shows the software", Item(r.Row) + $" · {v.Text}"),
                 null => new ResultLine(DialogTone.Error, r.Result.Message, Item(r.Row) + $" · {r.Result.Method}"),
             };
-        }).Concat(refused.Select(x => new ResultLine(DialogTone.Neutral, "Nicht möglich: " + x.Reason, Item(x.Row))));
+        }).Concat(refused.Select(x => new ResultLine(DialogTone.Neutral, "Not possible: " + x.Reason, Item(x.Row))));
         var pills = new List<DialogPill> { new($"{ok} entfernt", DialogTone.Ok) };
-        if (open > 0) pills.Add(new($"{open} offen", DialogTone.Warn));
-        if (failed > 0) pills.Add(new($"{failed} Fehler", DialogTone.Error));
-        if (refused.Count > 0) pills.Add(new($"{refused.Count} nicht möglich", DialogTone.Neutral));
+        if (open > 0) pills.Add(new($"{open} open", DialogTone.Warn));
+        if (failed > 0) pills.Add(new($"{failed} errors", DialogTone.Error));
+        if (refused.Count > 0) pills.Add(new($"{refused.Count} not possible", DialogTone.Neutral));
         var rebootServers = reboot.Union(rebootStarted, StringComparer.OrdinalIgnoreCase).Count();   // one server with 3010 and 1641 counts once
-        pills.Add(rebootServers > 0 ? new($"Neustart: {rebootServers}", DialogTone.Warn) : new("kein Neustart nötig", DialogTone.Neutral));
+        pills.Add(rebootServers > 0 ? new($"Restart: {rebootServers}", DialogTone.Warn) : new("no restart needed", DialogTone.Neutral));
         var notes = new List<(string, DialogTone)>();
-        if (skippedByCancel > 0) notes.Add(($"Wegen Abbruch nicht ausgeführt: {skippedByCancel}", DialogTone.Warn));
-        if (reboot.Count > 0) notes.Add(($"Neustart erforderlich (vom Tool nicht ausgelöst): {string.Join(", ", reboot)}", DialogTone.Warn));
-        if (rebootStarted.Count > 0) notes.Add(($"ACHTUNG: Der Deinstaller hat selbst einen Neustart ausgelöst (1641): {string.Join(", ", rebootStarted)}", DialogTone.Error));
+        if (skippedByCancel > 0) notes.Add(($"Not run because of cancel: {skippedByCancel}", DialogTone.Warn));
+        if (reboot.Count > 0) notes.Add(($"Restart required (not triggered by the tool): {string.Join(", ", reboot)}", DialogTone.Warn));
+        if (rebootStarted.Count > 0) notes.Add(($"WARNING: the uninstaller triggered a restart itself (1641): {string.Join(", ", rebootStarted)}", DialogTone.Error));
         Dialog.Show(new DialogContent
         {
-            Title = "Deinstallation abgeschlossen",
-            Subtitle = ResultGroups.Subtitle(allServers, results.Count + refused.Count, "Eintrag", "Einträge"),
+            Title = "Uninstall finished",
+            Subtitle = ResultGroups.Subtitle(allServers, results.Count + refused.Count, "entry", "entries"),
             Tone = ResultGroups.Overall(failed, open),
-            Text = results.Count == 0 ? "Nichts ausgeführt." : null,
+            Text = results.Count == 0 ? "Nothing run." : null,
             Pills = pills,
             Groups = ResultGroups.Group(resultLines),
             Notes = notes,

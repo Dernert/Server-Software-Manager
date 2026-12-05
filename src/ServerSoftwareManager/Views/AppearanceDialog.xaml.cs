@@ -37,7 +37,7 @@ public partial class AppearanceDialog : Window
         if (!ThemeService.MicaSupported)
         {
             Mica.IsEnabled = false;
-            MicaHint.Text = "Erst ab Windows 11 22H2 verfügbar.";
+            MicaHint.Text = "Available from Windows 11 22H2 on.";
         }
         OnSeasonalChanged(this, new RoutedEventArgs());
 

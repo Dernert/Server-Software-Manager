@@ -88,8 +88,8 @@ public sealed class AuditLog
         }
         catch (Exception ex)
         {
-            Log.Error("Audit-Log schreiben fehlgeschlagen", ex);
-            WriteFailed?.Invoke($"Audit-Log nicht geschrieben: {ex.Message}");
+            Log.Error("Writing the audit log failed", ex);
+            WriteFailed?.Invoke($"Audit log not written: {ex.Message}");
             return false;
         }
         return true;
@@ -140,8 +140,8 @@ public sealed class AuditLog
                         User = $"{Environment.UserDomainName}\\{Environment.UserName}",
                         Machine = Environment.MachineName,
                         Action = MismatchAction,
-                        Result = "Kette beschädigt",
-                        Detail = $"audit.anchor {anchor ?? "fehlt"} passt nicht zum Dateiende {tailHash ?? "(leer)"}",
+                        Result = "chain damaged",
+                        Detail = $"audit.anchor {anchor ?? "missing"} does not match the end of the file {tailHash ?? "(empty)"}",
                     };
                     var mLine = WriteLine(fs, m, tailHash);
                     written.Add(mLine);
@@ -180,7 +180,7 @@ public sealed class AuditLog
         {
             if (!File.Exists(FilePath))
                 return File.Exists(AnchorPath) && File.ReadAllText(AnchorPath).Trim().Length > 0
-                    ? new AuditVerifyResult(false, 0, 0, "audit.jsonl fehlt, audit.anchor ist vorhanden")
+                    ? new AuditVerifyResult(false, 0, 0, "audit.jsonl missing, audit.anchor present")
                     : new AuditVerifyResult(true, 0, 0, "leer");
 
             var lines = ReadLines();
@@ -190,23 +190,23 @@ public sealed class AuditLog
                 AuditEntry? e;
                 try { e = JsonSerializer.Deserialize<AuditEntry>(lines[i]); }
                 catch { e = null; }
-                if (e == null) return new AuditVerifyResult(false, lines.Count, i + 1, $"Zeile {i + 1}: kein gültiges JSON");
+                if (e == null) return new AuditVerifyResult(false, lines.Count, i + 1, $"Line {i + 1}: not valid JSON");
                 if (!string.Equals(e.Prev, prev, StringComparison.OrdinalIgnoreCase))
                     return new AuditVerifyResult(false, lines.Count, i + 1,
-                        i == 0 ? "Zeile 1: Kette beginnt nicht am Anfang (Zeilen davor gelöscht?)" : $"Zeile {i + 1}: Prev passt nicht zu Zeile {i} (Zeile {i} geändert oder Zeile dazwischen gelöscht)");
+                        i == 0 ? "Line 1: chain does not start at the beginning (lines before it deleted?)" : $"Line {i + 1}: Prev does not match line {i} (line {i} changed or a line in between deleted)");
                 if (e.Action == MismatchAction)
-                    return new AuditVerifyResult(false, lines.Count, i + 1, $"Zeile {i + 1}: beim Schreiben festgestellt – {e.Detail}");
+                    return new AuditVerifyResult(false, lines.Count, i + 1, $"Line {i + 1}: detected while writing – {e.Detail}");
                 prev = Hash(lines[i]);
             }
 
             var anchor = File.Exists(AnchorPath) ? File.ReadAllText(AnchorPath).Trim() : null;
             if (lines.Count == 0)
                 return string.IsNullOrEmpty(anchor) ? new AuditVerifyResult(true, 0, 0, "leer")
-                    : new AuditVerifyResult(false, 0, 0, "audit.jsonl leer, audit.anchor nicht");
-            if (anchor == null) return new AuditVerifyResult(false, lines.Count, 0, "audit.anchor fehlt");
+                    : new AuditVerifyResult(false, 0, 0, "audit.jsonl empty, audit.anchor not");
+            if (anchor == null) return new AuditVerifyResult(false, lines.Count, 0, "audit.anchor missing");
             if (!string.Equals(anchor, prev, StringComparison.OrdinalIgnoreCase))
-                return new AuditVerifyResult(false, lines.Count, lines.Count, $"Letzte Zeile {lines.Count} passt nicht zu audit.anchor (letzte Zeile geändert, gelöscht oder angehängt)");
-            return new AuditVerifyResult(true, lines.Count, 0, $"{lines.Count} Einträge, Kette intakt");
+                return new AuditVerifyResult(false, lines.Count, lines.Count, $"Last line {lines.Count} does not match audit.anchor (last line changed, deleted or appended)");
+            return new AuditVerifyResult(true, lines.Count, 0, $"{lines.Count} entries, chain intact");
         }
     }
 
@@ -304,7 +304,7 @@ public sealed class AuditLog
                 if (!_eventWarned)
                 {
                     _eventWarned = true;
-                    Log.Error($"AuditEventLog: Ereignisquelle \"{EventSource}\" fehlt oder ist nicht lesbar. Einmalig als Admin anlegen: " +
+                    Log.Error($"AuditEventLog: event source \"{EventSource}\" missing or not readable. Create it once as admin: " +
                               $"New-EventLog -LogName Application -Source {EventSource}");
                 }
                 return;
@@ -316,7 +316,7 @@ public sealed class AuditLog
         {
             if (_eventWarned) return;
             _eventWarned = true;
-            Log.Error("AuditEventLog: Schreiben ins Ereignisprotokoll fehlgeschlagen", ex);
+            Log.Error("AuditEventLog: writing to the event log failed", ex);
         }
     }
 }

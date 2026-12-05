@@ -114,23 +114,23 @@ public sealed class DownloadService : IDisposable
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            return new DownloadResult(null, true, null, $"Installer {appId} {version} fehlt im Repo (download.json nicht lesbar)");
+            return new DownloadResult(null, true, null, $"Installer {appId} {version} missing in the repo (download.json not readable)");
         }
         if (string.IsNullOrWhiteSpace(file) || string.IsNullOrWhiteSpace(sha) || file != Safe(file))
-            return new DownloadResult(null, true, null, $"download.json von {appId} {version} unvollständig – gesperrt");
+            return new DownloadResult(null, true, null, $"download.json of {appId} {version} incomplete – locked");
         // Architecture-dependent download: older entries without "Arch" or another architecture are refused
         if (requiredArch != null && !string.Equals(arch, requiredArch, StringComparison.OrdinalIgnoreCase))
-            return new DownloadResult(null, true, null, $"Installer {appId} {version} im Repo ist für {arch ?? "unbekannte Architektur"}, Server braucht {requiredArch} – gesperrt");
+            return new DownloadResult(null, true, null, $"Installer {appId} {version} in the repo is for {arch ?? "unknown architecture"}, the server needs {requiredArch} – locked");
         var path = Path.Combine(dir, file);
-        if (!File.Exists(path)) return new DownloadResult(null, true, null, $"Installer {appId} {version} fehlt im Repo");
+        if (!File.Exists(path)) return new DownloadResult(null, true, null, $"Installer {appId} {version} missing in the repo");
         if (!string.Equals(await HashFileAsync(path, ct), sha.Trim(), StringComparison.OrdinalIgnoreCase))
-            return new DownloadResult(null, true, null, $"Installer {appId} {version} im Repo geändert (SHA256 passt nicht zu download.json) – gesperrt");
+            return new DownloadResult(null, true, null, $"Installer {appId} {version} in the repo changed (SHA256 does not match download.json) – locked");
         var sig = Authenticode.Verify(path);
         if (sig.Valid || !s.RequireSignature) return new DownloadResult(path, true, sig.Signer, null);
         // Unsigned only with the evidence written at download time (source SHA256 matched) and no signature at all,
         // never a broken one (review M6-07)
         if (allowUnsigned && unsignedApproved && sig.NoSignature) return new DownloadResult(path, true, null, null, UnsignedOkNote);
-        return new DownloadResult(null, true, sig.Signer, $"{sig.Message} – Installer {appId} {version} gesperrt (RequireSignature=true)");
+        return new DownloadResult(null, true, sig.Signer, $"{sig.Message} – installer {appId} {version} locked (RequireSignature=true)");
     }
 
     /// <param name="allowUnsigned">Unsigniert zulassen, aber nur mit passendem SHA256 aus Evergreen.</param>
@@ -141,12 +141,12 @@ public sealed class DownloadService : IDisposable
         if (perArch) arch = RepoRetention.ArchOf(arch);
         // "@" separates version and architecture in the repo key; a source version with "@" would collide (re-review F-08)
         if ((perArch ? RepoRetention.SplitKey(version).Version : version).Contains('@'))
-            return new DownloadResult(null, false, null, $"Version {version} von {appId} enthält \"@\" – wird nicht geladen");
+            return new DownloadResult(null, false, null, $"Version {version} of {appId} contains \"@\" – not downloaded");
         var cached = FindCached(s, appId, version);
         if (cached != null && perArch && (!string.Equals(CachedArch(s, appId, version), arch, StringComparison.OrdinalIgnoreCase) || !IsArchFolder(s, appId, version)))
             return new DownloadResult(null, true, null,
-                $"Installer {appId} {version} im Repo ist für {CachedArch(s, appId, version) ?? "unbekannte Architektur"}"
-                + (IsArchFolder(s, appId, version) ? "" : " (alter Ordner ohne F-08-Markierung)") + $", gebraucht {arch} – gesperrt");
+                $"Installer {appId} {version} in the repo is for {CachedArch(s, appId, version) ?? "unknown architecture"}"
+                + (IsArchFolder(s, appId, version) ? "" : " (old folder without F-08 marker)") + $", needed {arch} – locked");
         var unsignedOk = allowUnsigned && !string.IsNullOrWhiteSpace(sha256);
         if (cached != null)
         {
@@ -161,11 +161,11 @@ public sealed class DownloadService : IDisposable
                 if (unsignedOk)
                     return new DownloadResult(cached, true, null, null, UnsignedOkNote);
             }
-            else Log.Info($"Download {appId} {version}: Datei im Repo passt nicht zum SHA256 der Quelle, wird neu geladen");
+            else Log.Info($"Download {appId} {version}: file in the repo does not match the source's SHA256, downloading again");
         }
 
         if (!Uri.TryCreate(uri, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp))
-            return new DownloadResult(null, false, null, $"Ungültige Download-URL: {SafeSource(uri)}");
+            return new DownloadResult(null, false, null, $"Invalid download URL: {SafeSource(uri)}");
         // HTTPS only, whatever AllowHttp says (HTTPS-only rule): an http:// link (SourceForge mirrors) is
         // requested at the same address over HTTPS. Never the other way round.
         var upgraded = u.Scheme == Uri.UriSchemeHttp;
@@ -182,16 +182,16 @@ public sealed class DownloadService : IDisposable
         catch (HttpRequestException ex)
         {
             return new DownloadResult(null, false, null,
-                (upgraded ? "Quelle liefert nur http://, HTTPS nicht erreichbar" : "Download fehlgeschlagen") + $" ({ex.Message}): {SafeSource(uri)}");
+                (upgraded ? "source only offers http://, HTTPS not reachable" : "download failed") + $" ({ex.Message}): {SafeSource(uri)}");
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             // HttpClient timeout, not the user's cancel button
-            return new DownloadResult(null, false, null, $"Zeitüberschreitung beim Download: {SafeSource(uri)}");
+            return new DownloadResult(null, false, null, $"Download timed out: {SafeSource(uri)}");
         }
         using var _r = resp;
         if (!resp.IsSuccessStatusCode)
-            return new DownloadResult(null, false, null, $"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}: {SafeSource(uri)}" + (upgraded ? " (über HTTPS statt http://)" : ""));
+            return new DownloadResult(null, false, null, $"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}: {SafeSource(uri)}" + (upgraded ? " (via HTTPS instead of http://)" : ""));
 
         var fileName = Safe(resp.Content.Headers.ContentDisposition?.FileNameStar
                             ?? resp.Content.Headers.ContentDisposition?.FileName?.Trim('"')
@@ -221,7 +221,7 @@ public sealed class DownloadService : IDisposable
         if (!string.IsNullOrWhiteSpace(sha256) && !string.Equals(hash, sha256.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(part);
-            return new DownloadResult(null, false, null, $"SHA256 stimmt nicht (erwartet {sha256}, erhalten {hash}). Datei verworfen.");
+            return new DownloadResult(null, false, null, $"SHA256 does not match (expected {sha256}, got {hash}). File discarded.");
         }
 
         return Finish(s, appId, version, u, fileName, dir, target, part, hash, unsignedOk, allowUnsigned, arch, perArch);
@@ -234,7 +234,7 @@ public sealed class DownloadService : IDisposable
     public static string SafeSource(string? uri)
     {
         if (string.IsNullOrWhiteSpace(uri)) return "";
-        if (!Uri.TryCreate(uri, UriKind.Absolute, out var u)) return "(ungültige Adresse)";
+        if (!Uri.TryCreate(uri, UriKind.Absolute, out var u)) return "(invalid address)";
         var port = u.IsDefaultPort ? "" : $":{u.Port}";
         return $"{u.Scheme}://{u.Host}{port}{u.AbsolutePath}" + (u.Query.Length > 1 ? "?…" : "");
     }
@@ -269,7 +269,7 @@ public sealed class DownloadService : IDisposable
                 try { n = await src.ReadAsync(buf, idle.Token); }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
-                    throw new TimeoutException($"Download steht seit {StallTimeout.TotalSeconds:0} s still");
+                    throw new TimeoutException($"Download stalled for {StallTimeout.TotalSeconds:0} s");
                 }
                 if (n <= 0) break;
                 await dst.WriteAsync(buf.AsMemory(0, n), ct);
@@ -298,13 +298,13 @@ public sealed class DownloadService : IDisposable
             else
             {
                 File.Delete(target);
-                var hint = allowUnsigned ? " AllowUnsigned greift nicht: Evergreen liefert keinen SHA256." : "";
-                return new DownloadResult(null, false, sig.Signer, $"{sig.Message}. Datei verworfen (RequireSignature=true).{hint}");
+                var hint = allowUnsigned ? " AllowUnsigned does not apply: Evergreen provides no SHA256." : "";
+                return new DownloadResult(null, false, sig.Signer, $"{sig.Message}. File discarded (RequireSignature=true).{hint}");
             }
         }
         else if (!sig.Valid)
         {
-            note = $"nicht signiert, trotzdem behalten (RequireSignature=false). {sig.Message}";
+            note = $"not signed, kept anyway (RequireSignature=false). {sig.Message}";
         }
 
         var meta = new
@@ -324,13 +324,13 @@ public sealed class DownloadService : IDisposable
             UnsignedApproved = !sig.Valid && unsignedOk && sig.NoSignature,
         };
         File.WriteAllText(Path.Combine(dir, "download.json"), JsonSerializer.Serialize(meta, new JsonSerializerOptions { WriteIndented = true }));
-        Log.Info($"Download {appId} {version}: {target} ({hash}, Signatur: {sig.Message}, {sig.Signer})");
+        Log.Info($"Download {appId} {version}: {target} ({hash}, signature: {sig.Message}, {sig.Signer})");
 
         return new DownloadResult(target, false, sig.Signer, null, note);
     }
 
     private const string UnsignedOkNote =
-        "vom Hersteller nicht signiert. Angenommen, weil die SHA256-Prüfsumme mit Evergreen übereinstimmt (AllowUnsigned).";
+        "not signed by the vendor. Accepted because the SHA256 checksum matches Evergreen (AllowUnsigned).";
 
     private static async Task<string> HashFileAsync(string path, CancellationToken ct)
     {

@@ -27,16 +27,16 @@ public sealed partial class MainViewModel
             .Select(e => e!.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (names.Count == 0)
         {
-            Dialog.Info("Erst eine oder mehrere Zeilen markieren, die noch nicht unerwünscht sind.", "Als unerwünscht markieren");
+            Dialog.Info("First select one or more rows that are not unwanted yet.", "Mark as unwanted");
             return Task.CompletedTask;
         }
 
         var nl = Environment.NewLine;
-        var dlg = new InputDialog("Als unerwünscht markieren",
-            $"Grund (erscheint in Tabelle und Report):{nl}{nl}  {string.Join(nl + "  ", names.Take(10))}" +
-            (names.Count > 10 ? $"{nl}  … und {names.Count - 10} weitere" : "") +
-            $"{nl}{nl}Gilt für genau diese Namen auf allen Servern. Eintrag in config\\apps.local.json → Blocked.",
-            v => string.IsNullOrWhiteSpace(v) ? "Bitte einen Grund angeben." : v.Length > 200 ? "Höchstens 200 Zeichen." : null)
+        var dlg = new InputDialog("Mark as unwanted",
+            $"Reason (shown in the table and the report):{nl}{nl}  {string.Join(nl + "  ", names.Take(10))}" +
+            (names.Count > 10 ? $"{nl}  … and {names.Count - 10} more" : "") +
+            $"{nl}{nl}Applies to exactly these names on all servers. Entry in config\\apps.local.json → Blocked.",
+            v => string.IsNullOrWhiteSpace(v) ? "Please enter a reason." : v.Length > 200 ? "At most 200 characters." : null)
             { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true) return Task.CompletedTask;
 
@@ -54,16 +54,16 @@ public sealed partial class MainViewModel
             }
             catch (Exception ex)
             {
-                Log.Error("apps.local.json: Blocked nicht gespeichert", ex);
-                Dialog.Error($"Nicht gespeichert: {ex.Message}", "Als unerwünscht markieren");
+                Log.Error("apps.local.json: Blocked not saved", ex);
+                Dialog.Error($"Not saved: {ex.Message}", "Mark as unwanted");
                 return Task.CompletedTask;
             }
-            foreach (var r in rules) AuditLog.Write("blocked-add", null, r.Match, "gespeichert", r.Reason);
+            foreach (var r in rules) AuditLog.Write("blocked-add", null, r.Match, "saved", r.Reason);
             _catalog = AppCatalog.Load();
         }
         ApplyCatalog(Servers);
         RefreshViews();
-        StatusText = $"{names.Count} Software als unerwünscht markiert.";
+        StatusText = $"{names.Count} software entries marked as unwanted.";
         return Task.CompletedTask;
     }
 }

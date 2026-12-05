@@ -32,7 +32,7 @@ public partial class PackageInstallWindow : Window
     {
         if (!_vm.Selected.Any())
         {
-            Dialog.Info("Keinen Server ausgewählt.", Title, this);
+            Dialog.Info("No server selected.", Title, this);
             return;
         }
         DialogResult = true;

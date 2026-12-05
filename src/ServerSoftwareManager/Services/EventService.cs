@@ -51,7 +51,7 @@ public sealed class EventLogConfig
         }
         catch (Exception ex)
         {
-            Log.Error($"{Path.GetFileName(path)} nicht lesbar ({path})", ex);
+            Log.Error($"{Path.GetFileName(path)} not readable ({path})", ex);
         }
         return null;
     }
@@ -123,7 +123,7 @@ function __ev($cfg, $target, $cred, $features) {
     }
     $want = New-Object System.Collections.ArrayList
     $seen = @{}
-    foreach ($l in @($cfg.Standard)) { if (-not $seen[$l]) { $seen[$l] = 1; [void]$want.Add(@{ Log = [string]$l; Reason = 'Standard'; Role = $false }) } }
+    foreach ($l in @($cfg.Standard)) { if (-not $seen[$l]) { $seen[$l] = 1; [void]$want.Add(@{ Log = [string]$l; Reason = 'Default'; Role = $false }) } }
     foreach ($r in @($cfg.Roles)) {
         $hit = $false
         foreach ($f in $feat) { if ($f -like [string]$r.Feature) { $hit = $true; break } }
@@ -131,7 +131,7 @@ function __ev($cfg, $target, $cred, $features) {
         foreach ($l in @($r.Logs)) { if (-not $seen[$l]) { $seen[$l] = 1; [void]$want.Add(@{ Log = [string]$l; Reason = [string]$r.Feature; Role = $true }) } }
     }
     # Security nur einmal (auch wenn es zusätzlich unter Standard steht), immer mit den SecurityIds
-    if ($cfg.Security -and @($cfg.SecurityIds).Count -gt 0 -and -not $seen['Security']) { $seen['Security'] = 1; [void]$want.Add(@{ Log = 'Security'; Reason = 'Sicherheit'; Role = $false }) }
+    if ($cfg.Security -and @($cfg.SecurityIds).Count -gt 0 -and -not $seen['Security']) { $seen['Security'] = 1; [void]$want.Add(@{ Log = 'Security'; Reason = 'Security'; Role = $false }) }
     $want = @($want | Where-Object { $_.Log -ne 'Security' -or ($cfg.Security -and @($cfg.SecurityIds).Count -gt 0) })
 
     $logs = New-Object System.Collections.ArrayList
@@ -144,7 +144,7 @@ function __ev($cfg, $target, $cred, $features) {
             $li = Get-WinEvent -ListLog $w.Log @common -ErrorAction SilentlyContinue -ErrorVariable lerr
             if (-not $li) {
                 if ($lerr -and (@($lerr | Where-Object { [string]$_.FullyQualifiedErrorId -notlike 'NoMatchingLogsFound*' }).Count -gt 0)) {
-                    $s.Error = 'kein Zugriff: ' + ([string]$lerr[0].Exception.Message -replace '\s+', ' '); [void]$logs.Add($s)
+                    $s.Error = 'no access: ' + ([string]$lerr[0].Exception.Message -replace '\s+', ' '); [void]$logs.Add($s)
                 }
                 continue
             }
@@ -163,7 +163,7 @@ function __ev($cfg, $target, $cred, $features) {
             try { [void](Get-WinEvent -LogName $w.Log -MaxEvents 1 @common -ErrorAction Stop) }
             catch {
                 if ([string]$_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') {
-                    $s.Error = 'kein Zugriff: ' + ([string]$_.Exception.Message -replace '\s+', ' '); [void]$logs.Add($s); continue
+                    $s.Error = 'no access: ' + ([string]$_.Exception.Message -replace '\s+', ' '); [void]$logs.Add($s); continue
                 }
             }
         }
@@ -232,7 +232,7 @@ function __ev($cfg, $target, $cred, $features) {
                 string? json = null;
                 var r = await WindowsPowerShell.RunAsync(script, settings, null,
                     line => { if (line.TrimStart().StartsWith("{")) json = line; }, TimeSpan.FromMinutes(10), ct);
-                Report(srv, json != null ? Parse(json, "Lokal") : Failed("Lokal", "Keine Ausgabe. " + r.StdErr.Trim()));
+                Report(srv, json != null ? Parse(json, "Local") : Failed("Local", "No output. " + r.StdErr.Trim()));
             }
 
             // 1. WinRM im Batch
@@ -244,7 +244,7 @@ function __ev($cfg, $target, $cred, $features) {
             if (rpc.Count > 0) await RunRpcAsync(rpc, settings, cred, cfg, winRmErrors, Report, ct);
 
             foreach (var s in servers.Where(s => !done.ContainsKey(s)))
-                Report(s, Failed("-", winRmErrors.TryGetValue(s, out var e) ? e : "Weder WinRM noch RPC erreichbar (\"Erreichbarkeit prüfen\")."));
+                Report(s, Failed("-", winRmErrors.TryGetValue(s, out var e) ? e : "Neither WinRM nor RPC reachable (\"Check reachability\")."));
         }
         catch (OperationCanceledException)
         {
@@ -303,8 +303,8 @@ __run @(" + List(https) + @") $true
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"{host}: Ereignis-Antwort nicht lesbar", ex);
-                    errors[host] = "Antwort nicht lesbar: " + ex.Message;
+                    Log.Error($"{host}: event answer not readable", ex);
+                    errors[host] = "Answer not readable: " + ex.Message;
                 }
             }
             else if (TrySplit(line, "##ERR##", out host, out payload) && host.Length > 0)
@@ -312,12 +312,12 @@ __run @(" + List(https) + @") $true
                 errors.TryAdd(host, payload);
             }
         }, timeout, ct);
-        if (res.StdErr.Trim().Length > 0) Log.Error("Ereignisse WinRM stderr: " + res.StdErr.Trim());
+        if (res.StdErr.Trim().Length > 0) Log.Error("Events WinRM stderr: " + res.StdErr.Trim());
         ct.ThrowIfCancellationRequested();
 
         var result = new Dictionary<ServerInfo, string>();
         foreach (var s in servers.Where(s => !got.ContainsKey(s.HostName)))
-            result[s] = errors.TryGetValue(s.HostName, out var e) ? Trim(e) : res.Killed ? "Zeitlimit überschritten" : "keine Antwort vom Server";
+            result[s] = errors.TryGetValue(s.HostName, out var e) ? Trim(e) : res.Killed ? "time limit exceeded" : "no answer from the server";
         return result;
     }
 
@@ -341,7 +341,7 @@ __run @(" + List(https) + @") $true
             if (TrySplit(line, "##RES##", out var host, out var payload) && byHost.TryGetValue(host, out var srv))
             {
                 try { report(srv, Parse(payload, "RPC")); }
-                catch (Exception ex) { report(srv, Failed("RPC", "Antwort nicht lesbar: " + ex.Message)); }
+                catch (Exception ex) { report(srv, Failed("RPC", "Answer not readable: " + ex.Message)); }
             }
             else if (TrySplit(line, "##ERR##", out host, out payload) && byHost.TryGetValue(host, out srv))
             {
@@ -349,7 +349,7 @@ __run @(" + List(https) + @") $true
                 report(srv, Failed("RPC", pre + "RPC: " + payload));
             }
         }, timeout, ct);
-        if (res.StdErr.Trim().Length > 0) Log.Error("Ereignisse RPC stderr: " + res.StdErr.Trim());
+        if (res.StdErr.Trim().Length > 0) Log.Error("Events RPC stderr: " + res.StdErr.Trim());
     }
 
     private static bool TrySplit(string line, string marker, out string host, out string payload)
@@ -398,7 +398,7 @@ __run @(" + List(https) + @") $true
         }
         catch (Exception ex)
         {
-            Log.Error($"{s.Name}: Ereignisse speichern fehlgeschlagen", ex);
+            Log.Error($"{s.Name}: saving events failed", ex);
         }
     }
 
@@ -419,7 +419,7 @@ __run @(" + List(https) + @") $true
             }
             catch (Exception ex)
             {
-                Log.Error($"{s.Name}: Ereignisse nicht lesbar", ex);
+                Log.Error($"{s.Name}: events not readable", ex);
             }
         }
     }

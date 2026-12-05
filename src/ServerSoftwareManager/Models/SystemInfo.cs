@@ -75,7 +75,7 @@ public sealed class SystemInfo
 
     [JsonIgnore]
     public string CpuText => CpuName == null ? "–"
-        : $"{CpuName.Trim()} · {CpuSockets ?? 1}× Sockel · {CpuCores} Kerne · {CpuLogical} Threads";
+        : $"{CpuName.Trim()} · {CpuSockets ?? 1}× socket · {CpuCores} cores · {CpuLogical} threads";
 
     [JsonIgnore]
     public string RamText => RamBytes is long r ? $"{r / 1073741824.0:0.#} GB" : "–";
@@ -85,7 +85,7 @@ public sealed class SystemInfo
 
     [JsonIgnore]
     public string UptimeText => Uptime is TimeSpan u
-        ? u.TotalDays >= 1 ? $"{(int)u.TotalDays} Tage {u.Hours} h" : $"{u.Hours} h {u.Minutes} min"
+        ? u.TotalDays >= 1 ? $"{(int)u.TotalDays} days {u.Hours} h" : $"{u.Hours} h {u.Minutes} min"
         : "–";
 
     [JsonIgnore]
@@ -98,11 +98,11 @@ public sealed class SystemInfo
     public bool RebootPending => RebootReasons is { Count: > 0 };
 
     [JsonIgnore]
-    public string RebootText => RebootPending ? "ja (" + string.Join(", ", RebootReasons!) + ")" : IsFull ? "nein" : "unbekannt";
+    public string RebootText => RebootPending ? "yes (" + string.Join(", ", RebootReasons!) + ")" : IsFull ? "no" : "unknown";
 
     /// <summary>Vollständig erfasst (WinRM oder lokal), nicht nur per Remote-Registry.</summary>
     [JsonIgnore]
-    public bool IsFull => Source is "WinRM" or "Lokal";
+    public bool IsFull => Source is "WinRM" or "Local" or "Lokal";   // "Lokal": inventories saved before F-22
 
     [JsonIgnore]
     public double? MinFreePercent => Disks is { Count: > 0 } ? Disks.Min(d => d.FreePercent) : null;

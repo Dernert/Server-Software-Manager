@@ -15,13 +15,13 @@ public static class ReportService
         System.IO.Directory.CreateDirectory(Directory);
         var path = Path.Combine(Directory, $"Software-Report-{DateTime.Now:yyyyMMdd-HHmm}.html");
         File.WriteAllText(path, Build(servers, domainText, eventMessages), new UTF8Encoding(false));
-        Log.Info($"Report geschrieben: {path}");
+        Log.Info($"Report written: {path}");
         return path;
     }
 
     internal static string H(string? s) => WebUtility.HtmlEncode(s ?? "");
 
-    private static string Date(DateTime? d) => d is DateTime x ? x.ToString("dd.MM.yyyy HH:mm") : "–";
+    private static string Date(DateTime? d) => d is DateTime x ? x.ToString("yyyy-MM-dd HH:mm") : "–";
 
     private static string StatusClass(ServerStatus s) => s switch
     {
@@ -43,14 +43,14 @@ public static class ReportService
     /// <summary>Supportende des Betriebssystems als Pill (rot beendet, gelb bald, sonst Datum).</summary>
     private static string OsSupport(ServerInfo s)
     {
-        if (s.OsEol == null) return "<span class=\"muted\">unbekannt</span>";
+        if (s.OsEol == null) return "<span class=\"muted\">unknown</span>";
         var cls = s.OsEolReached ? "err" : s.OsEolSoon ? "warn" : "ok";
         return $"<span class=\"pill {cls}\" title=\"{H(s.OsEol.Describe(DateTime.Today))}\">{H(s.OsSupportText)}</span>";
     }
 
     private static string SwSupport(SoftwareEntry sw)
     {
-        if (sw.Eol == null) return sw.SupportEnded ? "<span class=\"pill err\">beendet</span>" : "–";   // Evergreen-only EOL (review F-02)
+        if (sw.Eol == null) return sw.SupportEnded ? "<span class=\"pill err\">ended</span>" : "–";   // Evergreen-only EOL (review F-02)
         var text = H(sw.SupportText);
         var title = H(sw.Eol.Describe(DateTime.Today));
         return sw.Eol.Reached(DateTime.Today) || sw.SupportEnded ? $"<span class=\"pill err\" title=\"{title}\">{text}</span>"
@@ -64,14 +64,14 @@ public static class ReportService
     {
         if (s.WindowsUpdates is not { } w) return;
         var sec = w.Updates.Where(u => u.IsSecurity).ToList();
-        sb.Append($"<h3>Windows Updates</h3><p class=\"muted\">{H(WindowsUpdateService.Summary(w))}{(w.Error == null ? $" · Stand {w.Collected:dd.MM.yyyy HH:mm}" : $" · Versuch {w.Collected:dd.MM.yyyy HH:mm} fehlgeschlagen")}</p>");
+        sb.Append($"<h3>Windows Updates</h3><p class=\"muted\">{H(WindowsUpdateService.Summary(w))}{(w.Error == null ? $" · as of {w.Collected:yyyy-MM-dd HH:mm}" : $" · attempt {w.Collected:yyyy-MM-dd HH:mm} failed")}</p>");
         if (sec.Count == 0) return;
-        sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>KB</th><th>Titel</th><th>Schweregrad</th><th>Datum</th><th>Neustart</th></tr></thead><tbody>");
+        sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>KB</th><th>Title</th><th>Severity</th><th>Date</th><th>Restart</th></tr></thead><tbody>");
         foreach (var u in sec)
             sb.Append("<tr>")
               .Append($"<td>{H(u.Kb)}</td><td>{H(u.Title)}</td>")
               .Append($"<td>{(u.Severity == "Critical" ? $"<span class=\"pill err\">{H(u.SeverityText)}</span>" : H(u.SeverityText))}</td>")
-              .Append($"<td>{(u.Released is DateTime d ? d.ToString("dd.MM.yyyy") : "–")}</td><td>{H(u.RebootText)}</td>")
+              .Append($"<td>{(u.Released is DateTime d ? d.ToString("yyyy-MM-dd") : "–")}</td><td>{H(u.RebootText)}</td>")
               .Append("</tr>");
         sb.Append("</tbody></table></div>");
     }
@@ -79,7 +79,7 @@ public static class ReportService
     private static void EventSection(StringBuilder sb, ServerInfo s, bool messages)
     {
         if (s.Events is not { } e) return;
-        sb.Append($"<h4>Ereignisse <span class=\"muted\">{H(s.EventsText)}</span></h4>");
+        sb.Append($"<h4>Events <span class=\"muted\">{H(s.EventsText)}</span></h4>");
         if (e.Logs.Count > 0)
         {
             sb.Append("<p>");
@@ -90,14 +90,14 @@ public static class ReportService
         static int Sev(int level) => level switch { 1 => 0, 2 => 1, 0 => 2, 3 => 3, _ => 4 };
         var top = e.Groups.Where(g => !g.Ignored).OrderBy(g => Sev(g.Level)).ThenByDescending(g => g.Count).Take(10).ToList();
         if (top.Count == 0) return;
-        sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Stufe</th><th>Protokoll</th><th>Quelle</th><th>ID</th><th>Anzahl</th><th>Zuletzt</th>" +
-                  (messages ? "<th>Meldung</th>" : "") + "</tr></thead><tbody>");
+        sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Level</th><th>Log</th><th>Source</th><th>ID</th><th>Count</th><th>Last</th>" +
+                  (messages ? "<th>Message</th>" : "") + "</tr></thead><tbody>");
         foreach (var g in top)
         {
             var cls = g.Level switch { 1 or 2 => "err", 3 => "warn", _ => "na" };
             sb.Append("<tr>")
               .Append($"<td><span class=\"pill {cls}\">{H(g.LevelText)}</span></td><td>{H(g.Log)}</td><td>{H(g.Provider)}</td>")
-              .Append($"<td>{g.Id}</td><td>{g.Count}</td><td>{(g.Last is DateTime d ? d.ToString("dd.MM.yyyy HH:mm") : "–")}</td>")
+              .Append($"<td>{g.Id}</td><td>{g.Count}</td><td>{(g.Last is DateTime d ? d.ToString("yyyy-MM-dd HH:mm") : "–")}</td>")
               .Append(messages ? $"<td>{H(g.MessageShort)}</td>" : "")
               .Append("</tr>");
         }
@@ -113,7 +113,7 @@ public static class ReportService
         var sb = new StringBuilder();
         sb.Append("""
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Software-Report</title>
 <style>
 """);
@@ -153,36 +153,36 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
 @media print{input[type=search]{display:none}details{break-inside:avoid}details:not([open]) > *:not(summary){display:block}}
 </style></head><body><main>
 """);
-        sb.Append($"<div class=\"top\"><div><h1>Software-Report</h1><p class=\"sub\">{H(domainText)} · erstellt {DateTime.Now:dd.MM.yyyy HH:mm}</p></div>");
-        sb.Append("<div class=\"mode\" role=\"group\" aria-label=\"Darstellung\"><button type=\"button\" data-m=\"auto\">Automatisch</button>" +
-                  "<button type=\"button\" data-m=\"light\">Hell</button><button type=\"button\" data-m=\"dark\">Dunkel</button></div></div>");
+        sb.Append($"<div class=\"top\"><div><h1>Software report</h1><p class=\"sub\">{H(domainText)} · created {DateTime.Now:yyyy-MM-dd HH:mm}</p></div>");
+        sb.Append("<div class=\"mode\" role=\"group\" aria-label=\"Appearance\"><button type=\"button\" data-m=\"auto\">Automatic</button>" +
+                  "<button type=\"button\" data-m=\"light\">Light</button><button type=\"button\" data-m=\"dark\">Dark</button></div></div>");
 
         var scanned = ordered.Count(s => s.LastScan != null);
         var outdated = allSw.Count(x => x.Sw.Status == SoftwareStatus.Outdated);
         sb.Append("<div class=\"cards\">");
-        Card(sb, ordered.Count.ToString(), "Server");
-        Card(sb, $"{scanned}", "mit Inventar");
+        Card(sb, ordered.Count.ToString(), "Servers");
+        Card(sb, $"{scanned}", "with inventory");
         Card(sb, $"{Count(ServerStatus.WinRm)}", "WinRM");
-        Card(sb, $"{Count(ServerStatus.RpcSmb)}", "nur RPC/SMB");
-        Card(sb, $"{Count(ServerStatus.Limited) + Count(ServerStatus.Offline)}", "nicht erreichbar");
-        Card(sb, allSw.Select(x => x.Sw.Name.ToLowerInvariant()).Distinct().Count().ToString(), "verschiedene Programme");
-        Card(sb, outdated.ToString(), "veraltete Installationen");
-        Card(sb, allSw.Count(x => x.Sw.SupportEnded).ToString(), "Installationen ohne Support");
-        Card(sb, allSw.Count(x => x.Sw.Status == SoftwareStatus.Blocked).ToString(), "unerwünschte Installationen");   // M6-08
-        Card(sb, ordered.Count(s => s.OsEolReached).ToString(), "Betriebssystem ohne Support");
+        Card(sb, $"{Count(ServerStatus.RpcSmb)}", "RPC/SMB only");
+        Card(sb, $"{Count(ServerStatus.Limited) + Count(ServerStatus.Offline)}", "not reachable");
+        Card(sb, allSw.Select(x => x.Sw.Name.ToLowerInvariant()).Distinct().Count().ToString(), "distinct programs");
+        Card(sb, outdated.ToString(), "outdated installations");
+        Card(sb, allSw.Count(x => x.Sw.SupportEnded).ToString(), "installations out of support");
+        Card(sb, allSw.Count(x => x.Sw.Status == SoftwareStatus.Blocked).ToString(), "unwanted installations");   // M6-08
+        Card(sb, ordered.Count(s => s.OsEolReached).ToString(), "operating system out of support");
         if (ordered.Any(s => s.WindowsUpdates != null))   // M15-02
-            Card(sb, WindowsUpdateService.Kpi(ordered.Select(s => s.WindowsUpdates)) is { Searched: > 0 } k ? k.Security.ToString() : "–", "Sicherheitsupdates fehlen");   // unknown, not 0 (re-review)
-        Card(sb, ordered.Count(s => s.EventCritical > 0).ToString(), "Server mit kritischen Ereignissen");
-        Card(sb, ordered.Count(s => s.PatchCritical).ToString(), $"Patch älter {ServerInfo.PatchCriticalDays} Tage");
-        Card(sb, ordered.Count(s => s.RebootPending).ToString(), "Neustart ausstehend");
-        Card(sb, ordered.SelectMany(s => s.SqlInstances).Count(i => i.Status is SqlStatus.Outdated or SqlStatus.Unsupported).ToString(), "SQL veraltet / ohne Support");
+            Card(sb, WindowsUpdateService.Kpi(ordered.Select(s => s.WindowsUpdates)) is { Searched: > 0 } k ? k.Security.ToString() : "–", "security updates missing");   // unknown, not 0 (re-review)
+        Card(sb, ordered.Count(s => s.EventCritical > 0).ToString(), "servers with critical events");
+        Card(sb, ordered.Count(s => s.PatchCritical).ToString(), $"patch older than {ServerInfo.PatchCriticalDays} days");
+        Card(sb, ordered.Count(s => s.RebootPending).ToString(), "restart pending");
+        Card(sb, ordered.SelectMany(s => s.SqlInstances).Count(i => i.Status is SqlStatus.Outdated or SqlStatus.Unsupported).ToString(), "SQL outdated / out of support");
         sb.Append("</div>");
 
-        sb.Append("<h2>Suche</h2><input type=\"search\" id=\"q\" placeholder=\"Server oder Software filtern\">");
+        sb.Append("<h2>Search</h2><input type=\"search\" id=\"q\" placeholder=\"Filter servers or software\">");
 
         // Server
-        sb.Append("<h2>Server</h2><div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>Betriebssystem</th><th>OS-Support</th><th>OU</th>" +
-                  "<th>Zugriff</th><th>Geprüft</th><th>Inventar</th><th>Programme</th><th>Veraltet</th></tr></thead><tbody>");
+        sb.Append("<h2>Servers</h2><div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>Operating system</th><th>OS support</th><th>OU</th>" +
+                  "<th>Access</th><th>Checked</th><th>Inventory</th><th>Programs</th><th>Outdated</th></tr></thead><tbody>");
         foreach (var s in ordered)
         {
             sb.Append("<tr>")
@@ -201,16 +201,16 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
         sb.Append("</tbody></table></div>");
 
         // System und Patchstand (M8)
-        sb.Append($"<h2>System und Patchstand</h2><p class=\"muted\">Patchstand kritisch ab {ServerInfo.PatchCriticalDays} Tagen ohne Hotfix, " +
-                  $"Speicher knapp unter {ServerInfo.DiskWarnPercent:0.#} % frei.</p>");
-        sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>OS / Build</th><th>Plattform</th><th>CPU / RAM</th>" +
-                  "<th>Laufzeit</th><th>Letzter Patch</th><th>Neustart</th><th>Speicher (min. frei)</th><th>Dienste gestoppt</th></tr></thead><tbody>");
+        sb.Append($"<h2>System and patch level</h2><p class=\"muted\">Patch level critical after {ServerInfo.PatchCriticalDays} days without a hotfix, " +
+                  $"disk space low below {ServerInfo.DiskWarnPercent:0.#} % free.</p>");
+        sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>OS / Build</th><th>Platform</th><th>CPU / RAM</th>" +
+                  "<th>Uptime</th><th>Last patch</th><th>Restart</th><th>Disk (min. free)</th><th>Services stopped</th></tr></thead><tbody>");
         foreach (var s in ordered)
         {
             var si = s.SysInfo;
             if (si == null)
             {
-                sb.Append($"<tr><td>{H(s.Name)}</td><td colspan=\"8\" class=\"muted\">keine Systemdaten</td></tr>");
+                sb.Append($"<tr><td>{H(s.Name)}</td><td colspan=\"8\" class=\"muted\">no system data</td></tr>");
                 continue;
             }
             var disk = si.MinFreePercent is double mf ? $"{mf:0.#} %" : "–";
@@ -218,7 +218,7 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
               .Append($"<td>{H(s.Name)}</td>")
               .Append($"<td>{H(si.OsCaption)}<br><span class=\"muted\">{H(si.OsDisplayVersion)} {H(si.OsBuildText)}</span></td>")
               .Append($"<td>{H(si.PlatformText)}<br><span class=\"muted\">{H(si.Manufacturer)} {H(si.Model)}</span></td>")
-              .Append($"<td>{(si.CpuLogical is int lc ? $"{lc} Threads" : "–")} / {H(si.RamText)}</td>")
+              .Append($"<td>{(si.CpuLogical is int lc ? $"{lc} threads" : "–")} / {H(si.RamText)}</td>")
               .Append($"<td>{H(si.UptimeText)}</td>")
               .Append($"<td><span class=\"pill {(s.PatchCritical ? "err" : si.IsFull ? "ok" : "na")}\">{H(s.PatchText)}</span></td>")
               .Append($"<td>{(s.RebootPending ? $"<span class=\"pill warn\">{H(s.RebootText)}</span>" : H(s.RebootText))}</td>")
@@ -232,25 +232,25 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
         var searched = ordered.Where(s => s.WindowsUpdates != null).ToList();
         sb.Append("<h2>Windows Updates</h2>");
         if (searched.Count == 0)
-            sb.Append("<p class=\"muted\">Noch nicht gesucht (Daten holen → Windows Updates suchen).</p>");
+            sb.Append("<p class=\"muted\">Not searched yet (Collect data → Search Windows Updates).</p>");
         else
         {
-            sb.Append("<p class=\"muted\">Fehlende Updates laut Windows-Update-Dienst des Servers; nur Software, ohne Treiber und Vorschau-Updates.</p>");
-            sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>Quelle</th><th>Stand</th><th>Fehlend</th>" +
-                      "<th>Sicherheit</th><th>Kritisch</th><th>Neustart</th></tr></thead><tbody>");
+            sb.Append("<p class=\"muted\">Missing updates according to the server's Windows Update service; software only, without drivers and preview updates.</p>");
+            sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>Source</th><th>As of</th><th>Missing</th>" +
+                      "<th>Security</th><th>Critical</th><th>Restart</th></tr></thead><tbody>");
             foreach (var s in searched)
             {
                 var w = s.WindowsUpdates!;
                 var source = w.Source == null ? "–" : w.Source + (w.WsusServer != null ? $" ({w.WsusServer})" : "");
                 sb.Append("<tr>")
                   .Append($"<td>{H(s.Name)}</td><td>{H(source)}</td>")
-                  .Append($"<td>{(w.DataTime is DateTime dt ? dt.ToString("dd.MM.yyyy HH:mm") : "keine Daten")}" +
-                          (w.Error != null ? $"<br><span class=\"pill err\">Versuch {w.Collected:dd.MM. HH:mm}: {H(w.Error)}</span>" : "") + "</td>")
+                  .Append($"<td>{(w.DataTime is DateTime dt ? dt.ToString("yyyy-MM-dd HH:mm") : "no data")}" +
+                          (w.Error != null ? $"<br><span class=\"pill err\">attempt {w.Collected:MM-dd HH:mm}: {H(w.Error)}</span>" : "") + "</td>")
                   // A failed first search has no counts: "–", never "0" (review M15-02)
                   .Append($"<td>{(w.HasData ? w.Updates.Count.ToString() : "–")}</td>")
                   .Append($"<td>{(!w.HasData ? "–" : w.SecurityCount > 0 ? $"<span class=\"pill err\">{w.SecurityCount}</span>" : "0")}</td>")
                   .Append($"<td>{(w.HasData ? w.CriticalCount.ToString() : "–")}</td>")
-                  .Append($"<td>{(w.RebootLikely ? "möglich" : "–")}</td>")
+                  .Append($"<td>{(w.RebootLikely ? "possible" : "–")}</td>")
                   .Append("</tr>");
             }
             sb.Append("</tbody></table></div>");
@@ -261,13 +261,13 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
         sb.Append("<h2>SQL Server</h2>");
         if (sqlRows.Count == 0)
         {
-            sb.Append("<p class=\"muted\">Keine SQL-Server-Instanzen gefunden.</p>");
+            sb.Append("<p class=\"muted\">No SQL Server instances found.</p>");
         }
         else
         {
-            sb.Append("<p class=\"muted\">Bewertung über die dbatools-Build-Referenz. CUs werden nicht automatisch installiert.</p>");
-            sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>Instanz</th><th>Produkt / Edition</th><th>Build</th>" +
-                      "<th>Stand</th><th>Neueste</th><th>Status</th><th>Dienst</th><th>Support bis</th></tr></thead><tbody>");
+            sb.Append("<p class=\"muted\">Rated with the dbatools build reference. CUs are not installed automatically.</p>");
+            sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Server</th><th>Instance</th><th>Product / edition</th><th>Build</th>" +
+                      "<th>Level</th><th>Latest</th><th>Status</th><th>Service</th><th>Support until</th></tr></thead><tbody>");
             foreach (var (srv, i) in sqlRows)
             {
                 var cls = i.Status switch { SqlStatus.Current => "ok", SqlStatus.Outdated => "warn", SqlStatus.Unsupported => "err", _ => "na" };
@@ -277,7 +277,7 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
                   .Append($"<td>{H(i.ProductName)}<br><span class=\"muted\">{H(i.Edition)}</span></td>")
                   .Append($"<td>{H(i.Build)}</td><td>{H(i.Level)}</td><td>{H(i.LatestBuild)}{kb}</td>")
                   .Append($"<td><span class=\"pill {cls}\">{H(i.StatusText)}</span></td>")
-                  .Append($"<td>{H(i.ServiceState)}</td><td>{(i.SupportedUntil is DateTime su ? su.ToString("dd.MM.yyyy") : "–")}</td>")
+                  .Append($"<td>{H(i.ServiceState)}</td><td>{(i.SupportedUntil is DateTime su ? su.ToString("yyyy-MM-dd") : "–")}</td>")
                   .Append("</tr>");
             }
             sb.Append("</tbody></table></div>");
@@ -288,19 +288,19 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
             .ThenBy(x => x.Server.Name, StringComparer.OrdinalIgnoreCase).ToList();
         if (blocked.Count > 0)
         {
-            sb.Append("<h2>Unerwünschte Software</h2><div class=\"wrap\"><table class=\"f\"><thead><tr><th>Software</th><th>Server</th>" +
-                      "<th>Version</th><th>Grund</th></tr></thead><tbody>");
+            sb.Append("<h2>Unwanted software</h2><div class=\"wrap\"><table class=\"f\"><thead><tr><th>Software</th><th>Server</th>" +
+                      "<th>Version</th><th>Reason</th></tr></thead><tbody>");
             foreach (var x in blocked)
                 sb.Append("<tr>")
-                  .Append($"<td><span class=\"pill err\">unerwünscht</span> {H(x.Sw.Name)}</td><td>{H(x.Server.Name)}</td>")
+                  .Append($"<td><span class=\"pill err\">unwanted</span> {H(x.Sw.Name)}</td><td>{H(x.Server.Name)}</td>")
                   .Append($"<td>{H(x.Sw.InstalledVersion)}</td><td>{H(x.Sw.BlockedReason)}</td>")
                   .Append("</tr>");
             sb.Append("</tbody></table></div>");
         }
 
         // Software gesamt
-        sb.Append("<h2>Software über alle Server</h2><div class=\"wrap\"><table class=\"f\"><thead><tr><th>Software</th><th>Hersteller</th>" +
-                  "<th>Installationen</th><th>Versionen (Anzahl Server)</th><th>Neueste</th><th>Veraltet</th></tr></thead><tbody>");
+        sb.Append("<h2>Software across all servers</h2><div class=\"wrap\"><table class=\"f\"><thead><tr><th>Software</th><th>Vendor</th>" +
+                  "<th>Installations</th><th>Versions (number of servers)</th><th>Latest</th><th>Outdated</th></tr></thead><tbody>");
         foreach (var g in allSw.GroupBy(x => x.Sw.Name, StringComparer.OrdinalIgnoreCase).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
             var versions = g.GroupBy(x => x.Sw.InstalledVersion ?? "?")
@@ -321,22 +321,22 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
 
         // Installationen
         var history = InstallHistory.LoadLast(200);
-        sb.Append("<h2>Letzte Installationen</h2>");
+        sb.Append("<h2>Recent installations</h2>");
         if (history.Count == 0)
         {
-            sb.Append("<p class=\"muted\">Noch keine Installationen über das Tool.</p>");
+            sb.Append("<p class=\"muted\">No installations through the tool yet.</p>");
         }
         else
         {
-            sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Zeit</th><th>Server</th><th>Software</th><th>Von</th><th>Nach</th>" +
-                      "<th>Methode</th><th>Ergebnis</th><th>Benutzer</th></tr></thead><tbody>");
+            sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Time</th><th>Server</th><th>Software</th><th>From</th><th>To</th>" +
+                      "<th>Method</th><th>Result</th><th>User</th></tr></thead><tbody>");
             foreach (var h in history)
             {
                 // M6-03: success without a confirming rescan is "warn", older records keep the exit-code view
                 var cls = !h.Success ? "err" : h.Verified == false || h.RebootRequired ? "warn" : "ok";
                 sb.Append("<tr>")
-                  .Append($"<td>{h.Time:dd.MM.yyyy HH:mm}</td><td>{H(h.Server)}</td><td>{H(h.Software ?? h.AppId)}</td>")
-                  .Append($"<td>{H(h.FromVersion)}</td><td>{(h.Action == "uninstall" ? "Deinstallation" : h.Action == "rollback" ? "Rollback " + H(h.ToVersion) : H(h.ToVersion))}</td><td>{H(h.Method)}</td>")   // M6-06, M6-07
+                  .Append($"<td>{h.Time:yyyy-MM-dd HH:mm}</td><td>{H(h.Server)}</td><td>{H(h.Software ?? h.AppId)}</td>")
+                  .Append($"<td>{H(h.FromVersion)}</td><td>{(h.Action == "uninstall" ? "Uninstall" : h.Action == "rollback" ? "Rollback " + H(h.ToVersion) : H(h.ToVersion))}</td><td>{H(h.Method)}</td>")   // M6-06, M6-07
                   .Append($"<td><span class=\"pill {cls}\">{H(h.Message)}</span></td><td>{H(h.User)}</td>")
                   .Append("</tr>");
             }
@@ -344,18 +344,18 @@ input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid 
         }
 
         // Pro Server
-        sb.Append("<h2>Details pro Server</h2>");
+        sb.Append("<h2>Details per server</h2>");
         foreach (var s in ordered)
         {
-            sb.Append($"<details id=\"srv-{H(s.Name)}\" class=\"f-block\"><summary>{H(s.Name)}<span>{s.Software.Count} Programme · {s.OutdatedCount} veraltet · {H(s.AccessText)}</span></summary>");
+            sb.Append($"<details id=\"srv-{H(s.Name)}\" class=\"f-block\"><summary>{H(s.Name)}<span>{s.Software.Count} programs · {s.OutdatedCount} outdated · {H(s.AccessText)}</span></summary>");
             if (s.Software.Count == 0)
             {
-                sb.Append($"<p class=\"muted\">Kein Inventar.{(string.IsNullOrEmpty(s.ScanError) ? "" : " " + H(s.ScanError))}</p>");
+                sb.Append($"<p class=\"muted\">No inventory.{(string.IsNullOrEmpty(s.ScanError) ? "" : " " + H(s.ScanError))}</p>");
             }
             else
             {
-                sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Software</th><th>Hersteller</th><th>Installiert</th>" +
-                          "<th>Neueste</th><th>Status</th><th>Support bis</th><th>Arch</th><th>Installiert am</th></tr></thead><tbody>");
+                sb.Append("<div class=\"wrap\"><table class=\"f\"><thead><tr><th>Software</th><th>Vendor</th><th>Installed</th>" +
+                          "<th>Latest</th><th>Status</th><th>Support until</th><th>Arch</th><th>Installed on</th></tr></thead><tbody>");
                 foreach (var sw in s.Software.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
                 {
                     sb.Append("<tr>")

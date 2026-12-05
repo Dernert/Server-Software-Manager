@@ -77,9 +77,9 @@ if (Get-Command Get-WindowsFeature -ErrorAction SilentlyContinue) {
         $__sys.Features = @(Get-WindowsFeature -ErrorAction Stop | Where-Object { $_.Installed -and $_.Depth -le 2 } | ForEach-Object {
             @{ Name = [string]$_.Name; DisplayName = [string]$_.DisplayName; Type = [string]$_.FeatureType }
         })
-    } catch { [void]$__warn.Add('Rollen/Features: ' + $_.Exception.Message) }
+    } catch { [void]$__warn.Add('Roles/features: ' + $_.Exception.Message) }
 } else {
-    [void]$__warn.Add('Get-WindowsFeature nicht verfügbar (kein Server-OS oder ServerManager-Modul fehlt)')
+    [void]$__warn.Add('Get-WindowsFeature not available (no server OS or the ServerManager module is missing)')
 }
 
 $svc = @()
@@ -91,7 +91,7 @@ try {
     $__sys.WatchedServices = @($svc | Where-Object { $n = $_.Name; [bool]($__watch | Where-Object { $n -like $_ }) } | ForEach-Object {
         @{ Name = [string]$_.Name; DisplayName = [string]$_.DisplayName; State = [string]$_.State; StartMode = [string]$_.StartMode }
     })
-} catch { [void]$__warn.Add('Dienste: ' + $_.Exception.Message) }
+} catch { [void]$__warn.Add('Services: ' + $_.Exception.Message) }
 
 $sql = @()
 $seen = @{}
@@ -136,8 +136,8 @@ $__sys.Warnings = @($__warn)
         }
         catch (Exception ex)
         {
-            Log.Error("Systemdaten nicht lesbar", ex);
-            return new SystemInfo { Collected = DateTime.Now, Source = "WinRM", Warnings = new() { "Systemdaten nicht lesbar: " + ex.Message } };
+            Log.Error("System data not readable", ex);
+            return new SystemInfo { Collected = DateTime.Now, Source = "WinRM", Warnings = new() { "System data not readable: " + ex.Message } };
         }
     }
 
@@ -204,7 +204,7 @@ $__sys.Warnings = @($__warn)
             }
         }
         si.SqlInstances = sql;
-        si.Warnings.Add("Nur eingeschränkt erfasst (kein WinRM): keine Hardware, Hotfixes, Rollen und Dienste.");
+        si.Warnings.Add("Only partly collected (no WinRM): no hardware, hotfixes, roles and services.");
         return si;
     }
 }

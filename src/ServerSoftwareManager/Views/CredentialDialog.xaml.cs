@@ -11,7 +11,7 @@ public partial class CredentialDialog : Window
     public CredentialDialog(SessionCredential? current)
     {
         InitializeComponent();
-        CurrentUser.Content = $"Aktueller Benutzer ({Environment.UserDomainName}\\{Environment.UserName})";
+        CurrentUser.Content = $"Current user ({Environment.UserDomainName}\\{Environment.UserName})";
         if (current != null)
         {
             OtherUser.IsChecked = true;
@@ -41,12 +41,12 @@ public partial class CredentialDialog : Window
         var user = UserBox.Text.Trim();
         if (user.Length == 0 || (!user.Contains('\\') && !user.Contains('@')))
         {
-            ShowError("Benutzer im Format DOMÄNE\\benutzer oder benutzer@domäne eingeben.");
+            ShowError("Enter the user as DOMAIN\\user or user@domain.");
             return;
         }
         if (PasswordBox.SecurePassword.Length == 0)
         {
-            ShowError("Passwort eingeben.");
+            ShowError("Enter the password.");
             return;
         }
 

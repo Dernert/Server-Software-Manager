@@ -29,7 +29,7 @@ public sealed partial class MainViewModel
     private async Task MajorSwitchFromGridAsync(object? parameter)
     {
         var nl = Environment.NewLine;
-        void Info(string text) => Dialog.Info(text, "Auf neue Hauptversion umsteigen");
+        void Info(string text) => Dialog.Info(text, "Switch to new major version");
         var items = (parameter as IEnumerable)?.Cast<object>().ToList() ?? new List<object>();
         var selected = new List<SoftwareRow>();
         foreach (var o in items)
@@ -38,8 +38,8 @@ public sealed partial class MainViewModel
             else if (o is SoftwareEntry e && SelectedServer is { } srv && srv.Software.Contains(e)) selected.Add(new SoftwareRow(srv, e));
         }
         selected = selected.Distinct().ToList();
-        if (selected.Count == 0) { Info("Erst eine oder mehrere Zeilen markieren."); return; }
-        if (selected.Count > MaxSwitchesPerRun) { Info($"Höchstens {MaxSwitchesPerRun} Umstiege pro Lauf. Weniger Zeilen markieren."); return; }
+        if (selected.Count == 0) { Info("Select one or more rows first."); return; }
+        if (selected.Count > MaxSwitchesPerRun) { Info($"At most {MaxSwitchesPerRun} switches per run. Select fewer rows."); return; }
 
         var refused = new List<string>();
         var gated = new List<SoftwareRow>();
@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
             var why = ChangeGate.Refusal(r.Server) ?? MajorSwitch.Refusal(r.Entry, DefFor(r.Entry), IsDemo);
             if (why == null) gated.Add(r); else refused.Add($"  {r.Server.Name}: {r.Entry.Name} – {why}");
         }
-        if (gated.Count == 0) { Info("Kein Umstieg möglich:" + nl + nl + string.Join(nl, refused.Take(15))); return; }
+        if (gated.Count == 0) { Info("No switch possible:" + nl + nl + string.Join(nl, refused.Take(15))); return; }
 
         // 1. Fresh inventory of the servers involved
         var servers = gated.Select(r => r.Server).Distinct().ToList();
@@ -68,7 +68,7 @@ public sealed partial class MainViewModel
                                                         && string.Equals(s.InstalledVersion, r.Entry.InstalledVersion, StringComparison.OrdinalIgnoreCase)
                                                         && string.Equals(s.AppId, r.Entry.AppId, StringComparison.OrdinalIgnoreCase)
                                                         && string.Equals(s.Architecture ?? "", r.Entry.Architecture ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
-                if (hits.Count != 1) { refused.Add($"  {r.Server.Name}: {r.Entry.Name} – nach dem Neuscan {(hits.Count == 0 ? "nicht mehr da" : "nicht eindeutig")}"); continue; }
+                if (hits.Count != 1) { refused.Add($"  {r.Server.Name}: {r.Entry.Name} – after the rescan {(hits.Count == 0 ? "gone" : "not unique")}"); continue; }
                 var now = hits[0];
                 if (MajorSwitch.Refusal(now, DefFor(now), IsDemo) is string w) { refused.Add($"  {r.Server.Name}: {now.Name} – {w}"); continue; }
                 candidates.Add(new SwitchCandidate(r.Server, now, DefFor(now), fresh));
@@ -91,7 +91,7 @@ public sealed partial class MainViewModel
                 {
                     var gates = await GatesForAsync(plan.Select(p => (p.Server, p.New)), rollback: false);
                     var closed = plan.Where(p => gates.TryGetValue((p.Server, p.New), out var g) && !g.Open).ToList();
-                    refused.AddRange(closed.Select(p => $"  {p.Server.Name}: {p.Old.Name} – Pilot-Sperre: {gates[(p.Server, p.New)].Text}"));
+                    refused.AddRange(closed.Select(p => $"  {p.Server.Name}: {p.Old.Name} – pilot gate: {gates[(p.Server, p.New)].Text}"));
                     plan = plan.Except(closed).ToList();
                 }
             }
@@ -105,11 +105,11 @@ public sealed partial class MainViewModel
                     var opt = new PreInstallOptions { MinFreeBytes = (long)(Math.Max(0, _settings.MinFreeGb) * 1073741824) };
                     foreach (var p in plan.ToList())
                     {
-                        StatusText = $"Umstieg vorbereiten: {p.Server.Name} {p.New.Name} {p.New.LatestVersion} …";
+                        StatusText = $"Preparing switch: {p.Server.Name} {p.New.Name} {p.New.LatestVersion} …";
                         var key = RepoRetention.InstallKey(p.New, p.Def, false);
                         var r = await _download.DownloadAsync(_settings, p.Def.Id, key, p.New.LatestUri!, p.New.LatestSha256, null, ct,
                             p.Def.AllowUnsigned, p.New.Architecture, RepoRetention.PerArch(p.Def, p.New));
-                        string? why = r.FilePath == null ? "Installer nicht bereit: " + r.Error : null;
+                        string? why = r.FilePath == null ? "Installer not ready: " + r.Error : null;
                         // M6-01: a new file in the repo is audited at once, also when the switch is declined later (re-review F-10)
                         if (r.FilePath != null && !r.FromCache)
                             AuditLog.Write("download", null, $"{p.Def.Id} {p.New.LatestVersion}", "ok", $"{Path.GetFileName(r.FilePath)} · {r.Signer ?? r.Note ?? "-"}");
@@ -120,27 +120,27 @@ public sealed partial class MainViewModel
                             var src = Uri.TryCreate(p.New.LatestUri, UriKind.Absolute, out var u) ? (u.Scheme == Uri.UriSchemeHttp ? DownloadService.UpgradeToHttps(u) : u) : null;
                             if (src == null || src.Query.Length > 1
                                 || !string.Equals(DownloadService.CachedSource(_settings, p.Def.Id, key), DownloadService.SafeSource(src.ToString()), StringComparison.Ordinal))
-                                why = "ohne SHA256 nur mit eindeutiger Quelle – Installer im Repo nicht sicher zugeordnet";
+                                why = "without SHA256 only with a unique source – installer in the repo not safely matched";
                         }
                         if (why == null && InstallService.KindOf(r.FilePath!) is "msp")
-                            why = "Patch (MSP) braucht die alte Version – kein Umstieg";
+                            why = "patch (MSP) needs the old version – no switch";
                         if (why == null && (InstallService.KindOf(r.FilePath!) is not string kind || InstallService.ArgumentsFor(EffectiveDef(p.New), kind) is not string args))
-                            why = "kein Silent-Parameter für diesen Installer (apps.json)";
+                            why = "no silent parameter for this installer (apps.json)";
                         else if (why == null && InstallService.ForcesRestart(InstallService.ArgumentsFor(EffectiveDef(p.New), InstallService.KindOf(r.FilePath!)!)))
-                            why = "Silent-Parameter erzwingen einen Neustart – nicht erlaubt";
+                            why = "silent parameters force a restart – not allowed";
                         if (why == null)
                         {
                             var size = new FileInfo(r.FilePath!).Length;
                             var facts = await PreInstallCheck.CollectAsync(p.Server, p.Def.Processes ?? new List<string>(), _settings, _cred, ct);
                             var d = PreInstallCheck.Evaluate(facts, size, p.Def.Maintenance, p.Def.Processes, opt);
-                            if (!d.Install) why = "Prüfung vor der Installation: " + d.Reason;
+                            if (!d.Install) why = "Pre-install check: " + d.Reason;
                         }
                         if (why != null) { refused.Add($"  {p.Server.Name}: {p.Old.Name} – {why}"); plan.Remove(p); }
                     }
                 }
                 catch (OperationCanceledException)
                 {
-                    StatusText = "Umstieg abgebrochen.";
+                    StatusText = "Switch cancelled.";
                     return;
                 }
                 finally { EndCancelable(); }
@@ -148,17 +148,17 @@ public sealed partial class MainViewModel
         }
         finally { IsBusy = false; }
 
-        var refusedText = refused.Count == 0 ? "" : $"{nl}{nl}Nicht möglich ({refused.Count}):{nl}" + string.Join(nl, refused.Take(15)) +
-                                                   (refused.Count > 15 ? $"{nl}  … und {refused.Count - 15} weitere" : "");
-        if (plan.Count == 0) { StatusText = "Kein Umstieg möglich."; Info("Kein Umstieg möglich." + refusedText); return; }
+        var refusedText = refused.Count == 0 ? "" : $"{nl}{nl}Not possible ({refused.Count}):{nl}" + string.Join(nl, refused.Take(15)) +
+                                                   (refused.Count > 15 ? $"{nl}  … and {refused.Count - 15} more" : "");
+        if (plan.Count == 0) { StatusText = "No switch possible."; Info("No switch possible." + refusedText); return; }
 
         var go = Dialog.Ask(
-            $"Umstieg auf eine neue Hauptversion ({plan.Count}):{nl}{nl}" +
+            $"Switch to a new major version ({plan.Count}):{nl}{nl}" +
             string.Join(nl, plan.Select(p => $"  {p.Server.Name}: {p.Old.Name} {p.Old.InstalledVersion} → {p.New.LatestVersion}")) + refusedText +
-            $"{nl}{nl}Installer und Server sind geprüft.{nl}1. Die alte Version wird deinstalliert (nächster Dialog, Standard Nein).{nl}" +
-            $"2. Nur wo der Neuscan bestätigt, dass sie weg ist, und nichts anderes der App mehr da ist, wird die neue installiert (eigener Dialog).{nl}{nl}Weiter?",
-            "Auf neue Hauptversion umsteigen", "Weiter", "Nein");
-        if (!go) { StatusText = "Umstieg abgebrochen."; return; }
+            $"{nl}{nl}Installer and servers are checked.{nl}1. The old version is uninstalled (next dialog, default No).{nl}" +
+            $"2. Only where the rescan confirms it is gone, and nothing else of the app is left, is the new one installed (own dialog).{nl}{nl}Continue?",
+            "Switch to new major version", "Continue", "No");
+        if (!go) { StatusText = "Switch cancelled."; return; }
 
         // 4. Normal uninstall (plan, confirmation default No, verify by rescan, history, audit); only verified removals return
         var rows = plan.Select(p => new SoftwareRow(p.Server, p.Old)).ToList();
@@ -167,7 +167,7 @@ public sealed partial class MainViewModel
         // 5. Checks again on the rescanned inventory, then the normal install (confirmation, checks, verify, history, audit, pilot gate)
         var (install, kept) = MajorSwitch.AfterUninstall(plan, p => removed.Contains(new SoftwareRow(p.Server, p.Old)), _catalog.ById, BlockedName);
         if (kept.Count > 0)
-            Info("Neue Version hier nicht installiert:" + nl + nl + string.Join(nl, kept.Take(15).Select(k => $"  {k.Item.Server.Name}: {k.Item.Old.Name} – {k.Reason}")));
+            Info("New version not installed here:" + nl + nl + string.Join(nl, kept.Take(15).Select(k => $"  {k.Item.Server.Name}: {k.Item.Old.Name} – {k.Reason}")));
         if (install.Count > 0)
             await InstallAsync(install.Select(i => (i.Server, new List<SoftwareEntry> { i.New })).ToList());
     }

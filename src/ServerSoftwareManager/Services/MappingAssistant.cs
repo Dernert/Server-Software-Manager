@@ -35,9 +35,9 @@ public sealed class MappingRow : ObservableObject
             Resolved = null;
             Detail = value?.Kind switch
             {
-                "winget" => $"{value.Match!.Reason} ({value.Match.Score} %) · Version wird ermittelt …",
+                "winget" => $"{value.Match!.Reason} ({value.Match.Score} %) · finding the version …",
                 "none" or null => "",
-                _ => "wird nur angezeigt, keine Versionsprüfung",
+                _ => "only shown, no version check",
             };
             ResolveRequested?.Invoke(this);
         }
@@ -68,7 +68,7 @@ public static class MappingAssistant
         foreach (var g in items)
         {
             var sample = g.First().Sw;
-            var options = new List<MappingOption> { new() { Kind = "none", Label = "— offen lassen —" } };
+            var options = new List<MappingOption> { new() { Kind = "none", Label = "— leave open —" } };
             if (winget?.IsLoaded == true)
             {
                 foreach (var m in winget.Find(sample).Take(4))
@@ -79,9 +79,9 @@ public static class MappingAssistant
                         Match = m,
                     });
             }
-            options.Add(new MappingOption { Kind = "component", Label = "Komponente (mit Anwendung)" });
-            options.Add(new MappingOption { Kind = "managed", Label = "extern verwaltet" });
-            options.Add(new MappingOption { Kind = "eol", Label = "ohne Support" });
+            options.Add(new MappingOption { Kind = "component", Label = "Component (with application)" });
+            options.Add(new MappingOption { Kind = "managed", Label = "Managed elsewhere" });
+            options.Add(new MappingOption { Kind = "eol", Label = "Out of support" });
 
             rows.Add(new MappingRow
             {
@@ -117,7 +117,7 @@ public static class MappingAssistant
     {
         var apps = new List<AppDefinition>();
         var rules = new List<CategoryRule>();
-        var stamp = DateTime.Now.ToString("dd.MM.yyyy");
+        var stamp = DateTime.Now.ToString("yyyy-MM-dd");
         foreach (var r in rows)
         {
             switch (r.Selected?.Kind)
@@ -134,7 +134,7 @@ public static class MappingAssistant
                         WingetId = m.Package.Id,
                         // Installation nur, wenn Installer-Typ und Silent-Parameter bekannt sind
                         CheckOnly = !Installable(info),
-                        Note = $"Assistent {stamp}: {m.Reason}" + (Installable(info) ? "" : " · Installation manuell (kein Silent-Parameter bekannt)"),
+                        Note = $"Assistant {stamp}: {m.Reason}" + (Installable(info) ? "" : " · manual installation (no silent parameter known)"),
                     });
                     break;
                 }

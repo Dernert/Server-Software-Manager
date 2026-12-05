@@ -95,8 +95,8 @@ function __wu {
                 string? json = null;
                 var r = await WindowsPowerShell.RunAsync(WindowsPowerShell.Prelude(null) + Function + "__wu\n", settings, null,
                     line => { if (line.TrimStart().StartsWith("{")) json = line; }, TimeSpan.FromMinutes(30), ct);
-                Report(srv, json != null ? Build(json, "Lokal", DateTime.Now)
-                    : Failed("Lokal", r.Killed ? "Zeitlimit überschritten (30 Minuten)" : "Keine Ausgabe. " + r.StdErr.Trim()));
+                Report(srv, json != null ? Build(json, "Local", DateTime.Now)
+                    : Failed("Local", r.Killed ? "time limit exceeded (30 minutes)" : "No output. " + r.StdErr.Trim()));
             }
 
             // 1. WinRM in one batch (WUA search is allowed in a remote session; download/install are not, see M15-03)
@@ -104,7 +104,7 @@ function __wu {
             var errors = winRm.Count > 0 ? await RunWinRmAsync(winRm, settings, cred, Report, ct) : new();
 
             foreach (var s in servers.Where(s => !done.ContainsKey(s)))
-                Report(s, Failed("-", errors.TryGetValue(s, out var e) ? e : "Nur über WinRM möglich (\"Erreichbarkeit prüfen\")."));
+                Report(s, Failed("-", errors.TryGetValue(s, out var e) ? e : "Only possible via WinRM (\"Check reachability\")."));
         }
         catch (OperationCanceledException)
         {
@@ -165,8 +165,8 @@ __run @(" + List(https) + @") $true
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"{host}: Update-Antwort nicht lesbar", ex);
-                    errors[host] = "Antwort nicht lesbar: " + ex.Message;
+                    Log.Error($"{host}: update answer not readable", ex);
+                    errors[host] = "Answer not readable: " + ex.Message;
                 }
             }
             else if (TrySplit(line, "##ERR##", out host, out payload) && host.Length > 0)
@@ -179,7 +179,7 @@ __run @(" + List(https) + @") $true
 
         var result = new Dictionary<ServerInfo, string>();
         foreach (var s in servers.Where(s => !got.ContainsKey(s.HostName)))
-            result[s] = errors.TryGetValue(s.HostName, out var e) ? Trim(e) : res.Killed ? "Zeitlimit überschritten" : "keine Antwort vom Server";
+            result[s] = errors.TryGetValue(s.HostName, out var e) ? Trim(e) : res.Killed ? "time limit exceeded" : "no answer from the server";
         return result;
     }
 
@@ -245,18 +245,18 @@ __run @(" + List(https) + @") $true
         // WUA OperationResultCode: 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted (self-review M15-01)
         if (raw.ResultCode is 4 or 5)
         {
-            snap.Error = raw.ResultCode == 4 ? "Suche fehlgeschlagen (Windows Update meldet Fehler)" : "Suche abgebrochen (Windows Update)";
+            snap.Error = raw.ResultCode == 4 ? "search failed (Windows Update reports an error)" : "search cancelled (Windows Update)";
             return snap;
         }
-        if (raw.ResultCode == 3) snap.Warning = "Suche mit Fehlern beendet, Liste evtl. unvollständig";
+        if (raw.ResultCode == 3) snap.Warning = "search finished with errors, the list may be incomplete";
         foreach (var u in raw.Updates ?? new())
         {
             var title = u.Title ?? "";
             var cats = u.Cats ?? new();
             var cls = Classify(cats);
             // owner decision M15: no preview/optional updates; the title rule never drops a security update (self-review)
-            if (u.BrowseOnly || (cls != "Sicherheitsupdate" && IsPreview(title, false))) continue;
-            if (cls == "Treiber") continue;   // Type='Software' already excludes them; belt and braces
+            if (u.BrowseOnly || (cls != "Security Update" && IsPreview(title, false))) continue;
+            if (cls == "Driver") continue;   // Type='Software' already excludes them; belt and braces
             snap.Updates.Add(new MissingUpdate
             {
                 Kb = u.Kb ?? "",
@@ -268,7 +268,7 @@ __run @(" + List(https) + @") $true
                 Released = u.Released,
                 RebootRequired = u.Reboot,
                 UpdateId = string.IsNullOrWhiteSpace(u.Id) ? null : u.Id,
-                IsSecurity = cls == "Sicherheitsupdate",
+                IsSecurity = cls == "Security Update",
             });
         }
         // Security first, then by severity and date
@@ -282,24 +282,24 @@ __run @(" + List(https) + @") $true
     /// <summary>WSUS/Windows Update classification IDs (language-independent; names on the server are localized).</summary>
     private static readonly Dictionary<string, string> Classes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["0fa1201d-4330-4fa8-8ae9-b877473b6441"] = "Sicherheitsupdate",
-        ["e6cf1350-c01b-414d-a61f-263d14d133b4"] = "Kritisches Update",
-        ["28bc880e-0592-4cbf-8f95-c79b17911d5f"] = "Update-Rollup",
+        ["0fa1201d-4330-4fa8-8ae9-b877473b6441"] = "Security Update",
+        ["e6cf1350-c01b-414d-a61f-263d14d133b4"] = "Critical Update",
+        ["28bc880e-0592-4cbf-8f95-c79b17911d5f"] = "Update Rollup",
         ["cd5ffd1e-e932-4e3a-bf74-18bf0b1bbd83"] = "Update",
-        ["e0789628-ce08-4437-be74-2495b842f43b"] = "Definitionsupdate",
+        ["e0789628-ce08-4437-be74-2495b842f43b"] = "Definition Update",
         ["b54e7d24-7add-428f-8b75-90a396fa584f"] = "Feature Pack",
         ["68c5b0a3-d1a6-4553-ae49-01d3a7827828"] = "Service Pack",
         ["b4832bd8-e735-4761-8daf-37f882276dab"] = "Tool",
         ["3689bdc8-b205-4af4-8d4a-a63924c5e9d5"] = "Upgrade",
-        ["ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0"] = "Treiber",
+        ["ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0"] = "Driver",
     };
 
-    /// <summary>First known classification among the category IDs (product categories are ignored), else "Sonstiges".</summary>
+    /// <summary>First known classification among the category IDs (product categories are ignored), else "Other".</summary>
     public static string Classify(IEnumerable<string> categoryIds)
     {
         foreach (var id in categoryIds)
             if (Classes.TryGetValue(id.Trim(), out var name)) return name;
-        return "Sonstiges";
+        return "Other";
     }
 
     /// <summary>Optional (BrowseOnly) or a preview by title ("… Preview", "Vorschau").</summary>
@@ -308,79 +308,81 @@ __run @(" + List(https) + @") $true
         || title.Contains("Preview", StringComparison.OrdinalIgnoreCase)
         || title.Contains("Vorschau", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>German hint for common Windows Update Agent error codes; unknown ones keep the code and message.</summary>
+    /// <summary>Hint for common Windows Update Agent error codes; unknown ones keep the code and message.</summary>
     public static string ErrorText(string? hresult, string? message)
     {
         var code = (hresult ?? "").Trim().ToUpperInvariant();
         var hint = code switch
         {
             "0X8024402C" or "0X80244022" or "0X8024401C" or "0X80244010" or "0X80072EE2" or "0X80072EFD" or "0X80072EE7" or "0X8024402F"
-                => "Update-Server nicht erreichbar (WSUS bzw. Microsoft Update, Proxy oder Firewall prüfen)",
-            "0X80070005" => "Zugriff verweigert – Adminrechte auf dem Server nötig",
-            "0X80070422" => "Dienst „Windows Update“ ist deaktiviert",
-            "0X8024002E" => "Windows Update ist per Richtlinie gesperrt",
-            "0X8024001E" => "Suche abgebrochen (Dienst beendet oder Server fährt herunter)",
-            "0X80240438" or "0X8024500C" => "Zugriff auf Microsoft Update per Richtlinie gesperrt",
+                => "update server not reachable (check WSUS or Microsoft Update, proxy or firewall)",
+            "0X80070005" => "access denied – admin rights on the server needed",
+            "0X80070422" => "service “Windows Update” is disabled",
+            "0X8024002E" => "Windows Update is blocked by policy",
+            "0X8024001E" => "search cancelled (service stopped or server shutting down)",
+            "0X80240438" or "0X8024500C" => "access to Microsoft Update blocked by policy",
             _ => null,
         };
         var msg = string.IsNullOrWhiteSpace(message) ? "" : Trim(message!.Trim());
         if (hint != null) return $"{hint} ({hresult!.Trim()})";
-        return string.IsNullOrWhiteSpace(hresult) ? (msg.Length > 0 ? msg : "Suche fehlgeschlagen") : $"Suche fehlgeschlagen ({hresult!.Trim()}){(msg.Length > 0 ? ": " + msg : "")}";
+        return string.IsNullOrWhiteSpace(hresult) ? (msg.Length > 0 ? msg : "search failed") : $"search failed ({hresult!.Trim()}){(msg.Length > 0 ? ": " + msg : "")}";
     }
 
-    /// <summary>"3 fehlend · 2 Sicherheit (1 kritisch) · WSUS" or the error.</summary>
+    /// <summary>"3 missing · 2 security (1 critical) · WSUS" or the error.</summary>
     public static string Summary(UpdateSnapshot s)
     {
         // An error without an older result; with one (DataFrom set) the old state is shown with the note below
-        if (s.Error != null && s.Updates.Count == 0 && s.DataFrom == null) return "Fehler: " + s.Error;
-        var text = s.Updates.Count == 0 ? "keine fehlenden Updates"
-            : $"{s.Updates.Count} fehlend · {s.SecurityCount} Sicherheit" + (s.CriticalCount > 0 ? $" ({s.CriticalCount} kritisch)" : "");
+        if (s.Error != null && s.Updates.Count == 0 && s.DataFrom == null) return "Error: " + s.Error;
+        var text = s.Updates.Count == 0 ? "no missing updates"
+            : $"{s.Updates.Count} missing · {s.SecurityCount} security" + (s.CriticalCount > 0 ? $" ({s.CriticalCount} critical)" : "");
         if (s.Source != null) text += " · " + s.Source;
         if (s.Warning != null) text += " · " + s.Warning;
-        if (s.Error != null) text += $" · letzte Suche fehlgeschlagen, Stand {s.DataFrom:dd.MM. HH:mm}";
+        if (s.Error != null) text += $" · last search failed, data from {s.DataFrom:MM-dd HH:mm}";
         return text;
     }
 
     // ---------- display helpers (M15-02, pure) ----------
 
-    /// <summary>Short class name for filter chips and the table: "Sicherheitsupdate" → "Sicherheit".</summary>
+    /// <summary>Short class name for filter chips and the table: "Security Update" → "Security".
+    /// Snapshots saved before F-22 carry the German class names; they map to the same short names.</summary>
     public static string ShortClass(string cls) => cls switch
     {
-        "Sicherheitsupdate" => "Sicherheit",
-        "Kritisches Update" => "Kritisch",
-        "Definitionsupdate" => "Definition",
-        "Update-Rollup" => "Rollup",
-        "" => "Sonstiges",
+        "Security Update" or "Sicherheitsupdate" => "Security",
+        "Critical Update" or "Kritisches Update" => "Critical",
+        "Definition Update" or "Definitionsupdate" => "Definition",
+        "Update Rollup" or "Update-Rollup" => "Rollup",
+        "Driver" or "Treiber" => "Driver",
+        "Other" or "Sonstiges" or "" => "Other",
         _ => cls,
     };
 
     public static string SeverityText(string? severity) => severity switch
     {
-        "Critical" => "kritisch",
-        "Important" => "wichtig",
-        "Moderate" => "mittel",
-        "Low" => "niedrig",
+        "Critical" => "critical",
+        "Important" => "important",
+        "Moderate" => "moderate",
+        "Low" => "low",
         _ => "",
     };
 
-    /// <summary>"bis zu 612 MB" / "bis zu 1,2 GB" / "" for unknown.</summary>
+    /// <summary>"up to 612 MB" / "up to 1.2 GB" / "" for unknown.</summary>
     public static string SizeText(long bytes)
     {
         if (bytes <= 0) return "";
         const double mb = 1024 * 1024;
         return bytes >= 1024 * mb
-            ? $"bis zu {(bytes / (1024 * mb)).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))} GB"
-            : $"bis zu {Math.Max(1, Math.Round(bytes / mb))} MB";
+            ? $"up to {(bytes / (1024 * mb)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} GB"
+            : $"up to {Math.Max(1, Math.Round(bytes / mb))} MB";
     }
 
-    /// <summary>Filter chips: "Alle N" first (key ""), then the classes with their count, security first, then by count.</summary>
+    /// <summary>Filter chips: "All N" first (key ""), then the classes with their count, security first, then by count.</summary>
     public static List<(string Key, string Label)> ClassFilters(UpdateSnapshot? s)
     {
         var list = new List<(string Key, string Label)>();
         if (s == null || s.Updates.Count == 0) return list;
-        list.Add(("", $"Alle {s.Updates.Count}"));
+        list.Add(("", $"All {s.Updates.Count}"));
         foreach (var g in s.Updates.GroupBy(u => ShortClass(u.Classification))
-                     .OrderBy(g => g.Key == "Sicherheit" ? 0 : 1).ThenByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+                     .OrderBy(g => g.Key == "Security" ? 0 : 1).ThenByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
             list.Add((g.Key, $"{g.Key} {g.Count()}"));
         return list;
     }
@@ -394,7 +396,7 @@ __run @(" + List(https) + @") $true
     }
 
     /// <summary>
-    /// KPI "Sicherheitsupdates fehlen" (M15-02): missing security updates over all devices with a result,
+    /// KPI "Security updates missing" (M15-02): missing security updates over all devices with a result,
     /// devices affected and how many were searched at all.
     /// </summary>
     public static (int Security, int Devices, int Searched) Kpi(IEnumerable<UpdateSnapshot?> snapshots)
@@ -424,7 +426,7 @@ __run @(" + List(https) + @") $true
         }
         catch (Exception ex)
         {
-            Log.Error($"{s.Name}: Windows-Update-Stand speichern fehlgeschlagen", ex);
+            Log.Error($"{s.Name}: saving the Windows Update state failed", ex);
         }
     }
 
@@ -443,7 +445,7 @@ __run @(" + List(https) + @") $true
             }
             catch (Exception ex)
             {
-                Log.Error($"{s.Name}: Windows-Update-Stand nicht lesbar", ex);
+                Log.Error($"{s.Name}: Windows Update state not readable", ex);
             }
         }
     }

@@ -29,7 +29,7 @@ public sealed class PackageRow : ObservableObject
     public string Id => M.Id;
     public string NewestVersion => M.Version;
     public string KindText => M.Kind.ToUpperInvariant() + (M.Transforms.Count > 0 ? $" + {M.Transforms.Count} MST" : "") +
-                              (M.Files.Count > 1 + M.Transforms.Count ? $" + {M.Files.Count - 1 - M.Transforms.Count} Datei(en)" : "") + $" · {M.Id}";
+                              (M.Files.Count > 1 + M.Transforms.Count ? $" + {M.Files.Count - 1 - M.Transforms.Count} file(s)" : "") + $" · {M.Id}";
 
     private IntegrityResult? _integrity;
     public IntegrityResult? Integrity
@@ -43,22 +43,22 @@ public sealed class PackageRow : ObservableObject
         }
     }
 
-    /// <summary>ok | warn | err | neu (pill style).</summary>
-    public string SignatureState => Integrity == null ? "neu"
+    /// <summary>ok | warn | err | new (pill style).</summary>
+    public string SignatureState => Integrity == null ? "new"
         : !Integrity.Ok ? "err"
         : Integrity.UnsignedApproved ? "warn" : "ok";
 
-    public string SignatureText => Integrity == null ? "wird geprüft …"
-        : !Integrity.Ok ? (Integrity.Problems.Any(p => p.Contains("Freigabe")) && Integrity.Problems.Count == 1 ? "unsigniert – gesperrt" : "Datei geändert – gesperrt")
-        : Integrity.UnsignedApproved ? "unsigniert, freigegeben" : "signiert";
+    public string SignatureText => Integrity == null ? "checking …"
+        : !Integrity.Ok ? (Integrity.Problems.Any(p => p.Contains("approval")) && Integrity.Problems.Count == 1 ? "unsigned – locked" : "file changed – locked")
+        : Integrity.UnsignedApproved ? "unsigned, approved" : "signed";
 
     public bool Blocked => Integrity is { Ok: false };
 
-    public string CheckText => Integrity == null ? "läuft …"
-        : Integrity.Ok ? (M.Files.Count == 1 ? "1 Datei ok" : $"{M.Files.Count} Dateien ok") : (Integrity.Problems.Count == 1 ? "1 Problem" : $"{Integrity.Problems.Count} Probleme");
+    public string CheckText => Integrity == null ? "running …"
+        : Integrity.Ok ? (M.Files.Count == 1 ? "1 file ok" : $"{M.Files.Count} files ok") : (Integrity.Problems.Count == 1 ? "1 problem" : $"{Integrity.Problems.Count} problems");
 
     public string SignatureDetail => Integrity == null ? "–"
-        : Integrity.Ok ? (Integrity.Signed ? $"{Integrity.Signer ?? "unbekannt"} · gültig" : $"unsigniert, freigegeben von {M.UnsignedApproved?.User} am {M.UnsignedApproved?.Time:dd.MM.yyyy HH:mm}")
+        : Integrity.Ok ? (Integrity.Signed ? $"{Integrity.Signer ?? "unknown"} · valid" : $"unsigned, approved by {M.UnsignedApproved?.User} on {M.UnsignedApproved?.Time:yyyy-MM-dd HH:mm}")
         : string.Join(Environment.NewLine, Integrity.Problems);
 
     public string InstallerText => M.Installer + (M.Transforms.Count > 0 ? " + " + string.Join(", ", M.Transforms) : "");
@@ -67,8 +67,8 @@ public sealed class PackageRow : ObservableObject
     public string DetectText => (M.Detect.ProductCode != null ? $"ProductCode {M.Detect.ProductCode} · " : "") + $"Name {M.Detect.Match}";
     public string SuccessText => "0, 3010, 1641" + (M.SuccessCodes.Count > 0 ? ", " + string.Join(", ", M.SuccessCodes) : "");
     // Order of the uninstall (M6-06): MSI key name → QuietUninstallString → this UninstallSilent
-    public string UninstallText => "MSI-ProductCode bzw. QuietUninstallString vom Server, sonst " +
-        (M.UninstallSilent ?? "– (kein UninstallSilent: Deinstallation nur, wenn der Server einen stillen Weg kennt)");
+    public string UninstallText => "MSI ProductCode or QuietUninstallString from the server, otherwise " +
+        (M.UninstallSilent ?? "– (no UninstallSilent: uninstall only when the server knows a silent way)");
     public string PublisherText => M.Id + (M.Publisher != null ? " · " + M.Publisher : "");
 
     // Server counts (PackageStatus over the inventory)
@@ -78,7 +78,7 @@ public sealed class PackageRow : ObservableObject
     public int Duplicates { get; private set; }
     public Dictionary<string, int> PerVersion { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public string ServerText => Installed == 0 ? "0 · nirgends" : Outdated == 0 ? $"{Installed} · alle aktuell" : $"{Installed} · {Outdated} veraltet";
+    public string ServerText => Installed == 0 ? "0 · nowhere" : Outdated == 0 ? $"{Installed} · all current" : $"{Installed} · {Outdated} outdated";
     public int Current => Installed - Outdated;
 
     public void SetCounts(IEnumerable<PackageServerStatus> states)
@@ -94,9 +94,9 @@ public sealed class PackageRow : ObservableObject
     }
 
     public IReadOnlyList<PackageVersionRow> VersionRows => Versions.Select((v, i) => new PackageVersionRow(v, v.Manifest.Version,
-        v.Manifest.Created == default ? "–" : v.Manifest.Created.ToString("dd.MM.yyyy HH:mm"),
+        v.Manifest.Created == default ? "–" : v.Manifest.Created.ToString("yyyy-MM-dd HH:mm"),
         PerVersion.GetValueOrDefault(v.Manifest.Version),
-        i == 0 ? "neueste" : "bleibt für „Zurück auf Version“ (M6-07)", i == 0)).ToList();
+        i == 0 ? "newest" : "kept for “Roll back to version” (M6-07)", i == 0)).ToList();
 }
 
 public sealed partial class MainViewModel
@@ -116,7 +116,7 @@ public sealed partial class MainViewModel
 
     public bool IsPackagesPage { get => Page == "packages"; set { if (value) Page = "packages"; } }
     public string NavPackages => Packages.Count > 0 ? Packages.Count.ToString() : "";
-    public string PackagesCountText => Packages.Count == 1 ? "1 Paket" : $"{Packages.Count} Pakete";
+    public string PackagesCountText => Packages.Count == 1 ? "1 package" : $"{Packages.Count} packages";
 
     private RelayCommand? _buildPackageCommand, _newVersionCommand, _editPackageCommand, _deletePackageCommand, _openPackageFolderCommand;
     public RelayCommand BuildPackageCommand => _buildPackageCommand ??= new RelayCommand(() => OpenWizard(PackageWizardMode.New, null), () => !IsBusy);
@@ -128,7 +128,7 @@ public sealed partial class MainViewModel
     public RelayCommand OpenPackageFolderCommand => _openPackageFolderCommand ??= new RelayCommand(OpenPackageFolderAsync);
 
     private RelayCommand? _installPackageOnCommand;
-    /// <summary>"Installieren auf …" (M9-07): server picker, then the normal install path.</summary>
+    /// <summary>"Install on …" (M9-07): server picker, then the normal install path.</summary>
     public RelayCommand InstallPackageOnCommand => _installPackageOnCommand ??= new RelayCommand(InstallPackageOnAsync, () => !IsBusy && SelectedPackage != null);
 
     private static bool Reachable(ServerInfo s) => s.Status is ServerStatus.WinRm or ServerStatus.RpcSmb || LocalHost.IsLocal(s.HostName);
@@ -140,9 +140,9 @@ public sealed partial class MainViewModel
         var pv = row.Newest;
         if (row.Blocked)
         {
-            Dialog.Warn($"{pv.Manifest.Name} {pv.Manifest.Version} ist gesperrt:{Environment.NewLine}{Environment.NewLine}{row.SignatureDetail}" +
-                            $"{Environment.NewLine}{Environment.NewLine}Paket neu bauen oder (bei fehlender Freigabe) unter \"Bearbeiten …\" freigeben.",
-                "Installieren auf …");
+            Dialog.Warn($"{pv.Manifest.Name} {pv.Manifest.Version} is locked:{Environment.NewLine}{Environment.NewLine}{row.SignatureDetail}" +
+                            $"{Environment.NewLine}{Environment.NewLine}Rebuild the package or (if the approval is missing) approve it under \"Edit …\".",
+                "Install on …");
             return;
         }
 
@@ -184,15 +184,15 @@ public sealed partial class MainViewModel
         try { size = IsDemo ? 60L << 20 : vm.Package is { } pkg ? await Task.Run(() => InstallService.InstallSource.ForPackage(pkg).Bytes, ct) : vm.InstallerBytes; } catch (Exception ex) when (ex is not OperationCanceledException) { /* size unknown (unreadable folder is refused per package later) */ }
         var opt = new PreInstallOptions { MinFreeBytes = (long)(Math.Max(0, _settings.MinFreeGb) * 1073741824) };
         var targets = vm.Rows.Where(r => r.Selectable).ToList();
-        foreach (var r in targets) r.CheckText = "prüfe …";
+        foreach (var r in targets) r.CheckText = "checking …";
         await Parallel.ForEachAsync(targets, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct }, async (r, c) =>
         {
             var f = IsDemo ? DemoData.PreInstallFacts(r.Server) : await PreInstallCheck.CollectAsync(r.Server, new List<string>(), _settings, _cred, c);
             var d = PreInstallCheck.Evaluate(f, size, false, null, opt);
-            var free = f.FreeBytes is long b ? $" · {b / 1073741824.0:0.#} GB frei" : "";
+            var free = f.FreeBytes is long b ? $" · {b / 1073741824.0:0.#} GB free" : "";
             var text = d.Install
-                ? "ok" + free + (r.State.State == PackageState.Missing ? " · Neuinstallation" : "") + (d.Note != null ? " · " + d.Note : "")
-                : "wird übersprungen: " + d.Reason;
+                ? "ok" + free + (r.State.State == PackageState.Missing ? " · new installation" : "") + (d.Note != null ? " · " + d.Note : "")
+                : "will be skipped: " + d.Reason;
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 r.CheckOk = d.Install;
@@ -254,11 +254,11 @@ public sealed partial class MainViewModel
     {
         System.Text.RegularExpressions.Regex rx;
         try { rx = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(200)); }
-        catch (ArgumentException ex) { return "Kein gültiger Regex: " + ex.Message; }
+        catch (ArgumentException ex) { return "Not a valid regex: " + ex.Message; }
         var hits = Servers.SelectMany(s => s.Software.Where(x => rx.IsMatch(x.Name)).Select(x => (Server: s.Name, x.Name))).ToList();
-        if (hits.Count == 0) return "Trifft im Inventar auf nichts (Neuinstallation oder noch nicht gescannt).";
-        var names = hits.GroupBy(h => h.Name).OrderByDescending(g => g.Count()).Take(4).Select(g => $"„{g.Key}“ ({g.Count()}×)");
-        return $"Trifft auf {hits.Select(h => h.Server).Distinct().Count()} Server im Inventar: {string.Join(", ", names)}";
+        if (hits.Count == 0) return "Matches nothing in the inventory (new installation or not scanned yet).";
+        var names = hits.GroupBy(h => h.Name).OrderByDescending(g => g.Count()).Take(4).Select(g => $"“{g.Key}” ({g.Count()}×)");
+        return $"Matches {hits.Select(h => h.Server).Distinct().Count()} servers in the inventory: {string.Join(", ", names)}";
     }
 
     private Task OpenWizard(PackageWizardMode mode, PackageVersion? existing)
@@ -297,18 +297,18 @@ public sealed partial class MainViewModel
                 {
                     var existing = w.Existing;
                     saved = await Task.Run(() => PackageBuilder.SaveManifest(existing, updated));
-                    AuditLog.Write("package-edit", null, $"{old.Id} {old.Version}", "ok", "package.json geändert (Dateien unverändert)");
+                    AuditLog.Write("package-edit", null, $"{old.Id} {old.Version}", "ok", "package.json changed (files unchanged)");
                     if (old.UnsignedApproved == null && saved.Manifest.UnsignedApproved != null)
-                        AuditLog.Write("package-approve-unsigned", null, $"{old.Id} {old.Version}", "freigegeben", $"{saved.Manifest.Installer} · {UserName}");
+                        AuditLog.Write("package-approve-unsigned", null, $"{old.Id} {old.Version}", "approved", $"{saved.Manifest.Installer} · {UserName}");
                     if (old.UnsignedApproved != null && saved.Manifest.UnsignedApproved == null)
-                        AuditLog.Write("package-approve-unsigned", null, $"{old.Id} {old.Version}", "zurückgezogen", saved.Manifest.Installer);
+                        AuditLog.Write("package-approve-unsigned", null, $"{old.Id} {old.Version}", "withdrawn", saved.Manifest.Installer);
                 }
             }
             else if (IsDemo)
             {
                 var problem = PackageStore.Validate(PackageBuilder.ToManifest(draft, null, UserName, now));
                 if (problem != null) return problem;
-                if (PackageStore.Find(draft.Id, draft.Version) != null) return $"Version {draft.Version} von {draft.Id} gibt es schon.";
+                if (PackageStore.Find(draft.Id, draft.Version) != null) return $"Version {draft.Version} of {draft.Id} already exists.";
                 saved = new PackageVersion(PackageBuilder.ToManifest(draft, null, UserName, now), Path.Combine(PackageStore.Root, draft.Id, draft.Version));
                 if (w.IsUnsigned) DemoData.UnsignedPackages.Add(draft.Id);
                 PackageStore.UseDemo(PackageStore.All.Append(saved));
@@ -318,20 +318,20 @@ public sealed partial class MainViewModel
                 var user = UserName;
                 saved = await Task.Run(() => PackageBuilder.Save(draft, PackageStore.Root, user, now));
                 AuditLog.Write("package-build", null, $"{saved.Manifest.Id} {saved.Manifest.Version}", "ok",
-                    $"{saved.Manifest.Files.Count} Datei(en), Installer {saved.Manifest.Installer}" + (w.Mode == PackageWizardMode.NewVersion ? " · neue Version" : ""));
+                    $"{saved.Manifest.Files.Count} file(s), installer {saved.Manifest.Installer}" + (w.Mode == PackageWizardMode.NewVersion ? " · new version" : ""));
                 if (saved.Manifest.UnsignedApproved != null)
-                    AuditLog.Write("package-approve-unsigned", null, $"{saved.Manifest.Id} {saved.Manifest.Version}", "freigegeben", $"{saved.Manifest.Installer} · {UserName}");
+                    AuditLog.Write("package-approve-unsigned", null, $"{saved.Manifest.Id} {saved.Manifest.Version}", "approved", $"{saved.Manifest.Installer} · {UserName}");
             }
             ReloadPackages();
             SelectedPackage = Packages.FirstOrDefault(p => p.Id.Equals(saved.Manifest.Id, StringComparison.OrdinalIgnoreCase));
             StatusText = IsDemo
-                ? $"Demo: Paket {saved.Manifest.Name} {saved.Manifest.Version} nur in dieser Sitzung angelegt (keine Dateien)."
-                : $"Paket {saved.Manifest.Name} {saved.Manifest.Version} gespeichert: {saved.Folder}";
+                ? $"Demo: package {saved.Manifest.Name} {saved.Manifest.Version} created in this session only (no files)."
+                : $"Package {saved.Manifest.Name} {saved.Manifest.Version} saved: {saved.Folder}";
             return null;
         }
         catch (Exception ex)
         {
-            Log.Error("Paket speichern fehlgeschlagen", ex);
+            Log.Error("Saving the package failed", ex);
             return ex.Message;
         }
     }
@@ -352,10 +352,10 @@ public sealed partial class MainViewModel
         var nl = Environment.NewLine;
         var installed = SelectedPackage?.PerVersion.GetValueOrDefault(v.Manifest.Version) ?? 0;
         var delete = Dialog.Ask(
-            $"Paket {v.Manifest.Name} Version {v.Manifest.Version} löschen?{nl}{nl}Der Ordner {v.Folder} wird entfernt." +
-            $"{nl}Installationen auf Servern bleiben unberührt{(installed > 0 ? $" (diese Version ist auf {installed} Server(n) installiert)" : "")}." +
-            $"{nl}{nl}Wirklich löschen?",
-            "Paket löschen", "Löschen", "Nein", DialogTone.Warn);
+            $"Delete package {v.Manifest.Name} version {v.Manifest.Version}?{nl}{nl}The folder {v.Folder} is removed." +
+            $"{nl}Installations on servers stay untouched{(installed > 0 ? $" (this version is installed on {installed} server(s))" : "")}." +
+            $"{nl}{nl}Really delete?",
+            "Delete package", "Delete", "No", DialogTone.Warn);
         if (!delete) return;
         try
         {
@@ -363,15 +363,15 @@ public sealed partial class MainViewModel
             else
             {
                 await Task.Run(() => PackageBuilder.Delete(v));
-                AuditLog.Write("package-delete", null, $"{v.Manifest.Id} {v.Manifest.Version}", "gelöscht", v.Folder);
+                AuditLog.Write("package-delete", null, $"{v.Manifest.Id} {v.Manifest.Version}", "deleted", v.Folder);
             }
             ReloadPackages();
-            StatusText = $"Paket {v.Manifest.Name} {v.Manifest.Version} gelöscht{(IsDemo ? " (Demo)" : "")}.";
+            StatusText = $"Package {v.Manifest.Name} {v.Manifest.Version} deleted{(IsDemo ? " (demo)" : "")}.";
         }
         catch (Exception ex)
         {
-            Log.Error("Paket löschen fehlgeschlagen", ex);
-            Dialog.Error(ex.Message, "Paket löschen");
+            Log.Error("Deleting the package failed", ex);
+            Dialog.Error(ex.Message, "Delete package");
         }
 
     }
@@ -386,7 +386,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            StatusText = $"Ordner nicht geöffnet: {ex.Message}";
+            StatusText = $"Folder not opened: {ex.Message}";
         }
         return Task.CompletedTask;
     }

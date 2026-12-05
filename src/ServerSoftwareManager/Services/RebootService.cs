@@ -53,26 +53,26 @@ public static class RebootService
     /// <summary>Null = reboot allowed. Clients, unknown OS, the own PC and non-WinRM machines never.</summary>
     public static string? TargetRefusal(ServerInfo s, bool rebootRunning)
     {
-        if (rebootRunning || s.IsRebooting) return "Neustart läuft bereits";
+        if (rebootRunning || s.IsRebooting) return "restart already running";
         if (ChangeGate.Refusal(s) is string why) return why;
-        if (LocalHost.IsLocal(s.HostName)) return "eigener PC: das Tool startet ihn nicht neu";
-        if (s.Status != ServerStatus.WinRm) return "nur per WinRM möglich (\"Erreichbarkeit prüfen\")";
+        if (LocalHost.IsLocal(s.HostName)) return "this PC: the tool does not restart it";
+        if (s.Status != ServerStatus.WinRm) return "only possible via WinRM (\"Check reachability\")";
         return null;
     }
 
     /// <summary>Null = no reason to refuse. Unknown states refuse too: a running install is never interrupted.</summary>
     public static string? BusyReason(RebootCheck c, string adminPc)
     {
-        if (c.Error != null) return "Prüfung fehlgeschlagen: " + c.Error;
+        if (c.Error != null) return "check failed: " + c.Error;
         // The machine that answered decides, not the inventory record (stale entry, DNS alias; review M15-04)
-        if (c.ProductType == null) return "Servertyp nicht prüfbar";
-        if (c.ProductType == 1) return "Client (laut Rechner selbst): kein Neustart";
-        if (string.IsNullOrWhiteSpace(c.Name)) return "Rechnername nicht prüfbar";
-        if (string.Equals(c.Name, adminPc, StringComparison.OrdinalIgnoreCase)) return "eigener PC: das Tool startet ihn nicht neu";
-        if (c.WuBusy == true) return "Update-Installation des Tools läuft";
-        if (c.WuBusy == null) return "laufende Update-Installation nicht prüfbar";
-        if (c.MsiBusy == true) return "Windows Installer ist beschäftigt";
-        if (c.MsiBusy == null) return "Windows Installer nicht prüfbar";
+        if (c.ProductType == null) return "server type cannot be checked";
+        if (c.ProductType == 1) return "client (according to the computer itself): no restart";
+        if (string.IsNullOrWhiteSpace(c.Name)) return "computer name cannot be checked";
+        if (string.Equals(c.Name, adminPc, StringComparison.OrdinalIgnoreCase)) return "this PC: the tool does not restart it";
+        if (c.WuBusy == true) return "the tool's update installation is running";
+        if (c.WuBusy == null) return "running update installation cannot be checked";
+        if (c.MsiBusy == true) return "Windows Installer is busy";
+        if (c.MsiBusy == null) return "Windows Installer cannot be checked";
         return null;
     }
 
@@ -81,10 +81,10 @@ public static class RebootService
     {
         var s = new string((user ?? "").Where(c => char.IsLetterOrDigit(c) || c is '.' or '_' or '-' or '\\' or '@' or ' ').ToArray()).Trim();
         if (s.Length > 64) s = s[..64];
-        return s.Length == 0 ? "unbekannt" : s;
+        return s.Length == 0 ? "unknown" : s;
     }
 
-    public static string Comment(string? user) => "ServerSoftwareManager: Neustart durch " + SafeUser(user);
+    public static string Comment(string? user) => "ServerSoftwareManager: restart by " + SafeUser(user);
 
     /// <summary>
     /// Pure: Back when the server booted after the reference (server clock both): the request time, or, when the
@@ -153,18 +153,18 @@ ConvertTo-Json -Compress -InputObject (__busy)
 param($comment, $adminPc, $expected, $notAfter)
 function __refuse($why) { ConvertTo-Json -Compress -InputObject @{ Ok = $false; Refused = $true; Error = $why } }
 $b = __busy
-if ($b.ProductType -ne 2 -and $b.ProductType -ne 3) { return (__refuse 'kein Server oder Servertyp nicht prüfbar') }
-if (-not $b.Name -or $b.Name -eq $adminPc) { return (__refuse 'eigener PC oder Rechnername nicht prüfbar') }
-if ($b.Name -ne $expected) { return (__refuse ('anderer Rechner als geprüft: ' + $b.Name)) }
-if ($b.WuBusy -ne $false) { return (__refuse 'Update-Installation des Tools läuft oder nicht prüfbar') }
-if ($b.MsiBusy -ne $false) { return (__refuse 'Windows Installer ist beschäftigt oder nicht prüfbar') }
+if ($b.ProductType -ne 2 -and $b.ProductType -ne 3) { return (__refuse 'not a server or server type cannot be checked') }
+if (-not $b.Name -or $b.Name -eq $adminPc) { return (__refuse 'this PC or computer name cannot be checked') }
+if ($b.Name -ne $expected) { return (__refuse ('other computer than checked: ' + $b.Name)) }
+if ($b.WuBusy -ne $false) { return (__refuse 'update installation of the tool is running or cannot be checked') }
+if ($b.MsiBusy -ne $false) { return (__refuse 'Windows Installer is busy or cannot be checked') }
 if ($notAfter) {
     $end = [DateTime]::ParseExact($notAfter, 'o', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)
-    if ([DateTime]::UtcNow -gt $end.ToUniversalTime()) { return (__refuse 'Spätestens bis vorbei (Uhr des Servers)') }
+    if ([DateTime]::UtcNow -gt $end.ToUniversalTime()) { return (__refuse 'Latest by has passed (server clock)') }
 }
 $now = [DateTime]::UtcNow.ToString('o')
 $out = & shutdown.exe /r /t " + DelaySeconds + @" /d p:2:17 /c $comment 2>&1
-if ($LASTEXITCODE -ne 0) { return (ConvertTo-Json -Compress -InputObject @{ Ok = $false; Error = ('shutdown.exe Fehler ' + $LASTEXITCODE + ': ' + ((@($out) -join ' ') -replace '\s+', ' ').Trim()) }) }
+if ($LASTEXITCODE -ne 0) { return (ConvertTo-Json -Compress -InputObject @{ Ok = $false; Error = ('shutdown.exe error ' + $LASTEXITCODE + ': ' + ((@($out) -join ' ') -replace '\s+', ' ').Trim()) }) }
 ConvertTo-Json -Compress -InputObject @{ Ok = $true; ServerUtc = $now }
 ";
 
@@ -186,12 +186,12 @@ ConvertTo-Json -Compress -InputObject @{ Boot = (Get-CimInstance Win32_Operating
         try
         {
             var (res, err) = await RunRemoteAsync(s, CheckBlock(), null, 60000, TimeSpan.FromSeconds(90), settings, cred, ct);
-            return res != null ? ParseCheck(res) : new RebootCheck { Error = err ?? "keine Antwort vom Server" };
+            return res != null ? ParseCheck(res) : new RebootCheck { Error = err ?? "no answer from the server" };
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            Log.Error($"{s.Name}: Neustart-Prüfung", ex);
+            Log.Error($"{s.Name}: restart check", ex);
             return new RebootCheck { Error = ex.Message.Split('\n')[0].Trim() };
         }
     }
@@ -206,12 +206,12 @@ ConvertTo-Json -Compress -InputObject @{ Boot = (Get-CimInstance Win32_Operating
             var args = WindowsPowerShell.Quote(Comment(user)) + ", " + WindowsPowerShell.Quote(Environment.MachineName) + ", " + WindowsPowerShell.Quote(expectedName)
                        + ", " + WindowsPowerShell.Quote(notAfterUtc?.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture) ?? "");
             var (res, err) = await RunRemoteAsync(s, RequestBlock(), args, 60000, TimeSpan.FromSeconds(90), settings, cred, CancellationToken.None);
-            return res != null ? ParseRequest(res) : new RebootRequest { Error = err ?? "keine Antwort vom Server", Uncertain = true };
+            return res != null ? ParseRequest(res) : new RebootRequest { Error = err ?? "no answer from the server", Uncertain = true };
         }
         catch (Exception ex)
         {
             // The local runner failed; whether the remote part ran is unknown
-            Log.Error($"{s.Name}: Neustart anfordern", ex);
+            Log.Error($"{s.Name}: request restart", ex);
             return new RebootRequest { Error = ex.Message.Split('\n')[0].Trim(), Uncertain = true };
         }
     }
@@ -226,7 +226,7 @@ ConvertTo-Json -Compress -InputObject @{ Boot = (Get-CimInstance Win32_Operating
         }
         catch (Exception ex)
         {
-            Log.Error($"{s.Name}: Startzeit lesen", ex);
+            Log.Error($"{s.Name}: read boot time", ex);
             return null;
         }
     }
@@ -255,8 +255,8 @@ try {
             if (line.StartsWith("##RES##", StringComparison.Ordinal)) res = line[7..];
             else if (line.StartsWith("##ERR##", StringComparison.Ordinal)) err = line[7..];
         }, timeout, ct);
-        if (run.StdErr.Trim().Length > 0) Log.Error($"{s.Name}: Neustart stderr: " + run.StdErr.Trim());
-        if (res == null && err == null && run.Killed) err = "Zeitlimit überschritten";
+        if (run.StdErr.Trim().Length > 0) Log.Error($"{s.Name}: restart stderr: " + run.StdErr.Trim());
+        if (res == null && err == null && run.Killed) err = "time limit exceeded";
         return (res, err);
     }
 
@@ -268,13 +268,13 @@ try {
     {
         try
         {
-            var c = JsonSerializer.Deserialize<RebootCheck>(json ?? "", Json) ?? new RebootCheck { Error = "leere Antwort" };
+            var c = JsonSerializer.Deserialize<RebootCheck>(json ?? "", Json) ?? new RebootCheck { Error = "empty answer" };
             if (c.Boot is DateTime b) c.Boot = b.ToUniversalTime();
             return c;
         }
         catch (JsonException)
         {
-            return new RebootCheck { Error = "unlesbare Antwort" };
+            return new RebootCheck { Error = "unreadable answer" };
         }
     }
 
@@ -282,15 +282,15 @@ try {
     {
         try
         {
-            var r = JsonSerializer.Deserialize<RebootRequest>(json ?? "", Json) ?? new RebootRequest { Error = "leere Antwort", Uncertain = true };
+            var r = JsonSerializer.Deserialize<RebootRequest>(json ?? "", Json) ?? new RebootRequest { Error = "empty answer", Uncertain = true };
             if (r.ServerUtc is DateTime t) r.ServerUtc = t.ToUniversalTime();
-            if (!r.Ok && r.Error == null) { r.Error = "ohne Meldung"; r.Uncertain = true; }
+            if (!r.Ok && r.Error == null) { r.Error = "no message"; r.Uncertain = true; }
             return r;
         }
         catch (JsonException)
         {
             // The request may have reached shutdown.exe: unknown, not "failed"
-            return new RebootRequest { Error = "unlesbare Antwort", Uncertain = true };
+            return new RebootRequest { Error = "unreadable answer", Uncertain = true };
         }
     }
 
@@ -316,9 +316,9 @@ try {
         var min = Math.Max(0, (int)Math.Round(elapsed.TotalMinutes));
         return w switch
         {
-            RebootWait.Back => $"Neustart: wieder online nach {min} min",
-            RebootWait.Timeout => $"Neustart: nach {WaitMinutes} min keine neue Startzeit – bitte prüfen",
-            _ => $"Neustart läuft … ({min} min)",
+            RebootWait.Back => $"Restart: back online after {min} min",
+            RebootWait.Timeout => $"Restart: no new boot time after {WaitMinutes} min – please check",
+            _ => $"Restart running … ({min} min)",
         };
     }
 }

@@ -23,8 +23,8 @@ public sealed partial class MainViewModel
     public RelayCommand InstallPilotCommand => _installPilotCommand ??= new RelayCommand(InstallPilotAsync, () => !IsBusy && Servers.Any(s => s.IsPilot));
 
     /// <summary>Rollout menu hints: "4 Server" and "mit Pilot-Sperre".</summary>
-    public string PilotMenuText => $"{Servers.Count(s => s.IsPilot)} Server";
-    public string InstallAllMenuText => PilotGateActive ? "mit Pilot-Sperre" : "mit Bestätigung";
+    public string PilotMenuText => $"{Servers.Count(s => s.IsPilot)} servers";
+    public string InstallAllMenuText => PilotGateActive ? "with pilot gate" : "with confirmation";
 
     /// <summary>Demo manual pilot (memory only).</summary>
     private const string DemoPilotHost = "srv-dc01.demo.local";
@@ -45,7 +45,7 @@ public sealed partial class MainViewModel
                     _pilotFile = new PilotFile();
                     _pilotFileError = ex.Message;
                     Log.Error("pilot.json", ex);
-                    StatusText = ex.Message + " – Pilotgruppe unbekannt, Pilot-Sperre hält alle Nicht-Pilot-Server zurück.";
+                    StatusText = ex.Message + " – pilot group unknown, the pilot gate holds back all non-pilot servers.";
                 }
             }
         }
@@ -69,7 +69,7 @@ public sealed partial class MainViewModel
             catch (System.IO.InvalidDataException ex)
             {
                 _pilotFileError = ex.Message;
-                Dialog.Warn($"{ex.Message}{Environment.NewLine}Die Datei wird nicht überschrieben.", "Pilotgruppe");
+                Dialog.Warn($"{ex.Message}{Environment.NewLine}The file is not overwritten.", "Pilot group");
                 return Task.CompletedTask;
             }
         }
@@ -80,16 +80,16 @@ public sealed partial class MainViewModel
             try { PilotGroup.Save(next); }
             catch (Exception ex)
             {
-                Log.Error("pilot.json nicht gespeichert", ex);
-                Dialog.Error($"Nicht gespeichert: {ex.Message}", "Pilotgruppe");
+                Log.Error("pilot.json not saved", ex);
+                Dialog.Error($"Not saved: {ex.Message}", "Pilot group");
                 return Task.CompletedTask;
             }
-            AuditLog.Write(pilot ? "pilot-add" : "pilot-remove", s.HostName, null, "gespeichert", ouSays ? "OU-Regel überstimmt" : null);
+            AuditLog.Write(pilot ? "pilot-add" : "pilot-remove", s.HostName, null, "saved", ouSays ? "OU rule overridden" : null);
         }
         _pilotFile = next;
         _pilotFileError = null;
         ApplyPilot(Servers);
-        StatusText = pilot ? $"{s.Name} ist jetzt Pilot." : $"{s.Name} ist kein Pilot mehr.";
+        StatusText = pilot ? $"{s.Name} is now a pilot." : $"{s.Name} is no longer a pilot.";
         return Task.CompletedTask;
     }
 
@@ -143,7 +143,7 @@ public sealed partial class MainViewModel
         if (targets.Count == 0) return result;
         if (_pilotFileError != null)
         {
-            foreach (var t in targets) result[t] = new PilotGateResult(false, "Pilotgruppe unbekannt: pilot.json nicht lesbar");
+            foreach (var t in targets) result[t] = new PilotGateResult(false, "Pilot group unknown: pilot.json not readable");
             return result;
         }
         var history = IsDemo ? DemoData.History() : await Task.Run(() => InstallHistory.LoadLast(int.MaxValue));

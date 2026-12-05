@@ -22,8 +22,8 @@ public sealed class PlanServerRow
     public bool CanSelect => Items.Count > 0 || Updates.Count > 0;
     public string UpdatesText => $"Windows Updates ({Updates.Count}): " + string.Join(", ", Updates.Take(6).Select(u => u.Kb.Length > 0 ? u.Kb : u.Title))
         + (Updates.Count > 6 ? $" +{Updates.Count - 6}" : "");
-    public string ItemsText => Items.Count == 0 ? (Updates.Count > 0 ? "keine Software" : "nichts planbar")
-        : string.Join(", ", Items.Select(i => $"{i.Name} {i.From ?? "neu"} → {i.To}" + (i.Architecture is { Length: > 0 } a ? $" ({a})" : "")));
+    public string ItemsText => Items.Count == 0 ? (Updates.Count > 0 ? "no software" : "nothing to plan")
+        : string.Join(", ", Items.Select(i => $"{i.Name} {i.From ?? "new"} → {i.To}" + (i.Architecture is { Length: > 0 } a ? $" ({a})" : "")));
 }
 
 /// <summary>M9-11: plan a one-time maintenance window. Result only after "Planen" with valid input.</summary>
@@ -64,7 +64,7 @@ public partial class PlanWindowDialog : Window
         var en = ParseTime(EndTime.Text);
         if (StartDate.SelectedDate is not DateTime day || st == null || en == null)
         {
-            ShowError("Datum wählen, Zeiten als HH:mm eingeben.");
+            ShowError("Choose a date, enter times as HH:mm.");
             return;
         }
         var start = day.Date + st.Value;
@@ -82,12 +82,12 @@ public partial class PlanWindowDialog : Window
         // DOMAIN\user only: the run compares it with the identity it runs as (review M9-12)
         if (!IsAccount(user))
         {
-            ShowError("Konto im Format DOMÄNE\\benutzer eingeben.");
+            ShowError("Enter the account as DOMAIN\\user.");
             return;
         }
         if (PasswordBox.SecurePassword.Length == 0)
         {
-            ShowError("Passwort des Kontos eingeben.");
+            ShowError("Enter the account's password.");
             return;
         }
         Start = start;

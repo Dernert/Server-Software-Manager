@@ -44,10 +44,10 @@ public sealed partial class MainViewModel
                 if (w == null || w.Status != WindowStatus.Running) { if (w != null) list[list.IndexOf(listed)] = w; continue; }
                 list[list.IndexOf(listed)] = w;
                 w.Status = WindowStatus.Failed;
-                w.Error = "Lauf abgebrochen (Prozess beendet) – was installiert wurde, steht im Verlauf";
+                w.Error = "Run stopped (process ended) – what was installed is in the history";
                 w.RunEnded ??= now;
                 MaintenanceWindowStore.Save(w);
-                AuditLog.Write("window-end", null, $"Fenster {w.Id}", "abgebrochen", w.Error);
+                AuditLog.Write("window-end", null, $"Window {w.Id}", "stopped", w.Error);
             }
         MaintenanceWindows = list.OrderByDescending(w => w.Start).ToList();
         OnPropertyChanged(nameof(MaintenanceWindows));
@@ -77,15 +77,15 @@ public sealed partial class MainViewModel
             var ups = s.WindowsUpdates?.Updates.Where(u => u.Selected && u.CanInstall).ToList() ?? new();
             if (picked.Count == 0 && ups.Count == 0) continue;
             if (ups.Count > 0) updates[s] = (ups, UpdateInstallService.TargetSkipReason(s, IsDemo, LocalHost.IsElevated));
-            var gate = ChangeGate.Refusal(s) ?? (LocalHost.IsLocal(s.HostName) ? "dieser PC: im Wartungsfenster nicht (die Aufgabe hat keine Adminrechte hier)" : null);
+            var gate = ChangeGate.Refusal(s) ?? (LocalHost.IsLocal(s.HostName) ? "this PC: not in a maintenance window (the task has no admin rights here)" : null);
             rows.Add((s, gate));
             if (gate != null) continue;
             foreach (var e in picked)
             {
                 string? why = null;
-                if (e.SideBySideBlock != null || SideBySide.Block(e, DefFor(e)) != null) why = "neue Hauptversion neben der alten (F-05)";
-                else if (HitsBlocked(s, e) || NewAndBlocked(e)) why = "unerwünscht";
-                else if (!IsDemo && (_catalog.ById(e.AppId) == null || e.LatestUri == null)) why = "keine Zuordnung/URL";
+                if (e.SideBySideBlock != null || SideBySide.Block(e, DefFor(e)) != null) why = "new major version next to the old one (F-05)";
+                else if (HitsBlocked(s, e) || NewAndBlocked(e)) why = "unwanted";
+                else if (!IsDemo && (_catalog.ById(e.AppId) == null || e.LatestUri == null)) why = "no mapping/URL";
                 var key = e.AppId != null ? RepoKey(e, false) : "";
                 string? path = null, pkg = null;
                 if (why == null && !IsDemo)
@@ -94,10 +94,10 @@ public sealed partial class MainViewModel
                     {
                         var pv = PackageStore.FromUri(e.LatestUri);
                         var m = pv == null ? null : PackageStore.ReadManifest(pv.Folder, out _);
-                        if (m == null) why = "Paket nicht lesbar";
+                        if (m == null) why = "package not readable";
                         else pkg = MaintenanceWindowStore.ManifestDigest(m);
                     }
-                    else if ((path = DownloadService.FindCached(_settings, e.AppId!, key)) == null) why = "nicht im Repo – erst „Herunterladen“";
+                    else if ((path = DownloadService.FindCached(_settings, e.AppId!, key)) == null) why = "not in the repo – “Download” first";
                 }
                 picks.Add(new WindowPick(s, e, key, why, path, pkg));
             }
@@ -114,7 +114,7 @@ public sealed partial class MainViewModel
             foreach (var p in picks.Where(p => p.Server == s))
             {
                 var sha = p.Path != null ? hashes.GetValueOrDefault(p.Path) : null;
-                var why = p.Why ?? (p.Path != null && sha == null ? "Installer im Repo nicht lesbar" : null);
+                var why = p.Why ?? (p.Path != null && sha == null ? "installer in the repo not readable" : null);
                 if (why != null) { problems.Add($"{p.Entry.Name}: {why}"); continue; }
                 items.Add(new WindowItem
                 {
@@ -135,7 +135,7 @@ public sealed partial class MainViewModel
                     UpdateId = UpdateInstallService.Canonical(x.UpdateId)!, Kb = x.Kb, Title = x.Title,
                 }).ToList();
             }
-            var problem = gate ?? (problems.Count == 0 ? null : "Nicht geplant: " + string.Join("; ", problems));
+            var problem = gate ?? (problems.Count == 0 ? null : "Not planned: " + string.Join("; ", problems));
             result.Add(new PlanServerRow { Server = $"{s.Name} ({s.HostName})", Host = s.HostName, Items = items, Updates = wu, Problem = problem });
         }
         return result;
@@ -145,12 +145,12 @@ public sealed partial class MainViewModel
     {
         List<PlanServerRow> rows;
         IsBusy = true;
-        StatusText = "Prüfe die Installer im Repo für das Wartungsfenster …";
+        StatusText = "Checking the installers in the repo for the maintenance window …";
         try { rows = await WindowCandidatesAsync(); }
         finally { IsBusy = false; }
         if (rows.Count == 0)
         {
-            Dialog.Info("Keine veraltete, angehakte Software auf Servern. Erst „Updates prüfen“, dann die gewünschten Updates anhaken.", "Nichts zu planen");
+            Dialog.Info("No outdated, ticked software on servers. Run “Check for updates” first, then tick the updates you want.", "Nothing to plan");
             return;
         }
         var dlg = new PlanWindowDialog(rows) { Owner = Application.Current.MainWindow };
@@ -167,7 +167,7 @@ public sealed partial class MainViewModel
         if (IsDemo)
         {
             _demoWindows.Add(w);
-            StatusText = $"Demo: Wartungsfenster {w.Start:dd.MM. HH:mm} geplant (keine Aufgabe, kein Verlauf).";
+            StatusText = $"Demo: maintenance window {w.Start:MM-dd HH:mm} planned (no task, no history).";
             RefreshWindows();
             return;
         }
@@ -177,42 +177,42 @@ public sealed partial class MainViewModel
         {
             // The approval goes to the history first, with the digest of the whole plan: the run only accepts a plan
             // file with exactly this digest (review M9-11/12). No window without this entry.
-            if (!AuditLog.Write("window-planned", null, $"Fenster {w.Id}", "bestätigt",
-                    $"Plan {w.PlanDigest} · {w.Start:yyyy-MM-dd HH:mm} bis {w.LatestEnd:yyyy-MM-dd HH:mm} · Konto {w.Account} · " +
-                    $"{w.Items.Count} Software, {w.Updates.Count} Windows Updates auf {w.ServerCount} Servern" +
-                    (w.RebootHosts.Count > 0 ? $" · Neustart danach falls nötig (ADR 0006): {string.Join(", ", w.RebootHosts)}" : " · kein Neustart")))
+            if (!AuditLog.Write("window-planned", null, $"Window {w.Id}", "confirmed",
+                    $"Plan {w.PlanDigest} · {w.Start:yyyy-MM-dd HH:mm} to {w.LatestEnd:yyyy-MM-dd HH:mm} · account {w.Account} · " +
+                    $"{w.Items.Count} software, {w.Updates.Count} Windows Updates on {w.ServerCount} servers" +
+                    (w.RebootHosts.Count > 0 ? $" · restart afterwards if needed (ADR 0006): {string.Join(", ", w.RebootHosts)}" : " · no restart")))
             {
-                Dialog.Error("Die Freigabe konnte nicht im Verlauf gespeichert werden. Ohne Eintrag wird kein Wartungsfenster geplant.", "Nicht geplant");
+                Dialog.Error("The approval could not be saved in the history. Without an entry no maintenance window is planned.", "Not planned");
                 return;
             }
             // One bounded line per approved item (full host, target, architecture, hash); all must be written, else the
             // plan is not committed (re-review M9-11)
-            var itemsOk = w.Items.All(i => AuditLog.Write("window-planned-item", i.Server, $"Fenster {w.Id} · {i.Host}", "bestätigt",
-                              $"{i.ItemId} {i.AppId} {i.From ?? "neu"} -> {i.RepoKey} {i.Architecture} · {(i.IsPackage ? "Paket " + i.PackageDigest : "SHA256 " + i.Sha256)}"))
-                          && w.Updates.All(u => AuditLog.Write("window-planned-item", u.Server, $"Fenster {w.Id} · {u.Host}", "bestätigt", $"{u.ItemId} {u.Kb} {u.UpdateId}"))
-                          && w.RebootHosts.All(h => AuditLog.Write("window-planned-item", null, $"Fenster {w.Id} · {h}", "bestätigt", "Neustart danach, falls nötig (ADR 0006)"));
+            var itemsOk = w.Items.All(i => AuditLog.Write("window-planned-item", i.Server, $"Window {w.Id} · {i.Host}", "confirmed",
+                              $"{i.ItemId} {i.AppId} {i.From ?? "new"} -> {i.RepoKey} {i.Architecture} · {(i.IsPackage ? "package " + i.PackageDigest : "SHA256 " + i.Sha256)}"))
+                          && w.Updates.All(u => AuditLog.Write("window-planned-item", u.Server, $"Window {w.Id} · {u.Host}", "confirmed", $"{u.ItemId} {u.Kb} {u.UpdateId}"))
+                          && w.RebootHosts.All(h => AuditLog.Write("window-planned-item", null, $"Window {w.Id} · {h}", "confirmed", "restart afterwards, if needed (ADR 0006)"));
             if (!itemsOk)
             {
-                AuditLog.Write("window-deleted", null, $"Fenster {w.Id}", "gelöscht", "Freigabe unvollständig im Verlauf: nicht geplant");
-                Dialog.Error("Die Freigabe konnte nicht vollständig im Verlauf gespeichert werden. Das Wartungsfenster wird nicht geplant.", "Nicht geplant");
+                AuditLog.Write("window-deleted", null, $"Window {w.Id}", "deleted", "approval incomplete in the history: not planned");
+                Dialog.Error("The approval could not be saved completely in the history. The maintenance window is not planned.", "Not planned");
                 return;
             }
             MaintenanceWindowStore.Save(w);
-            StatusText = "Lege die geplante Aufgabe an …";
+            StatusText = "Creating the scheduled task …";
             var err = await WindowTaskService.RegisterAsync(w, account, _settings);
             if (err != null)
             {
                 // The approval is revoked in the history: a restored copy of the plan file never runs (final review M9-11)
-                AuditLog.Write("window-deleted", null, $"Fenster {w.Id}", "gelöscht", "Aufgabe nicht angelegt: Freigabe zurückgezogen");
+                AuditLog.Write("window-deleted", null, $"Window {w.Id}", "deleted", "task not created: approval withdrawn");
                 MaintenanceWindowStore.Delete(w.Id);
-                AuditLog.Write("window-planned", null, $"Fenster {w.Id}", "Fehler", err);
-                Dialog.Error("Die geplante Aufgabe konnte nicht angelegt werden:" + Environment.NewLine + Environment.NewLine + err +
-                             Environment.NewLine + Environment.NewLine + "Häufig: Tool nicht „Als Administrator“ gestartet, oder Konto/Passwort falsch.",
-                             "Wartungsfenster nicht geplant");
-                StatusText = "Wartungsfenster nicht geplant: " + err;
+                AuditLog.Write("window-planned", null, $"Window {w.Id}", "error", err);
+                Dialog.Error("The scheduled task could not be created:" + Environment.NewLine + Environment.NewLine + err +
+                             Environment.NewLine + Environment.NewLine + "Often: tool not started “As administrator”, or account/password wrong.",
+                             "Maintenance window not planned");
+                StatusText = "Maintenance window not planned: " + err;
                 return;
             }
-            StatusText = $"Wartungsfenster {w.Start:dd.MM. HH:mm} geplant · {w.SummaryText}.";
+            StatusText = $"Maintenance window {w.Start:MM-dd HH:mm} planned · {w.SummaryText}.";
             Log.Info(StatusText);
         }
         finally
@@ -227,9 +227,9 @@ public sealed partial class MainViewModel
         if (SelectedWindow is not { } sel) return;
         var planned = sel.Status == WindowStatus.Planned;
         if (!Dialog.Ask(planned
-                ? $"Das Wartungsfenster am {sel.Start:dd.MM.yyyy HH:mm} wird gelöscht, die geplante Aufgabe entfernt. Es wird nichts installiert."
-                : "Der Eintrag verschwindet aus der Liste. Der Verlauf bleibt.",
-                "Wartungsfenster löschen?", "Löschen")) return;
+                ? $"The maintenance window on {sel.Start:yyyy-MM-dd HH:mm} is deleted and the scheduled task removed. Nothing is installed."
+                : "The entry disappears from the list. The history stays.",
+                "Delete maintenance window?", "Delete")) return;
         if (IsDemo)
         {
             _demoWindows.Remove(sel);
@@ -244,31 +244,31 @@ public sealed partial class MainViewModel
             using var wl = ServerLock.TryAcquire(MaintenanceWindowStore.LockName(sel.Id));
             if (wl == null)
             {
-                Dialog.Warn("Das Wartungsfenster läuft gerade. Löschen erst nach dem Lauf.", "Nicht gelöscht");
+                Dialog.Warn("The maintenance window is running. Delete it after the run.", "Not deleted");
                 return;
             }
             var w = MaintenanceWindowStore.Load(sel.Id) ?? sel;
             if (w.Status == WindowStatus.Running)
             {
-                Dialog.Warn("Das Wartungsfenster ist als „läuft“ markiert. Erst die Liste neu laden.", "Nicht gelöscht");
+                Dialog.Warn("The maintenance window is marked as “running”. Reload the list first.", "Not deleted");
                 return;
             }
             var err = await WindowTaskService.UnregisterAsync(w, _settings);
             if (err != null)
             {
                 // The task may still start: keep the file so the run finds its plan and the owner sees it
-                Dialog.Error("Die geplante Aufgabe konnte nicht entfernt werden:" + Environment.NewLine + err, "Nicht gelöscht");
-                AuditLog.Write("window-deleted", null, $"Fenster {w.Id}", "Fehler", err);
+                Dialog.Error("The scheduled task could not be removed:" + Environment.NewLine + err, "Not deleted");
+                AuditLog.Write("window-deleted", null, $"Window {w.Id}", "error", err);
                 return;
             }
             // The revocation must be in the history before the plan goes: a restored copy of the file never runs
-            if (!AuditLog.Write("window-deleted", null, $"Fenster {w.Id}", "gelöscht", $"Start {w.Start:yyyy-MM-dd HH:mm}"))
+            if (!AuditLog.Write("window-deleted", null, $"Window {w.Id}", "deleted", $"Start {w.Start:yyyy-MM-dd HH:mm}"))
             {
-                Dialog.Error("Der Widerruf konnte nicht im Verlauf gespeichert werden. Die Aufgabe ist entfernt, der Plan bleibt in der Liste.", "Nicht gelöscht");
+                Dialog.Error("The withdrawal could not be saved in the history. The task is removed, the plan stays in the list.", "Not deleted");
                 return;
             }
             MaintenanceWindowStore.Delete(w.Id);
-            StatusText = $"Wartungsfenster {w.Start:dd.MM. HH:mm} gelöscht.";
+            StatusText = $"Maintenance window {w.Start:MM-dd HH:mm} deleted.";
         }
         finally
         {
@@ -282,11 +282,11 @@ public sealed partial class MainViewModel
         if (SelectedWindow is not { } w) return Task.CompletedTask;
         var lines = w.Results.Select(r => new ResultLine(
             r.Outcome == "installed" ? DialogTone.Ok : r.Outcome == "failed" ? DialogTone.Error : DialogTone.Neutral,
-            r.Outcome == "installed" ? "Installiert" : (r.Detail ?? r.Outcome), $"{r.Server}: {r.AppId} {r.To}"));
+            r.Outcome == "installed" ? "Installed" : (r.Detail ?? r.Outcome), $"{r.Server}: {r.AppId} {r.To}"));
         Dialog.Show(new DialogContent
         {
-            Title = $"Wartungsfenster {w.Start:dd.MM.yyyy HH:mm}: {w.StatusText}",
-            Subtitle = w.SummaryText + (w.RunStarted is DateTime a ? $" · gelaufen {a:HH:mm}–{w.RunEnded:HH:mm}" : ""),
+            Title = $"Maintenance window {w.Start:yyyy-MM-dd HH:mm}: {w.StatusText}",
+            Subtitle = w.SummaryText + (w.RunStarted is DateTime a ? $" · ran {a:HH:mm}–{w.RunEnded:HH:mm}" : ""),
             Tone = w.Status == WindowStatus.Done ? DialogTone.Ok : DialogTone.Warn,
             Text = w.Error,
             Groups = ResultGroups.Group(lines),

@@ -60,9 +60,9 @@ public static class UpdateInstallService
     public static string BuildTaskScript(IEnumerable<string> updateIds)
     {
         var ids = updateIds.ToList();
-        if (ids.Count == 0) throw new ArgumentException("keine Updates");
+        if (ids.Count == 0) throw new ArgumentException("no updates");
         foreach (var id in ids)
-            if (!IsValidUpdateId(id)) throw new ArgumentException("ungültige Update-ID: " + id);
+            if (!IsValidUpdateId(id)) throw new ArgumentException("invalid update ID: " + id);
         var list = string.Join(", ", ids.Select(i => "'" + Canonical(i) + "'"));
         return @"$ErrorActionPreference = 'Stop'
 $ids = @(" + list + @")
@@ -82,7 +82,7 @@ try {
     $session.ClientApplicationID = 'ServerSoftwareManager'
     # Same rules as the scan (M15-01): hidden updates are never installed; an incomplete search installs nothing
     $sr = $session.CreateUpdateSearcher().Search(""IsInstalled=0 and IsHidden=0 and Type='Software'"")
-    if ([int]$sr.ResultCode -ne 2) { throw ""Suche vor der Installation nicht vollständig (WUA-Ergebnis $([int]$sr.ResultCode)), nichts installiert"" }
+    if ([int]$sr.ResultCode -ne 2) { throw ""Search before the installation not complete (WUA result $([int]$sr.ResultCode)), nothing installed"" }
     $found = @{}
     foreach ($u in $sr.Updates) { $found[([string]$u.Identity.UpdateID).ToLowerInvariant()] = $u }
     $todo = New-Object -ComObject Microsoft.Update.UpdateColl
@@ -155,11 +155,11 @@ function __wuinst($b64, $minutes) {
         $mtx = New-Object System.Threading.Mutex($false, 'Global\ServerSoftwareManager-WU')
         $got = $false
         try { $got = $mtx.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $got = $true }
-        if (-not $got) { $mtx.Dispose(); $mtx = $null; return (ConvertTo-Json -Compress -InputObject @{ Error = 'Auf dem Server läuft bereits eine Update-Installation dieses Tools' }) }
+        if (-not $got) { $mtx.Dispose(); $mtx = $null; return (ConvertTo-Json -Compress -InputObject @{ Error = 'An update installation of this tool is already running on the server' }) }
 
         $mine = @(Get-ScheduledTask | Where-Object { $_.TaskPath -eq $tp -and $_.TaskName -like 'SSM-WU-*' })
         if (@($mine | Where-Object { [string]$_.State -eq 'Running' -or [string]$_.State -eq 'Queued' }).Count -gt 0) {
-            return (ConvertTo-Json -Compress -InputObject @{ Error = 'Auf dem Server läuft noch eine frühere Update-Installation dieses Tools (Zeitlimit überschritten), später erneut versuchen' })
+            return (ConvertTo-Json -Compress -InputObject @{ Error = 'An earlier update installation of this tool is still running on the server (time limit exceeded), try again later' })
         }
 
         $adm = New-Object System.Security.Principal.SecurityIdentifier 'S-1-5-32-544'
@@ -168,11 +168,11 @@ function __wuinst($b64, $minutes) {
         if (Test-Path -LiteralPath $root) {
             $it = Get-Item -LiteralPath $root -Force
             if (-not $it.PSIsContainer -or ($it.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                return (ConvertTo-Json -Compress -InputObject @{ Error = ""Ablageordner $root ist kein normaler Ordner (Verknüpfung?): nichts installiert"" })
+                return (ConvertTo-Json -Compress -InputObject @{ Error = ""Storage folder $root is not a normal folder (link?): nothing installed"" })
             }
             $own = (Get-Acl -LiteralPath $root).GetOwner([System.Security.Principal.SecurityIdentifier])
             if ($own -ne $adm -and $own -ne $sys) {
-                return (ConvertTo-Json -Compress -InputObject @{ Error = ""Ablageordner $root gehört nicht Administratoren oder SYSTEM: nichts installiert"" })
+                return (ConvertTo-Json -Compress -InputObject @{ Error = ""Storage folder $root is not owned by Administrators or SYSTEM: nothing installed"" })
             }
         } else { New-Item -ItemType Directory -Path $root | Out-Null }
         $acl = New-Object System.Security.AccessControl.DirectorySecurity
@@ -212,7 +212,7 @@ function __wuinst($b64, $minutes) {
         while (-not (Test-Path -LiteralPath $out)) {
             if ((Get-Date) -gt $end) {
                 return (ConvertTo-Json -Compress -Depth 4 -InputObject @{ Timeout = $true; Started = $true; Run = $g; Earlier = @($earlier)
-                    Error = ""Zeitlimit ($minutes Minuten): die Installation läuft evtl. noch, das Ergebnis wird beim nächsten Lauf nachgetragen"" })
+                    Error = ""Time limit ($minutes minutes): the installation may still be running, the result is added on the next run"" })
             }
             Start-Sleep -Seconds 15
             # Only a successful query counts; a scheduler error leaves the wait running (re-review M15-03)
@@ -223,9 +223,9 @@ function __wuinst($b64, $minutes) {
             $st = if ($tk) { [string]$tk.State } else { '' }
             if ($st -ne 'Running' -and $st -ne 'Queued' -and -not (Test-Path -LiteralPath $out)) { $idle++ } else { $idle = 0 }
             if ($idle -ge 3) {
-                $why = 'Geplante Aufgabe nicht mehr vorhanden'
+                $why = 'Scheduled task no longer present'
                 if ($tk) {
-                    $why = 'Geplante Aufgabe ohne Ergebnis beendet'
+                    $why = 'Scheduled task ended without a result'
                     try { $why += ' (0x{0:X8})' -f (Get-ScheduledTaskInfo -TaskName $name -TaskPath $tp).LastTaskResult } catch { }
                     Unregister-ScheduledTask -TaskName $name -TaskPath $tp -Confirm:$false -ErrorAction SilentlyContinue
                 }
@@ -259,25 +259,25 @@ function __wuinst($b64, $minutes) {
             try { await gate.WaitAsync(ct); }
             catch (OperationCanceledException)
             {
-                progress.Report(NotStarted(job, "Abbruch vor dem Start"));
+                progress.Report(NotStarted(job, "cancelled before the start"));
                 return;
             }
             try
             {
-                if (ct.IsCancellationRequested) { progress.Report(NotStarted(job, "Abbruch vor dem Start")); return; }
+                if (ct.IsCancellationRequested) { progress.Report(NotStarted(job, "cancelled before the start")); return; }
                 // The shared change gate again right before dispatch: clients and unknown OS never (review M15-03)
                 if (ChangeGate.Refusal(job.Server) is string why) { progress.Report(NotStarted(job, why)); return; }
                 // M9-12: one change per server across processes (maintenance window, reboot countdown, second tool)
                 using var serverLock = ServerLock.TryAcquire(job.Server.HostName);
-                if (serverLock == null) { progress.Report(NotStarted(job, "anderer Lauf ändert diesen Server gerade (Wartungsfenster, Neustart oder zweites Tool)")); return; }
+                if (serverLock == null) { progress.Report(NotStarted(job, "another run is changing this server right now (maintenance window, restart or a second tool)")); return; }
                 // M15-05: a maintenance window starts no server after its latest end, also after waiting for a slot (final review)
-                if (notAfter is DateTime end && DateTime.Now > end) { progress.Report(NotStarted(job, "nach „Spätestens bis“ nicht mehr begonnen")); return; }
+                if (notAfter is DateTime end && DateTime.Now > end) { progress.Report(NotStarted(job, "not started after “Latest by”")); return; }
                 // A started run is never cancelled (safety rule): CancellationToken.None from here on
                 progress.Report(await RunOneAsync(job, settings, cred));
             }
             catch (Exception ex)
             {
-                Log.Error($"{job.Server.Name}: Update-Installation", ex);
+                Log.Error($"{job.Server.Name}: update installation", ex);
                 progress.Report(Parse(null, job, ex.Message.Split('\n')[0].Trim()));
             }
             finally { gate.Release(); }
@@ -323,12 +323,12 @@ try {
             if (line.StartsWith("##RES##", StringComparison.Ordinal)) res = line[7..];
             else if (line.StartsWith("##ERR##", StringComparison.Ordinal)) err = line[7..];
         }, TimeSpan.FromMinutes(minutes + 15), CancellationToken.None);
-        if (run.StdErr.Trim().Length > 0) Log.Error($"{srv.Name}: Update-Installation stderr: " + run.StdErr.Trim());
+        if (run.StdErr.Trim().Length > 0) Log.Error($"{srv.Name}: update installation stderr: " + run.StdErr.Trim());
         if (res != null) return ParseEnvelope(res, job);
         // No envelope: the connection broke or the observer was stopped, perhaps after the task started. The end state is
         // unknown, never "failed" (re-review M15-03); the next run returns the result as Earlier.
-        var lost = Parse(null, job, run.Killed ? "Zeitlimit überschritten: die Installation läuft evtl. noch auf dem Server"
-            : "Verbindung ohne Ergebnis beendet: " + (err ?? (run.StdErr.Trim().Length > 0 ? run.StdErr.Trim().Split('\n')[0].Trim() : "keine Antwort vom Server")),
+        var lost = Parse(null, job, run.Killed ? "time limit exceeded: the installation may still be running on the server"
+            : "connection ended without a result: " + (err ?? (run.StdErr.Trim().Length > 0 ? run.StdErr.Trim().Split('\n')[0].Trim() : "no answer from the server")),
             unknown: true);
         lost.Pending = true;
         return lost;
@@ -384,12 +384,12 @@ try {
     {
         RawEnvelope? env;
         try { env = JsonSerializer.Deserialize<RawEnvelope>(envelope, ParseOptions); }
-        catch (JsonException ex) { return Lost(Parse(null, job, "Antwort nicht lesbar: " + ex.Message.Split('\n')[0], unknown: true)); }
-        if (env == null) return Lost(Parse(null, job, "keine Antwort vom Server", unknown: true));
+        catch (JsonException ex) { return Lost(Parse(null, job, "answer not readable: " + ex.Message.Split('\n')[0], unknown: true)); }
+        if (env == null) return Lost(Parse(null, job, "no answer from the server", unknown: true));
         var afterStart = env.Timeout || env.Started;
         var result = env.ResultJson != null ? Parse(env.ResultJson, job, null)
-            : afterStart ? Lost(Parse(null, job, HrText(env.HResult, env.Error ?? "Zeitlimit", "Fehler nach dem Start") + (env.Run != null ? $" (Lauf {env.Run})" : ""), unknown: true))
-            : Parse(null, job, HrText(env.HResult, env.Error ?? "keine Antwort vom Server", "Fehler"));
+            : afterStart ? Lost(Parse(null, job, HrText(env.HResult, env.Error ?? "time limit", "error after the start") + (env.Run != null ? $" (run {env.Run})" : ""), unknown: true))
+            : Parse(null, job, HrText(env.HResult, env.Error ?? "no answer from the server", "error"));
         result.RunId = env.Run;
         // Each entry on its own: a broken one never spoils the current result (re-review M15-03)
         foreach (var e in env.Earlier ?? new())
@@ -408,22 +408,22 @@ try {
         RawResult? raw = null;
         try { if (json != null) raw = JsonSerializer.Deserialize<RawResult>(json, ParseOptions); }
         catch (JsonException) { }
-        if (raw == null) return "Ergebnis nicht lesbar";
+        if (raw == null) return "result not readable";
         var parts = (raw.Items ?? new()).Where(i => i != null).Select(i =>
         {
             var (o, d) = Outcome(i);
             var name = string.IsNullOrEmpty(i.Kb) ? i.Id : i.Kb;
             return o switch
             {
-                UpdateOutcome.Installed => $"{name} installiert",
-                UpdateOutcome.InstalledReboot => $"{name} installiert (Neustart nötig)",
+                UpdateOutcome.Installed => $"{name} installed",
+                UpdateOutcome.InstalledReboot => $"{name} installed (restart needed)",
                 _ => $"{name} {d}",
             };
         }).ToList();
         // Run-level diagnostics too: an error after some items, the overall reboot flag (re-review M15-03)
-        if (raw.Error != null || raw.HResult != null) parts.Add(HrText(raw.HResult, raw.Error, "Fehler"));
-        if (raw.Reboot) parts.Add("Neustart nötig");
-        return parts.Count == 0 ? "keine Updates gemeldet" : string.Join("; ", parts);
+        if (raw.Error != null || raw.HResult != null) parts.Add(HrText(raw.HResult, raw.Error, "error"));
+        if (raw.Reboot) parts.Add("restart needed");
+        return parts.Count == 0 ? "no updates reported" : string.Join("; ", parts);
     }
 
     // ---------- late results already in the history (deduplicated by run ID) ----------
@@ -436,7 +436,7 @@ try {
         lock (SeenLock)
         {
             try { return File.Exists(SeenFile) && File.ReadLines(SeenFile).Any(l => l.Trim() == run); }
-            catch (Exception ex) { Log.Error("late-seen lesen", ex); return false; }
+            catch (Exception ex) { Log.Error("reading late-seen", ex); return false; }
         }
     }
 
@@ -445,7 +445,7 @@ try {
         lock (SeenLock)
         {
             try { Directory.CreateDirectory(WindowsUpdateService.StoreDir); File.AppendAllLines(SeenFile, new[] { run }); }
-            catch (Exception ex) { Log.Error("late-seen schreiben", ex); }
+            catch (Exception ex) { Log.Error("writing late-seen", ex); }
         }
     }
 
@@ -456,15 +456,15 @@ try {
         if (transportError == null && json != null)
         {
             try { raw = JsonSerializer.Deserialize<RawResult>(json, ParseOptions); }
-            catch (JsonException ex) { transportError = "Antwort nicht lesbar: " + ex.Message.Split('\n')[0]; }
+            catch (JsonException ex) { transportError = "answer not readable: " + ex.Message.Split('\n')[0]; }
         }
-        if (raw == null && transportError == null) transportError = "keine Antwort vom Server";
+        if (raw == null && transportError == null) transportError = "no answer from the server";
         if (raw != null)
         {
             result.RebootRequired = raw.Reboot;
             result.Seconds = raw.Seconds;
             if (raw.Error != null || (raw.HResult != null && (raw.Items?.Count ?? 0) == 0))
-                result.Error = HrText(raw.HResult, raw.Error, "Fehler");
+                result.Error = HrText(raw.HResult, raw.Error, "error");
         }
         else result.Error = transportError;
 
@@ -477,7 +477,7 @@ try {
             {
                 result.Items.Add(new(id, u.Kb, u.Title,
                     unknown ? UpdateOutcome.Unknown : result.Error != null ? UpdateOutcome.Failed : UpdateOutcome.NotRun,
-                    result.Error ?? "keine Rückmeldung vom Server"));
+                    result.Error ?? "no feedback from the server"));
                 continue;
             }
             var (outcome, detail) = Outcome(it);
@@ -489,19 +489,19 @@ try {
     // WUA OperationResultCode: 0 not started, 1 in progress, 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted
     private static (UpdateOutcome, string?) Outcome(RawItem it) => it.Phase switch
     {
-        "notfound" => (UpdateOutcome.NotOffered, "nicht mehr angeboten (schon installiert oder ersetzt)"),
-        "eula" => (UpdateOutcome.Eula, "Lizenzbestätigung nötig – über Windows Update am Server installieren"),
-        "download" => (UpdateOutcome.Failed, HrText(it.HResult, null, it.Code == 5 ? "Download abgebrochen" : "Download fehlgeschlagen")),
+        "notfound" => (UpdateOutcome.NotOffered, "no longer offered (already installed or superseded)"),
+        "eula" => (UpdateOutcome.Eula, "license acceptance needed – install via Windows Update on the server"),
+        "download" => (UpdateOutcome.Failed, HrText(it.HResult, null, it.Code == 5 ? "download cancelled" : "download failed")),
         "install" => it.Code switch
         {
             2 => (it.Reboot ? UpdateOutcome.InstalledReboot : UpdateOutcome.Installed, null),
             // "Succeeded with errors" is not a confirmed install (review M15-03): the rescan shows the truth
-            3 => (UpdateOutcome.Unknown, HrText(it.HResult, null, "mit Fehlern beendet") + (it.Reboot ? " · Neustart nötig" : "") + " – Neusuche prüfen"),
-            4 => (UpdateOutcome.Failed, HrText(it.HResult, null, "Installation fehlgeschlagen")),
-            5 => (UpdateOutcome.Failed, HrText(it.HResult, null, "Installation abgebrochen")),
-            _ => (UpdateOutcome.NotRun, "nicht ausgeführt"),
+            3 => (UpdateOutcome.Unknown, HrText(it.HResult, null, "finished with errors") + (it.Reboot ? " · restart needed" : "") + " – check with a new search"),
+            4 => (UpdateOutcome.Failed, HrText(it.HResult, null, "installation failed")),
+            5 => (UpdateOutcome.Failed, HrText(it.HResult, null, "installation cancelled")),
+            _ => (UpdateOutcome.NotRun, "not run"),
         },
-        _ => (UpdateOutcome.NotRun, "keine Rückmeldung vom Server"),
+        _ => (UpdateOutcome.NotRun, "no feedback from the server"),
     };
 
     /// <summary>"Download fehlgeschlagen: Update-Server nicht erreichbar (0x8024402C)"; unknown codes keep the code.</summary>
@@ -511,15 +511,15 @@ try {
         var hint = code switch
         {
             "0X8024402C" or "0X80244022" or "0X8024401C" or "0X80244010" or "0X80072EE2" or "0X80072EFD" or "0X80072EE7" or "0X8024402F"
-                => "Update-Server nicht erreichbar",
-            "0X80246007" or "0X80246008" => "Download nicht möglich (BITS oder Proxy prüfen)",
-            "0X80070070" or "0X80240037" => "zu wenig Speicher",
-            "0X80240016" or "0X8024001F" => "eine andere Installation läuft gerade",
-            "0X80070005" => "Zugriff verweigert",
-            "0X80070422" => "Dienst „Windows Update“ ist deaktiviert",
-            "0X80240022" => "alle Updates fehlgeschlagen",
-            "0X8024200D" => "Update unvollständig geladen",
-            "0X80242014" => "Neustart ausstehend, Installation zurückgestellt",
+                => "update server not reachable",
+            "0X80246007" or "0X80246008" => "download not possible (check BITS or proxy)",
+            "0X80070070" or "0X80240037" => "not enough disk space",
+            "0X80240016" or "0X8024001F" => "another installation is running",
+            "0X80070005" => "access denied",
+            "0X80070422" => "service “Windows Update” is disabled",
+            "0X80240022" => "all updates failed",
+            "0X8024200D" => "update downloaded incompletely",
+            "0X80242014" => "restart pending, installation postponed",
             _ => null,
         };
         var hr = (hresult ?? "").Trim();
@@ -533,12 +533,12 @@ try {
     /// <summary>Why a device gets no install at all, or null. Clients never (M19); this PC only when the tool runs as admin.</summary>
     public static string? TargetSkipReason(ServerInfo s, bool demo, bool elevated)
     {
-        if (s.IsClient) return "Client: Updates nur suchen und anzeigen, nie installieren";
+        if (s.IsClient) return "Client: only search and show updates, never install";
         // Unknown OS (e.g. a manual host before its first scan) is refused like every other change (review M15-03)
         if (ChangeGate.Refusal(s) is string gate) return gate;
         if (LocalHost.IsLocal(s.HostName))
-            return demo || elevated ? null : "dieser PC: Tool als Administrator starten";
-        return s.Status == ServerStatus.WinRm ? null : "nur per WinRM möglich (\"Erreichbarkeit prüfen\")";
+            return demo || elevated ? null : "this PC: start the tool as administrator";
+        return s.Status == ServerStatus.WinRm ? null : "only possible via WinRM (\"Check reachability\")";
     }
 
     /// <summary>
@@ -570,11 +570,11 @@ try {
             {
                 var (tone, reason) = g.Key.Outcome switch
                 {
-                    UpdateOutcome.Failed => (DialogTone.Error, g.Key.Detail.Length > 0 ? g.Key.Detail : "fehlgeschlagen"),
-                    UpdateOutcome.InstalledReboot => (DialogTone.Warn, "Installiert · Neustart nötig"),
-                    UpdateOutcome.Unknown => (DialogTone.Warn, "Ergebnis offen: " + (g.Key.Detail.Length > 0 ? g.Key.Detail : "unbekannt")),
+                    UpdateOutcome.Failed => (DialogTone.Error, g.Key.Detail.Length > 0 ? g.Key.Detail : "failed"),
+                    UpdateOutcome.InstalledReboot => (DialogTone.Warn, "Installed · restart needed"),
+                    UpdateOutcome.Unknown => (DialogTone.Warn, "Result open: " + (g.Key.Detail.Length > 0 ? g.Key.Detail : "unknown")),
                     UpdateOutcome.Installed => (DialogTone.Ok, "Installiert" + (g.Key.Detail.Length > 0 ? " · " + g.Key.Detail : "")),
-                    _ => (DialogTone.Neutral, g.Key.Detail.Length > 0 ? g.Key.Detail : "nicht installiert"),
+                    _ => (DialogTone.Neutral, g.Key.Detail.Length > 0 ? g.Key.Detail : "not installed"),
                 };
                 lines.Add(new ResultLine(tone, reason, $"{r.Server.Name} · {string.Join(", ", g.Select(i => i.Kb.Length > 0 ? i.Kb : i.Title))}"));
             }

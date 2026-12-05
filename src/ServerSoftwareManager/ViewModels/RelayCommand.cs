@@ -43,8 +43,8 @@ public sealed class RelayCommand : ICommand
         }
         catch (Exception ex)
         {
-            Log.Error("Aktion fehlgeschlagen", ex);
-            Dialog.Error(ex.Message, "Fehler");
+            Log.Error("Action failed", ex);
+            Dialog.Error(ex.Message, "Error");
         }
         finally
         {

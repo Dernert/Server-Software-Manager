@@ -28,12 +28,12 @@ public partial class InstallConfirmWindow : Window
         Title = title;
         _verb = verb;
         _preview = preview;
-        RebootLabel.Text = $"Auch mit ausstehendem Neustart installieren: {string.Join(", ", rebootServers)}";
+        RebootLabel.Text = $"Install even with a pending restart: {string.Join(", ", rebootServers)}";
         RebootTick.Visibility = rebootServers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        MaintLabel.Text = $"Wartungs-Apps jetzt installieren: {string.Join(", ", maintenanceApps)} (sonst übersprungen)";
+        MaintLabel.Text = $"Install maintenance apps now: {string.Join(", ", maintenanceApps)} (skipped otherwise)";
         MaintTick.Visibility = maintenanceApps.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PilotTick.Visibility = pilotLocked ? Visibility.Visible : Visibility.Collapsed;
-        Warnings.Text = string.Join(Environment.NewLine, warnings) + Environment.NewLine + "Alle Häkchen sind aus, bis du sie setzt.";
+        Warnings.Text = string.Join(Environment.NewLine, warnings) + Environment.NewLine + "All ticks are off until you set them.";
         Refresh();
     }
 
@@ -43,11 +43,11 @@ public partial class InstallConfirmWindow : Window
     {
         var p = _preview(AllowReboot, IncludeMaintenance, OverridePilot);
         var nl = Environment.NewLine;
-        Header.Text = p.Lines.Count == 0 ? $"Mit diesen Häkchen läuft nichts." : $"{p.Lines.Count} {_verb}:";
+        Header.Text = p.Lines.Count == 0 ? "With these ticks nothing runs." : $"{p.Lines.Count} {_verb}:";
         Lines.Text = p.Lines.Count == 0 ? "–" : string.Join(nl, p.Lines);
-        Locked.Text = p.Locked.Count == 0 ? "" : "Gesperrt: Pilot nicht bestätigt" + nl + string.Join(nl, p.Locked.Select(l => "  " + l));
+        Locked.Text = p.Locked.Count == 0 ? "" : "Locked: pilot not confirmed" + nl + string.Join(nl, p.Locked.Select(l => "  " + l));
         Locked.Visibility = p.Locked.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Skipped.Text = p.Skipped.Count == 0 ? "" : $"Übersprungen ({p.Skipped.Count}):" + nl + string.Join(nl, p.Skipped.Select(l => "  " + l));
+        Skipped.Text = p.Skipped.Count == 0 ? "" : $"Skipped ({p.Skipped.Count}):" + nl + string.Join(nl, p.Skipped.Select(l => "  " + l));
         Skipped.Visibility = p.Skipped.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         OkButton.IsEnabled = p.Lines.Count > 0;
     }

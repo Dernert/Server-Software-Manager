@@ -6,7 +6,7 @@
     <DockPanel>
         <Border DockPanel.Dock="Bottom" Style="{StaticResource ButtonBar}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Abbrechen" IsCancel="True" Padding="14,5" Margin="0,0,8,0" />
+                <Button Content="Cancel" IsCancel="True" Padding="14,5" Margin="0,0,8,0" />
                 <Button Content="OK" IsDefault="True" Style="{StaticResource Primary}" Padding="18,5" MinWidth="84" Click="OnOk" />
             </StackPanel>
         </Border>

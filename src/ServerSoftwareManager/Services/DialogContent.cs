@@ -29,7 +29,7 @@ public sealed class DialogContent
     public string? LogPath { get; init; }
     /// <summary>Null: one "OK" button. Set: a question; <see cref="No"/> is the default button (safety rule).</summary>
     public string? Yes { get; init; }
-    public string No { get; init; } = "Abbrechen";
+    public string No { get; init; } = "Cancel";
     /// <summary>Optional check box above the buttons (M15-03: "Trotz ausstehendem Neustart installieren"); off by default.</summary>
     public string? Option { get; init; }
     public bool OptionChecked { get; set; }
@@ -75,27 +75,27 @@ public static class ResultGroups
             .Select(x => x.Group).ToList();
     }
 
-    /// <summary>Whitespace collapsed, line breaks and trailing dot removed; empty becomes "ohne Meldung".</summary>
+    /// <summary>Whitespace collapsed, line breaks and trailing dot removed; empty becomes "no message".</summary>
     public static string Normalize(string? reason)
     {
         var s = string.Join(" ", (reason ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.', ' ');
-        return s.Length == 0 ? "ohne Meldung" : s;
+        return s.Length == 0 ? "no message" : s;
     }
 
     public static string ToneLabel(DialogTone t) => t switch
     {
-        DialogTone.Error => "Fehler",
-        DialogTone.Warn => "Offen",
-        DialogTone.Neutral => "Übersprungen",
+        DialogTone.Error => "Error",
+        DialogTone.Warn => "Open",
+        DialogTone.Neutral => "Skipped",
         DialogTone.Ok => "OK",
-        _ => "Hinweis",
+        _ => "Note",
     };
 
     /// <summary>"SVR-DC01 · 12 Pakete" or "3 Server · 12 Pakete".</summary>
-    public static string Subtitle(IEnumerable<string> servers, int count, string one = "Paket", string many = "Pakete")
+    public static string Subtitle(IEnumerable<string> servers, int count, string one = "package", string many = "packages")
     {
         var s = servers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var who = s.Count == 1 ? s[0] : $"{s.Count} Server";
+        var who = s.Count == 1 ? s[0] : $"{s.Count} servers";
         return $"{who} · {count} {(count == 1 ? one : many)}";
     }
 

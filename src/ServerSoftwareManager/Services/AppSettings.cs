@@ -167,7 +167,7 @@ public sealed class AppSettings
         catch (Exception ex)
         {
             LastLoadError = ex.Message;
-            Log.Error($"settings.json nicht lesbar ({FilePath}), nutze Standardwerte", ex);
+            Log.Error($"settings.json not readable ({FilePath}), using default values", ex);
         }
         return new AppSettings();
     }

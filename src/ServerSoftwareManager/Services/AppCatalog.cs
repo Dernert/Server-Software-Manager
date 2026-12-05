@@ -112,11 +112,11 @@ public sealed class AppDefinition
     [System.Text.Json.Serialization.JsonIgnore]
     public string SourceLabel => SourceKind switch
     {
-        "url" => "Hersteller-Link",
+        "url" => "Vendor link",
         "github" => $"GitHub {Repo}",
-        "web" => $"Herstellerseite {(Uri.TryCreate(Url, UriKind.Absolute, out var u) ? u.Host : Url)}",
+        "web" => $"Vendor page {(Uri.TryCreate(Url, UriKind.Absolute, out var u) ? u.Host : Url)}",
         "winget" => $"winget {WingetId}",
-        "package" => $"eigenes Paket {Package}",
+        "package" => $"own package {Package}",
         _ => $"Evergreen {Evergreen}",
     };
 
@@ -208,7 +208,7 @@ public sealed class AppCatalog
         }
         catch (Exception ex)
         {
-            Log.Error($"{Path.GetFileName(path)} nicht lesbar ({path})", ex);
+            Log.Error($"{Path.GetFileName(path)} not readable ({path})", ex);
         }
         return new AppCatalog();
     }
@@ -228,7 +228,7 @@ public sealed class AppCatalog
             local.Categories.Add(r);
         }
         WriteLocal(LocalPath, local, raw);
-        Log.Info($"apps.local.json: {local.Apps.Count} Zuordnungen, {local.Categories.Count} Kategorie-Regeln");
+        Log.Info($"apps.local.json: {local.Apps.Count} mappings, {local.Categories.Count} category rules");
     }
 
     /// <summary>Adds (or replaces, same Match and Publisher) one rule in apps.local.json → "Blocked" (M6-08).</summary>
@@ -241,7 +241,7 @@ public sealed class AppCatalog
         local.Blocked.RemoveAll(x => x.Match == rule.Match && x.Publisher == rule.Publisher);
         local.Blocked.Add(rule);
         WriteLocal(path, local, raw);
-        Log.Info($"apps.local.json: unerwünscht {rule.Match} ({rule.Reason})");
+        Log.Info($"apps.local.json: unwanted {rule.Match} ({rule.Reason})");
     }
 
     /// <summary>
@@ -256,14 +256,14 @@ public sealed class AppCatalog
             var text = File.ReadAllText(path);
             var raw = System.Text.Json.Nodes.JsonNode.Parse(text, null,
                           new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as System.Text.Json.Nodes.JsonObject
-                      ?? throw new InvalidDataException("kein JSON-Objekt");
+                      ?? throw new InvalidDataException("not a JSON object");
             var local = JsonSerializer.Deserialize<AppCatalog>(text, ReadOptions) ?? new AppCatalog();
             local.Apps ??= new(); local.Categories ??= new();
             return (local, raw);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            throw new InvalidDataException($"{Path.GetFileName(path)} ist nicht lesbar ({ex.Message}) – nicht überschrieben, bitte von Hand prüfen.", ex);
+            throw new InvalidDataException($"{Path.GetFileName(path)} is not readable ({ex.Message}) – not overwritten, please check by hand.", ex);
         }
     }
 
@@ -305,7 +305,7 @@ public sealed class AppCatalog
         }
         catch (Exception ex)
         {
-            Log.Error("Pakete nicht geladen", ex);
+            Log.Error("Packages not loaded", ex);
             return Enumerable.Empty<AppDefinition>();
         }
     }
@@ -332,15 +332,15 @@ public sealed class AppCatalog
                 "evergreen" => string.IsNullOrWhiteSpace(a.Evergreen) ? "Evergreen" : null,
                 "url" => string.IsNullOrWhiteSpace(a.Url) ? "Url" : null,
                 "github" => string.IsNullOrWhiteSpace(a.Repo) ? "Repo"
-                    : string.IsNullOrWhiteSpace(a.Asset) && string.IsNullOrWhiteSpace(a.UrlTemplate) ? "Asset oder UrlTemplate" : null,
+                    : string.IsNullOrWhiteSpace(a.Asset) && string.IsNullOrWhiteSpace(a.UrlTemplate) ? "Asset or UrlTemplate" : null,
                 "web" => string.IsNullOrWhiteSpace(a.Url) ? "Url" : string.IsNullOrWhiteSpace(a.Link) ? "Link" : null,
                 "winget" => string.IsNullOrWhiteSpace(a.WingetId) ? "WingetId" : null,
                 "package" => string.IsNullOrWhiteSpace(a.Package) ? "Package" : null,
-                _ => $"gültige Source (unbekannt: {a.Source})",
+                _ => $"valid Source (unknown: {a.Source})",
             };
             if (string.IsNullOrWhiteSpace(a.Id) || string.IsNullOrWhiteSpace(a.Match) || missing != null)
             {
-                Log.Error($"apps.json: Eintrag {a.Id} übersprungen (fehlt: {missing ?? "Id/Match"})");
+                Log.Error($"apps.json: entry {a.Id} skipped (missing: {missing ?? "Id/Match"})");
                 continue;
             }
             try
@@ -353,7 +353,7 @@ public sealed class AppCatalog
             }
             catch (Exception ex)
             {
-                Log.Error($"apps.json: ungültige Regex bei {a.Id}", ex);
+                Log.Error($"apps.json: invalid regex at {a.Id}", ex);
             }
         }
         cat.Apps = valid;
@@ -364,7 +364,7 @@ public sealed class AppCatalog
             var category = r.Category?.Trim().ToLowerInvariant() ?? "";
             if (category is not ("component" or "managed" or "eol") || (string.IsNullOrWhiteSpace(r.Match) && string.IsNullOrWhiteSpace(r.Publisher)))
             {
-                Log.Error($"apps.json: Kategorie-Regel übersprungen (Category={r.Category}, Match={r.Match}, Publisher={r.Publisher})");
+                Log.Error($"apps.json: category rule skipped (Category={r.Category}, Match={r.Match}, Publisher={r.Publisher})");
                 continue;
             }
             try
@@ -379,7 +379,7 @@ public sealed class AppCatalog
             }
             catch (Exception ex)
             {
-                Log.Error($"apps.json: ungültige Regex in Kategorie-Regel {r.Match ?? r.Publisher}", ex);
+                Log.Error($"apps.json: invalid regex in category rule {r.Match ?? r.Publisher}", ex);
             }
         }
         cat.Categories = rules;
@@ -390,7 +390,7 @@ public sealed class AppCatalog
             r.Product = r.Product?.Trim().ToLowerInvariant() ?? "";
             if (string.IsNullOrWhiteSpace(r.Product) || string.IsNullOrWhiteSpace(r.Match))
             {
-                Log.Error($"apps.json: Eol-Regel übersprungen (Product={r.Product}, Match={r.Match})");
+                Log.Error($"apps.json: Eol rule skipped (Product={r.Product}, Match={r.Match})");
                 continue;
             }
             try
@@ -405,7 +405,7 @@ public sealed class AppCatalog
             }
             catch (Exception ex)
             {
-                Log.Error($"apps.json: ungültige Regex in Eol-Regel {r.Product}", ex);
+                Log.Error($"apps.json: invalid regex in Eol rule {r.Product}", ex);
             }
         }
         cat.Eol = eol;
@@ -421,7 +421,7 @@ public sealed class AppCatalog
         {
             if (r == null || string.IsNullOrWhiteSpace(r.Match))
             {
-                Log.Error("apps.json: Blocked-Regel ohne Match übersprungen");
+                Log.Error("apps.json: Blocked rule without Match skipped");
                 continue;
             }
             try
@@ -435,7 +435,7 @@ public sealed class AppCatalog
             }
             catch (ArgumentException ex)
             {
-                Log.Error($"apps.json: ungültige Regex in Blocked-Regel {r.Match}", ex);
+                Log.Error($"apps.json: invalid regex in Blocked rule {r.Match}", ex);
             }
         }
         return ok;
@@ -469,7 +469,7 @@ public sealed class AppCatalog
             foreach (var sw in s.Software)
             {
                 var rule = BlockedFor(sw.Name, sw.Publisher);
-                var reason = rule == null ? null : string.IsNullOrWhiteSpace(rule.Reason) ? "auf der Liste unerwünschter Software" : rule.Reason.Trim();
+                var reason = rule == null ? null : string.IsNullOrWhiteSpace(rule.Reason) ? "on the unwanted software list" : rule.Reason.Trim();
                 if (sw.BlockedReason != reason) { sw.BlockedReason = reason; sw.RefreshStatus(); }
             }
             s.RefreshCounts();

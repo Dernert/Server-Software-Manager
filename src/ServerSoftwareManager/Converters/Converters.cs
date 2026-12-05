@@ -39,8 +39,8 @@ public sealed class PortTextConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
     {
-        true => "offen",
-        false => "zu",
+        true => "open",
+        false => "closed",
         _ => "–",
     };
 
@@ -66,7 +66,7 @@ public sealed class NullToVisibilityConverter : IValueConverter
 public sealed class DateTextConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is DateTime d ? d.ToString("dd.MM.yyyy HH:mm", CultureInfo.GetCultureInfo("de-DE")) : "–";
+        => value is DateTime d ? d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "–";
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();

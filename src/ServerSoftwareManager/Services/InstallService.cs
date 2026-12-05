@@ -34,7 +34,7 @@ public sealed class SlowNotice : IDisposable
         var m = Math.Max(1, minutes);
         _ = Task.Delay(TimeSpan.FromMinutes(m), _cts.Token).ContinueWith(t =>
         {
-            if (!t.IsCanceled) Log.Info($"{what}: läuft seit über {m} min – wird nicht abgebrochen, das Tool wartet auf das Ende");
+            if (!t.IsCanceled) Log.Info($"{what}: running for more than {m} min – not cancelled, the tool waits for the end");
         }, TaskScheduler.Default);
     }
 
@@ -51,7 +51,7 @@ public sealed class InstallService : IDisposable
     public static readonly TimeSpan RunLimit = Timeout.InfiniteTimeSpan;
 
     /// <summary>F-13: appended when no result came back after the installer may have started.</summary>
-    public const string OpenSuffix = " – Ergebnis offen, bitte prüfen";
+    public const string OpenSuffix = " – result open, please check";
 
     // Läuft auf dem Zielserver (Windows PowerShell 4/5.1). Installiert und räumt auf.
     internal const string RemoteInstallScript = @"
@@ -113,16 +113,16 @@ try {
             $r = @()
             if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $r += 'Component Based Servicing' }
             if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $r += 'Windows Update' }
-            try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $r += 'PendingFileRenameOperations' } } catch { $r += 'Session Manager nicht lesbar' }
+            try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $r += 'PendingFileRenameOperations' } } catch { $r += 'Session Manager not readable' }
             $free = $null
             try { $free = [long](Get-CimInstance Win32_LogicalDisk -Filter (""DeviceID='"" + $env:SystemDrive + ""'"")).FreeSpace } catch { }
             $run = @()
             foreach ($n in @($Names)) { if ($n -and @(Get-Process -Name $n -ErrorAction SilentlyContinue).Count -gt 0) { $run += $n } }
             @{ Reboot = ($r -join ', '); Free = $free; Running = ($run -join ', ') }
         }
-        if ($" + (guard?.BlockReboot != false ? "true" : "false") + @" -and $chk.Reboot) { [Console]::Out.WriteLine('##SKIP##Neustart ausstehend (' + $chk.Reboot + ')'); return }
-        if (" + (guard?.NeededBytes ?? 0) + @" -gt 0 -and ($chk.Free -eq $null -or $chk.Free -lt " + (guard?.NeededBytes ?? 0) + @")) { [Console]::Out.WriteLine('##SKIP##zu wenig oder nicht prüfbarer Speicher auf dem Systemlaufwerk'); return }
-        if ($chk.Running) { [Console]::Out.WriteLine('##SKIP##Programm läuft: ' + $chk.Running); return }
+        if ($" + (guard?.BlockReboot != false ? "true" : "false") + @" -and $chk.Reboot) { [Console]::Out.WriteLine('##SKIP##restart pending (' + $chk.Reboot + ')'); return }
+        if (" + (guard?.NeededBytes ?? 0) + @" -gt 0 -and ($chk.Free -eq $null -or $chk.Free -lt " + (guard?.NeededBytes ?? 0) + @")) { [Console]::Out.WriteLine('##SKIP##not enough or uncheckable space on the system drive'); return }
+        if ($chk.Running) { [Console]::Out.WriteLine('##SKIP##program running: ' + $chk.Running); return }
         $dir = Invoke-Command -Session $s -ScriptBlock {
             $d = Join-Path $env:SystemRoot ('Temp\SSM\' + [guid]::NewGuid().ToString('N'))
             New-Item -ItemType Directory -Path $d -Force | Out-Null
@@ -135,7 +135,7 @@ try {
             [Console]::Out.WriteLine('##RES##' + [string]$r)
         } finally {
             $cl = Invoke-Command -Session $s -ArgumentList $dir -ScriptBlock { param($d) try { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction Stop; '' } catch { $_.Exception.Message } }
-            if ($cl) { [Console]::Out.WriteLine('##WARN##Temp-Ordner auf dem Server nicht geloescht: ' + $dir + ' (' + $cl + ')') }
+            if ($cl) { [Console]::Out.WriteLine('##WARN##Temp folder on the server not deleted: ' + $dir + ' (' + $cl + ')') }
         }
     } finally {
         Remove-PSSession $s
@@ -170,8 +170,8 @@ try {
         var codes = System.Text.RegularExpressions.Regex.Matches(tail, @"(?i)\b(?:Error|Fehler|Note: 1:)\s+(\d{4,5})\b")
             .Select(m => m.Groups[1].Value).Distinct().Take(8).ToList();
         var rv3 = tail.Contains("Return value 3", StringComparison.OrdinalIgnoreCase);
-        if (codes.Count == 0 && !rv3) return "Installer-Log ohne MSI-Fehlernummer (Auszug wird nicht gespeichert)";
-        return "MSI-Fehler " + (codes.Count > 0 ? string.Join(", ", codes) : "-") + (rv3 ? " · Return value 3" : "");
+        if (codes.Count == 0 && !rv3) return "installer log without MSI error number (excerpt is not stored)";
+        return "MSI error " + (codes.Count > 0 ? string.Join(", ", codes) : "-") + (rv3 ? " · Return value 3" : "");
     }
 
     /// <summary>Parameters that force or prompt a restart (MSI, Burn, InstallShield, Inno styles).</summary>
@@ -235,21 +235,21 @@ try {
     /// <summary>Exit code meaning; <paramref name="extraSuccess"/> are the package's own success codes (M9-06).</summary>
     public static (bool Success, bool Reboot, string Text) Interpret(int? code, IReadOnlyCollection<int>? extraSuccess) =>
         code is int c && extraSuccess != null && extraSuccess.Contains(c) && c is not (0 or 3010 or 1641)
-            ? (true, false, $"erfolgreich (Exit-Code {c} laut Paket)")
+            ? (true, false, $"success (exit code {c} per package)")
             : Interpret(code);
 
     public static (bool Success, bool Reboot, string Text) Interpret(int? code) => code switch
     {
         0 => (true, false, "erfolgreich"),
-        3010 => (true, true, "erfolgreich, Neustart erforderlich"),
-        1641 => (true, true, "erfolgreich, Installer hat Neustart ausgelöst"),
-        1602 => (false, false, "abgebrochen (1602)"),
-        1603 => (false, false, "schwerer Fehler bei der Installation (1603), MSI-Log prüfen"),
-        1618 => (false, false, "andere Installation läuft gerade (1618), später erneut versuchen"),
-        1619 => (false, false, "Installationspaket nicht lesbar (1619)"),
-        1625 => (false, false, "durch Richtlinie verboten (1625)"),
-        1638 => (false, false, "andere Version bereits installiert (1638), ggf. erst deinstallieren"),
-        null => (false, false, "kein Exit-Code vom Installer (Ergebnis offen, bitte prüfen)"),
+        3010 => (true, true, "success, restart required"),
+        1641 => (true, true, "success, installer triggered a restart"),
+        1602 => (false, false, "cancelled (1602)"),
+        1603 => (false, false, "fatal error during installation (1603), check the MSI log"),
+        1618 => (false, false, "another installation is running (1618), try again later"),
+        1619 => (false, false, "installation package not readable (1619)"),
+        1625 => (false, false, "prohibited by policy (1625)"),
+        1638 => (false, false, "another version already installed (1638), uninstall it first if needed"),
+        null => (false, false, "no exit code from the installer (result open, please check)"),
         _ => (false, false, $"Exit-Code {code}"),
     };
 
@@ -258,7 +258,7 @@ try {
     {
         var src = InstallSource.ForFile(installerPath);
         return src == null
-            ? Task.FromResult(new InstallResult(false, false, null, $"Dateityp {Path.GetExtension(installerPath)} wird nicht unterstützt (nur .msi, .msp, .exe).", null, "-", TimeSpan.Zero))
+            ? Task.FromResult(new InstallResult(false, false, null, $"File type {Path.GetExtension(installerPath)} is not supported (only .msi, .msp, .exe).", null, "-", TimeSpan.Zero))
             : InstallAsync(srv, def, src, s, cred, ct, guard);
     }
 
@@ -274,21 +274,21 @@ try {
         var kind = src.Kind;
         var args = ArgumentsFor(def, kind);
         if (args == null)
-            return new InstallResult(false, false, null, $"Kein Silent-Parameter für {def.Id} in apps.json (EXE-Installer).", null, "-", sw.Elapsed);
+            return new InstallResult(false, false, null, $"No silent parameter for {def.Id} in apps.json (EXE installer).", null, "-", sw.Elapsed);
         // Never reboot automatically (safety rule): parameters that force or prompt a restart are refused (review M9-06, round 3)
         if (ForcesRestart(args))
-            return new InstallResult(false, false, null, $"Silent-Parameter von {def.Id} erzwingen einen Neustart (/forcerestart, REBOOT=Force …) – nicht erlaubt.", null, "-", sw.Elapsed);
+            return new InstallResult(false, false, null, $"Silent parameters of {def.Id} force a restart (/forcerestart, REBOOT=Force …) – not allowed.", null, "-", sw.Elapsed);
 
         // F-13: InstallTimeoutMinutes no longer ends anything; after it the log notes that the tool still waits
-        using var slow = new SlowNotice($"Install {def.Id} auf {srv.Name}", s.InstallTimeoutMinutes);
+        using var slow = new SlowNotice($"Install {def.Id} on {srv.Name}", s.InstallTimeoutMinutes);
         try
         {
             if (LocalHost.IsLocal(srv.HostName))
             {
                 if (!LocalHost.IsElevated)
                     return new InstallResult(false, false, null,
-                        "Das ist der Rechner, auf dem das Tool läuft. Installation hier nur mit Adminrechten: Tool per \"Als Administrator ausführen\" starten.",
-                        null, "Lokal", sw.Elapsed);
+                        "This is the computer the tool runs on. Installation here only with admin rights: start the tool with \"Run as administrator\".",
+                        null, "Local", sw.Elapsed);
                 return await ViaLocalAsync(src, args, s, sw);
             }
 
@@ -296,16 +296,16 @@ try {
                 return await ViaWinRmAsync(srv, src, args, s, cred, sw, ct, guard);
 
             if (srv.Rpc == true && srv.Smb == true && !s.UsePsExecFallback)
-                return new InstallResult(false, false, null, "WinRM fehlt und PsExec-Fallback ist aus (UsePsExecFallback=false).", null, "-", sw.Elapsed);
+                return new InstallResult(false, false, null, "WinRM missing and the PsExec fallback is off (UsePsExecFallback=false).", null, "-", sw.Elapsed);
 
             if (srv.Rpc == true && srv.Smb == true)
                 return await Task.Run(() => ViaPsExec(srv, src, args, s, cred, sw, ct), ct);
 
-            return new InstallResult(false, false, null, "Server weder per WinRM noch per SMB/RPC erreichbar.", null, "-", sw.Elapsed);
+            return new InstallResult(false, false, null, "Server reachable neither via WinRM nor via SMB/RPC.", null, "-", sw.Elapsed);
         }
         catch (Exception ex)
         {
-            Log.Error($"Install {def.Id} auf {srv.Name} fehlgeschlagen", ex);
+            Log.Error($"Install {def.Id} on {srv.Name} failed", ex);
             return new InstallResult(false, false, null, FirstLine(ex.Message), null, "-", sw.Elapsed);
         }
     }
@@ -323,9 +323,9 @@ try {
         }, RunLimit, ct);   // F-13: closing the session would end the installer: no limit
 
         // Refused before the first write: method "-" = nothing ran, the server does not count as started (final review M9-12)
-        if (skip != null) return new InstallResult(false, false, null, "übersprungen: " + skip, null, "-", sw.Elapsed);
+        if (skip != null) return new InstallResult(false, false, null, "skipped: " + skip, null, "-", sw.Elapsed);
         if (res != null) return FromJson(res, "WinRM", sw.Elapsed, src.SuccessCodes);
-        var msg = err ?? (run.Killed ? Interpret(null).Text : FirstLine(run.StdErr.Length > 0 ? run.StdErr : "keine Antwort vom Server"));
+        var msg = err ?? (run.Killed ? Interpret(null).Text : FirstLine(run.StdErr.Length > 0 ? run.StdErr : "no answer from the server"));
         // The installer may have started before the answer was lost (review F-13)
         return new InstallResult(false, false, null, FirstLine(msg) + OpenSuffix, null, "WinRM", sw.Elapsed);
     }
@@ -357,11 +357,11 @@ try {
             CopySource(src, dir);
             var (code, _, tail) = await RunLocalScriptAsync(dir, src.RemoteFile, src.Kind, args, s.InstallTimeoutMinutes, string.Join(";", src.Transforms));
             var (ok, reboot, text) = Interpret(code, src.SuccessCodes);
-            return new InstallResult(ok, reboot, code, text, string.IsNullOrWhiteSpace(tail) ? null : tail, "Lokal", sw.Elapsed);
+            return new InstallResult(ok, reboot, code, text, string.IsNullOrWhiteSpace(tail) ? null : tail, "Local", sw.Elapsed);
         }
         finally
         {
-            try { Directory.Delete(dir, recursive: true); } catch (Exception ex) { Log.Error($"Temp-Ordner nicht gelöscht: {dir}", ex); }
+            try { Directory.Delete(dir, recursive: true); } catch (Exception ex) { Log.Error($"Temp folder not deleted: {dir}", ex); }
         }
     }
 
@@ -409,12 +409,12 @@ try {
         var psexec = EvergreenService.ResolvePath(string.IsNullOrWhiteSpace(s.PsExecPath) ? "PsExec64.exe" : s.PsExecPath)!;
         if (!File.Exists(psexec))
             return new InstallResult(false, false, null,
-                $"WinRM fehlt und PsExec nicht gefunden ({psexec}). PsExec64.exe von Sysinternals dort ablegen.", null, "PsExec", sw.Elapsed);
+                $"WinRM missing and PsExec not found ({psexec}). Put PsExec64.exe from Sysinternals there.", null, "PsExec", sw.Elapsed);
 
         if (PsExecUnsafe(new[] { args, src.RemoteFile }.Concat(src.Transforms).ToArray()) is string bad)
             // Never echo the value: vendor parameters can hold keys (review M9-06, round 3)
             return new InstallResult(false, false, null,
-                $"Über PsExec nicht zulässig: {(bad == args ? "Silent-Parameter" : "Dateiname")} enthält % & | < > ^ oder ungerade Anführungszeichen. Über WinRM installieren.",
+                $"Not allowed via PsExec: {(bad == args ? "silent parameters" : "file name")} contains % & | < > ^ or an odd number of quotes. Install via WinRM.",
                 null, "PsExec", sw.Elapsed);
 
         var id = Guid.NewGuid().ToString("N");
@@ -437,9 +437,9 @@ try {
                 RedirectStandardError = true,
             };
             // Never log the arguments: vendor parameters can hold tokens (review M6-01)
-            Log.Info($"PsExec {srv.Name}: {src.Kind}, {src.RemoteFile}{(src.IsFolder ? " (Paketordner)" : "")}");
+            Log.Info($"PsExec {srv.Name}: {src.Kind}, {src.RemoteFile}{(src.IsFolder ? " (package folder)" : "")}");
 
-            using var p = Process.Start(psi) ?? throw new InvalidOperationException("PsExec konnte nicht gestartet werden.");
+            using var p = Process.Start(psi) ?? throw new InvalidOperationException("PsExec could not be started.");
             var stdout = p.StandardOutput.ReadToEndAsync(ct);
             var stderr = p.StandardError.ReadToEndAsync(ct);
             // F-13: never end a started installer (safety rule): wait until PsExec returns, however long
@@ -454,11 +454,11 @@ try {
                 tail = (stdout.Result + "\n" + stderr.Result).Trim();
 
             var (ok, reboot, text) = Interpret(code, src.SuccessCodes);
-            return new InstallResult(ok, reboot, code, text + " (Exit-Code von PsExec weitergereicht)", string.IsNullOrWhiteSpace(tail) ? null : tail, "PsExec", sw.Elapsed);
+            return new InstallResult(ok, reboot, code, text + " (exit code passed on by PsExec)", string.IsNullOrWhiteSpace(tail) ? null : tail, "PsExec", sw.Elapsed);
         }
         finally
         {
-            try { Directory.Delete(uncDir, recursive: true); } catch (Exception ex) { Log.Error($"Temp-Ordner auf dem Server nicht gelöscht: {uncDir} (Paket und install.log bleiben dort)", ex); }
+            try { Directory.Delete(uncDir, recursive: true); } catch (Exception ex) { Log.Error($"Temp folder on the server not deleted: {uncDir} (package and install.log stay there)", ex); }
         }
     }
 
@@ -474,7 +474,7 @@ try {
         var run = await WindowsPowerShell.RunAsync(script, new AppSettings(), null,
             line => { if (line.StartsWith("##RES##", StringComparison.Ordinal)) res = line[7..]; },
             RunLimit, CancellationToken.None);   // F-13: no limit
-        if (res == null) throw new InvalidOperationException("keine Ausgabe: " + run.StdErr);
+        if (res == null) throw new InvalidOperationException("no output: " + run.StdErr);
         return ParseRemote(res);
     }
 

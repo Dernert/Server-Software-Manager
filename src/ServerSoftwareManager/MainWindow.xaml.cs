@@ -29,11 +29,11 @@ public partial class MainWindow : Window
         e.Cancel = true;
         if (_vm.IsUpdating)
         {
-            _vm.StatusText = "Das Update läuft und lässt sich nicht abbrechen. Bitte warten, das Tool startet danach neu.";
+            _vm.StatusText = "The update is running and cannot be cancelled. Please wait, the tool restarts afterwards.";
             return;
         }
         if (_vm.CancelCommand.CanExecute(null)) _vm.CancelCommand.Execute(null);
-        _vm.StatusText = "Der laufende Vorgang wird beendet. Bitte das Fenster danach erneut schließen.";
+        _vm.StatusText = "The running action is being stopped. Close the window again afterwards.";
     }
 
     /// <summary>Strg+K: Suche in der Titelzeile.</summary>

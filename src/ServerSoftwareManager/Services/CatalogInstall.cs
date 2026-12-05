@@ -15,11 +15,11 @@ public static class CatalogInstall
     /// <summary>Null = the app can be installed new; otherwise the reason shown to the admin.</summary>
     public static string? Refusal(AppDefinition? def)
     {
-        if (def == null) return "keine Zuordnung in apps.json";
-        if (def.SourceKind == "package") return "eigenes Paket – auf der Seite „Pakete“ installieren";
-        if (def.CheckOnly) return "nur Versionsprüfung (CheckOnly)";
-        if (!def.Download) return "Installation über das Tool aus (\"Download\": false)";
-        if (UpdateMatcher.Uses(def, "{major}")) return "Quelle hängt von der installierten Hauptversion ab ({major})";
+        if (def == null) return "no mapping in apps.json";
+        if (def.SourceKind == "package") return "own package – install it on the “Packages” page";
+        if (def.CheckOnly) return "version check only (CheckOnly)";
+        if (!def.Download) return "installation through the tool off (\"Download\": false)";
+        if (UpdateMatcher.Uses(def, "{major}")) return "source depends on the installed major version ({major})";
         return null;
     }
 
@@ -47,8 +47,8 @@ public static class CatalogInstall
     /// </summary>
     public static string? RowBlock(PackageServerStatus state) => state.State switch
     {
-        PackageState.Current => "bereits aktuell",
-        PackageState.Outdated => "schon installiert – Update über „Auswahl installieren“",
+        PackageState.Current => "already current",
+        PackageState.Outdated => "already installed – update with “Install selection”",
         _ => null,
     };
 

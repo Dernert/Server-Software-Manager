@@ -41,6 +41,13 @@ public static class SelfTest
             catch (Exception ex) { Check(name, false, ex.GetType().Name + ": " + ex.Message); }
         }
 
+        // --- F-22: data saved before the English UI stays readable ----------
+        Guard("Legacy German values (F-22)", () =>
+        {
+            Check("inventory source 'Lokal' still counts as full", new SystemInfo { Source = "Lokal" }.IsFull
+                  && new SystemInfo { Source = "Local" }.IsFull && !new SystemInfo { Source = "Remote Registry" }.IsFull);
+        });
+
         // --- F-13: a started installer is never ended -----------------------
         Guard("Installer never ended (F-13)", () =>
         {
@@ -50,8 +57,8 @@ public static class SelfTest
                       !script.Contains("Kill", StringComparison.OrdinalIgnoreCase) && !script.Contains("Stop-Process", StringComparison.OrdinalIgnoreCase)
                       && script.Contains(".WaitForExit()") && !script.Contains("WaitForExit([int]"));
             }
-            Check("no exit code = result open, not 'killed'", InstallService.Interpret(null).Text.Contains("Ergebnis offen")
-                  && UninstallPlanner.Interpret(null).Text.Contains("Ergebnis offen"));
+            Check("no exit code = result open, not 'killed'", InstallService.Interpret(null).Text.Contains("result open")
+                  && UninstallPlanner.Interpret(null).Text.Contains("result open"));
             Check("runner for install/uninstall sessions has no limit (review F-13)", InstallService.RunLimit == Timeout.InfiniteTimeSpan);
             using (new SlowNotice("selftest", 1)) { }   // disposed before the minute: no log line, no exception
             Check("slow notice disposes cleanly", true);
@@ -214,7 +221,7 @@ public static class SelfTest
             Check("EOL + newest of line = Eol", Sw("8.0.34", "8.0.34", Ended("8.0")).Status == SoftwareStatus.Eol);
             Check("EOL + no source = Eol", Sw("8.0.8", null, Ended("8.0")).Status == SoftwareStatus.Eol);
             var b = Sw("8.0.8", "10.0.1", Ended("8.0"));
-            Check("EOL + only new major = Eol, hint", b.Status == SoftwareStatus.Eol && b.NoteText!.Contains("neue Hauptversion"));
+            Check("EOL + only new major = Eol, hint", b.Status == SoftwareStatus.Eol && b.NoteText!.Contains("new major version"));
             Check("user rule eol (no EolInfo, no latest) = Eol", Sw("6.2.0.0", null, null).Status == SoftwareStatus.Eol);
             Check("Evergreen line end (no EolInfo) + newer = Outdated", Sw("8.0.8", "8.0.34", null).Status == SoftwareStatus.Outdated);
             Check("Evergreen EOL without cycle: 3.8 -> 3.13 withheld (round 2)", Sw("3.8.10", "3.13.1", null).Status == SoftwareStatus.Eol);
@@ -225,7 +232,7 @@ public static class SelfTest
             Check("InLine with v prefix: v3.8.10 -> 3.13.1 = false (review F-02)", !EolService.InLine("3.8", "v3.8.10", "3.13.1"));
             Check("InLine without evidence = false", !EolService.InLine("3.8", "2024.1", "2024.5"));
             Check("Evergreen EOL + new major = Eol (review F-02)", Sw("8.0.8", "10.0.1", null).Status == SoftwareStatus.Eol);
-            Check("support text 'beendet' without date", Sw("8.0.8", null, null).SupportText == "beendet");
+            Check("support text 'ended' without date", Sw("8.0.8", null, null).SupportText == "ended");
             var pkgRow = new SoftwareEntry { Name = "Contoso Agent", InstalledVersion = "4.1", LatestVersion = "4.2", Category = SoftwareCategory.Checked,
                 Downloadable = true, IsPackage = true, LatestUri = PackageStore.UriPrefix + "contoso/4.2" };
             Check("package row: installable, never downloadable (review M9-01)", pkgRow.CanUpdate && !pkgRow.CanDownload);
@@ -331,14 +338,14 @@ public static class SelfTest
             Check("F-05: same major is no major upgrade", !SideBySide.IsMajorUpgrade(Sw("ssms20", "20.1.10", "20.2.1"), sbs));
             Check("F-05: app without SideBySide may change major", !SideBySide.IsMajorUpgrade(Sw("7zip", "19.00", "24.09"), plain));
             Check("F-05: own package changing major = side by side (same rule as the picker)", SideBySide.IsMajorUpgrade(Sw("pkg-mon", "2.0", "3.1.0"), pkg)
-                && SideBySide.Block(Sw("pkg-mon", "2.0", "3.1.0"), pkg)!.Contains("Paket"));
+                && SideBySide.Block(Sw("pkg-mon", "2.0", "3.1.0"), pkg)!.Contains("package"));
             Check("F-05: new install (no installed version) never", !SideBySide.IsMajorUpgrade(new SoftwareEntry { Name = "x", InstalledVersion = null, LatestVersion = "20" }, sbs));
 
             var e = Sw("ssms20", "16.0.19061.0", "20.2.1");
             e.SideBySideBlock = SideBySide.Block(e, sbs);
             e.RefreshStatus();
             Check("F-05: major upgrade never installable, hint says what to do (review F-05)", e.Status == SoftwareStatus.Outdated && !e.CanUpdate
-                && e.SideBySideBlock!.Contains("umsteigen"));
+                && e.SideBySideBlock!.Contains("Switch to new major version"));
 
             var same = Sw("ssms20", "20.1.10", "20.2.1");
             same.SideBySideBlock = SideBySide.Block(same, sbs);
@@ -589,7 +596,7 @@ public static class SelfTest
                 File.WriteAllLines(log.FilePath, new[] { lines[0], lines[1] });
                 Check("deleted last line detected (anchor)", log.Verify() is { Ok: false }, log.Verify().Message);
                 log.Append("after-tail-loss", null, null, "ok");
-                Check("tail loss stays visible after the next append (review M6-01)", log.Verify() is { Ok: false, Message: var mm } && mm.Contains("beim Schreiben"), log.Verify().Message);
+                Check("tail loss stays visible after the next append (review M6-01)", log.Verify() is { Ok: false, Message: var mm } && mm.Contains("while writing"), log.Verify().Message);
                 File.WriteAllLines(log.FilePath, lines);
                 File.WriteAllText(log.AnchorPath, AuditLog.Hash(lines[2]));
                 File.Delete(log.AnchorPath);
@@ -601,7 +608,7 @@ public static class SelfTest
                 tlog.Append("x", null, "app password=Hunter2 token: zz9", null, null);
                 Check("secrets redacted in Target too", !File.ReadAllText(tlog.FilePath).Contains("Hunter2") && !File.ReadAllText(tlog.FilePath).Contains("zz9"));
                 var digest = InstallService.ErrorDigest("MSI (s) Property(S): LICENSEKEY = ABCD-SECRET\nError 1722. There is a problem\nAction ended: Return value 3.");
-                Check("installer failure digest keeps codes, drops raw values (round 2)", digest == "MSI-Fehler 1722 · Return value 3", digest);
+                Check("installer failure digest keeps codes, drops raw values (round 2)", digest == "MSI error 1722 · Return value 3", digest);
                 var spaced = File.ReadAllLines(tlog.FilePath).Select(l => l + " ").ToArray();
                 File.WriteAllLines(tlog.FilePath, spaced);
                 Check("trailing whitespace on a line is detected", !tlog.Verify().Ok, tlog.Verify().Message);
@@ -636,7 +643,7 @@ public static class SelfTest
             Check("reboot pending allowed by tick", PreInstallCheck.Evaluate(new PreInstallFacts { FreeBytes = 50 * Gb, RebootPending = true, Processes = new() }, 1, false, null,
                 new PreInstallOptions { MinFreeBytes = 2 * Gb, AllowPendingReboot = true }).Install);
             var running = Ok(); running.Processes!["chrome"] = 2;
-            Check("running process skips with sessions", PreInstallCheck.Evaluate(running, 1, false, procs, opt) is { Install: false, Reason: var r2 } && r2!.Contains("chrome (2 Sitzungen)"));
+            Check("running process skips with sessions", PreInstallCheck.Evaluate(running, 1, false, procs, opt) is { Install: false, Reason: var r2 } && r2!.Contains("chrome (2 sessions)"));
             Check("process names cleaned (.exe, spaces, wildcards dropped)", string.Join(",", PreInstallCheck.CleanProcessNames(procs)) == "chrome");
             Check("maintenance app skipped without tick", !PreInstallCheck.Evaluate(Ok(), 1, true, null, opt).Install);
             Check("maintenance app with tick", PreInstallCheck.Evaluate(Ok(), 1, true, null, new PreInstallOptions { IncludeMaintenance = true }).Install);
@@ -648,7 +655,7 @@ public static class SelfTest
             Check("facts error skips",!PreInstallCheck.Evaluate(new PreInstallFacts { Error = "Zugriff verweigert" }, 1, false, null, opt).Install);
             Check("no facts skips", !PreInstallCheck.Evaluate(null, 1, false, null, opt).Install);
             Check("PsExec path: processes not checked = note", PreInstallCheck.Evaluate(new PreInstallFacts { FreeBytes = 50 * Gb, RebootPending = false, Processes = null }, 1, false, procs, opt)
-                is { Install: true, Note: var n1 } && n1!.Contains("Prozesse nicht geprüft"));
+                is { Install: true, Note: var n1 } && n1!.Contains("processes not checked"));
             var parsed = PreInstallCheck.ParseFacts("{\"Free\":53687091200,\"Reboot\":\"Component Based Servicing\",\"Procs\":{\"Chrome\":1}}");
             Check("facts JSON parsed", parsed.FreeBytes == 50 * Gb && parsed.RebootPending == true && parsed.Processes!["chrome"] == 1);
             var parsedEmpty = PreInstallCheck.ParseFacts("{\"Free\":null,\"Reboot\":\"\",\"Procs\":{}}");
@@ -664,7 +671,7 @@ public static class SelfTest
             Check("target found = bestätigt", InstallVerify.Evaluate(true, false, true, F(("24.09", "x64")), "24.09", null, "x64").Verified == true);
             Check("newer found = bestätigt", InstallVerify.Evaluate(true, false, true, F(("24.10", "x64")), "24.09", null, "x64").Verified == true);
             Check("exit 0, old version = nicht bestätigt", InstallVerify.Evaluate(true, false, true, F(("24.08", "x64")), "24.09", null, "x64") is { Verified: false, FoundVersion: "24.08" });
-            Check("3010, old version = Neustart nötig", InstallVerify.Evaluate(true, true, true, F(("24.08", "x64")), "24.09", null, "x64").Text.StartsWith("Neustart nötig"));
+            Check("3010, old version = restart needed", InstallVerify.Evaluate(true, true, true, F(("24.08", "x64")), "24.09", null, "x64").Text.StartsWith("restart needed"));
             Check("x86 key does not confirm x64", InstallVerify.Evaluate(true, false, true, F(("24.09", "x86"), ("24.08", "x64")), "24.09", null, "x64").Verified == false);
             Check("other arch never confirms (review M6-03)", InstallVerify.Evaluate(true, false, true, F(("24.09", "x86")), "24.09", null, "x64").Verified == false);
             Check("entry without arch may confirm", InstallVerify.Evaluate(true, false, true, F(("24.09", null)), "24.09", null, "x64").Verified == true);
@@ -706,21 +713,21 @@ public static class SelfTest
             PilotGroup.PilotApp P(string srv, string? inst, params InstallRecord[] h) =>
                 new(srv, true, inst == null ? Array.Empty<(string?, string?)>() : new[] { ((string?)inst, (string?)"x64") }, h);
             PilotGateResult G(string target, params PilotGroup.PilotApp[] p) => PilotGroup.Evaluate(target, null, "x64", false, p);
-            Check("no pilot has the app = open with note", G("8.7.4", P("A", null)) is { Open: true, Text: "kein Pilot hat die App" });
+            Check("no pilot has the app = open with note", G("8.7.4", P("A", null)) is { Open: true, Text: "no pilot has the app" });
             Check("pilot verified by its inventory = open", G("8.7.4", P("A", "8.7.4", R("A", "8.7.4", true, true))).Open);
             Check("inventory already newer in the same line = open", G("8.7.4", P("A", "8.8.0")).Open);
-            Check("one pilot failed = closed", G("8.7.4", P("A", "8.7.4"), P("B", "8.6.9", R("B", "8.7.4", false, null))) is { Open: false, Text: "B fehlgeschlagen" });
-            Check("rescan pending (success, not verified) = closed", G("8.7.4", P("A", "8.6.9", R("A", "8.7.4", true, false))) is { Open: false, Text: "A nicht bestätigt" });
-            Check("pilot without the version yet = closed", G("8.7.4", P("A", "8.6.9")) is { Open: false, Text: "A fehlt noch" });
+            Check("one pilot failed = closed", G("8.7.4", P("A", "8.7.4"), P("B", "8.6.9", R("B", "8.7.4", false, null))) is { Open: false, Text: "B failed" });
+            Check("rescan pending (success, not verified) = closed", G("8.7.4", P("A", "8.6.9", R("A", "8.7.4", true, false))) is { Open: false, Text: "A not confirmed" });
+            Check("pilot without the version yet = closed", G("8.7.4", P("A", "8.6.9")) is { Open: false, Text: "A still missing" });
             // review M6-09: an old success does not open the gate when the inventory is old again
             Check("old verified success, inventory old = closed", !G("8.7.4", P("A", "8.6.9", R("A", "8.7.4", true, true, -60), R("A", "8.7.4", true, false))).Open);
             Check("parallel major line does not open it (.NET 9 beside 8.0.11)", !PilotGroup.Evaluate("8.0.22", 3, "x64", false,
                 new[] { new PilotGroup.PilotApp("A", true, new[] { ((string?)"8.0.11", (string?)"x64"), ((string?)"9.0.1", (string?)"x64") }, Array.Empty<InstallRecord>()) }).Open);
             Check("rollback: pilot still on the newer version = closed", !PilotGroup.Evaluate("8.6.9", null, "x64", true, new[] { P("A", "8.7.4") }).Open
                 && PilotGroup.Evaluate("8.6.9", null, "x64", true, new[] { P("A", "8.6.9") }).Open);
-            Check("row without version counts as present (not 'kein Pilot')", G("8.7.4", new PilotGroup.PilotApp("A", true, new[] { ((string?)null, (string?)null) }, Array.Empty<InstallRecord>()))
-                is { Open: false, Text: "A Version unbekannt" });
-            Check("unscanned pilot blocks", G("8.7.4", new PilotGroup.PilotApp("A", false, Array.Empty<(string?, string?)>(), Array.Empty<InstallRecord>())) is { Open: false, Text: "A nicht gescannt" });
+            Check("row without version counts as present (not 'no pilot')", G("8.7.4", new PilotGroup.PilotApp("A", true, new[] { ((string?)null, (string?)null) }, Array.Empty<InstallRecord>()))
+                is { Open: false, Text: "A version unknown" });
+            Check("unscanned pilot blocks", G("8.7.4", new PilotGroup.PilotApp("A", false, Array.Empty<(string?, string?)>(), Array.Empty<InstallRecord>())) is { Open: false, Text: "A not scanned" });
             Check("uninstalled on the pilot (no rows) = not counted", G("8.7.4", P("A", null, R("A", "8.7.4", true, true))).Open);
             Check("CompareParts: 8.0.11.1 counts for 8.0.11", PilotGroup.Evaluate("8.0.11", 3, "x64", false, new[] { P("A", "8.0.11.1") }).Open);
 
@@ -781,11 +788,11 @@ public static class SelfTest
             cat.ApplyBlocked(new[] { srv });
             Check("Blocked wins over outdated and Eol", tv.Status == SoftwareStatus.Blocked && rar.Status == SoftwareStatus.Blocked && zip.Status == SoftwareStatus.Current);
             Check("blocked: no update, no download", !tv.CanUpdate && !tv.CanDownload);
-            Check("status text and tooltip", tv.StatusText == "unerwünscht" && tv.NoteText!.StartsWith("unerwünscht: Fernwartung"));
-            Check("rule without reason gets a default text", rar.BlockedReason == "auf der Liste unerwünschter Software");
-            Check("counts and alert", srv.BlockedCount == 2 && srv.OutdatedCount == 0 && srv.AlertsText.Contains("Unerwünscht 2"));
+            Check("status text and tooltip", tv.StatusText == "unwanted" && tv.NoteText!.StartsWith("unwanted: Fernwartung"));
+            Check("rule without reason gets a default text", rar.BlockedReason == "on the unwanted software list");
+            Check("counts and alert", srv.BlockedCount == 2 && srv.OutdatedCount == 0 && srv.AlertsText.Contains("Unwanted 2"));
             // F-18: server list tooltip (one alert per line) and patch age (empty without inventory)
-            Check("alert tooltip in full words", srv.AlertsTip.Split('\n').Contains("2 unerwünschte Programme") && srv.PatchAgeText == "");
+            Check("alert tooltip in full words", srv.AlertsTip.Split('\n').Contains("2 unwanted programs") && srv.PatchAgeText == "");
             new AppCatalog().ApplyBlocked(new[] { srv });
             Check("rule removed = status back", tv.Status == SoftwareStatus.Outdated && srv.BlockedCount == 0);
 
@@ -797,7 +804,7 @@ public static class SelfTest
             var pst = PackageStatus.For(psrv, true, pkgMan);
             Check("package status carries the blocked reason", pst.BlockedReason == "Testgrund");
             var target = new ServerSoftwareManager.ViewModels.PackageTargetRow(srv, pst, true, "4.2.17");
-            Check("package picker: blocked target not selectable, not preselected", !target.Selectable && !target.IsSelected && target.BlockReason!.Contains("unerwünscht"));
+            Check("package picker: blocked target not selectable, not preselected", !target.Selectable && !target.IsSelected && target.BlockReason!.Contains("unwanted"));
             var dl = new SoftwareEntry { Name = "X", InstalledVersion = "1", LatestVersion = "2", LatestUri = "https://example.invalid/x.msi", Downloadable = true, Category = SoftwareCategory.Checked };
             Check("download allowed before blocking", dl.CanDownload && dl.CanUpdate);
             dl.BlockedReason = "x";
@@ -856,7 +863,7 @@ public static class SelfTest
             Check("usage: installed and FromVersion within 90 days only", inst.SequenceEqual(new[] { "1.1" }) && recent.SequenceEqual(new[] { "1.0" }));
 
             string? Has(string app, string v) => app == "a" && v == "1.0" ? null : "Installer fehlt";
-            Check("rollback possible when old installer exists", RepoRetention.RollbackState(new InstallRecord { AppId = "a", FromVersion = "1.0", Success = true }, Has) == (true, "Zurück möglich (1.0)"));
+            Check("rollback possible when old installer exists", RepoRetention.RollbackState(new InstallRecord { AppId = "a", FromVersion = "1.0", Success = true }, Has) == (true, "rollback possible (1.0)"));
             Check("installer missing", RepoRetention.RollbackState(new InstallRecord { AppId = "a", FromVersion = "0.9", Success = true }, Has) == (false, "Installer fehlt"));
             Check("uninstall, failed or new install: no rollback", !RepoRetention.RollbackState(new InstallRecord { Action = "uninstall", AppId = "a", FromVersion = "1.0", Success = true }, Has).Possible
                 && !RepoRetention.RollbackState(new InstallRecord { AppId = "a", FromVersion = "1.0", Success = false }, Has).Possible
@@ -929,7 +936,7 @@ public static class SelfTest
                 Meta($"{{\"File\":\"app.exe\",\"Sha256\":\"{hash}\",\"Arch\":\"x86\",\"UnsignedApproved\":true}}");
                 Check("cache entry for another architecture refused", V("x64") is { FilePath: null, Error: { } e1 } && e1.Contains("x86"));
                 Meta($"{{\"File\":\"app.exe\",\"Sha256\":\"{new string('0', 64)}\",\"Arch\":\"x64\",\"UnsignedApproved\":true}}");
-                Check("changed repo file refused", V("x64") is { FilePath: null, Error: { } e2 } && e2.Contains("geändert"));
+                Check("changed repo file refused", V("x64") is { FilePath: null, Error: { } e2 } && e2.Contains("changed"));
                 Meta($"{{\"File\":\"..\\\\x.exe\",\"Sha256\":\"{hash}\"}}");
                 Check("download.json file name with path refused", V().FilePath == null);
                 Check("cleanup counts only folders with download.json", RepoRetention.IsDownloadFolder(Path.GetDirectoryName(vdir)!, vdir)
@@ -955,13 +962,13 @@ public static class SelfTest
                 DownloadResult Get(string key) => Task.Run(() => dsa.DownloadAsync(loose, "app", key, "https://invalid.example/app.exe", null, null,
                     CancellationToken.None, arch: "x64", perArch: true)).GetAwaiter().GetResult();
                 File.WriteAllText(Path.Combine(adir, "download.json"), "{\"File\":\"app.exe\",\"Sha256\":\"00\",\"Arch\":\"x64\"}");
-                Check("F-08: legacy look-alike folder without marker refused (re-review)", Get("2.0@x64") is { FilePath: null, FromCache: true, Error: { } e5 } && e5.Contains("Markierung"));
+                Check("F-08: legacy look-alike folder without marker refused (re-review)", Get("2.0@x64") is { FilePath: null, FromCache: true, Error: { } e5 } && e5.Contains("marker"));
                 File.WriteAllText(Path.Combine(adir, "download.json"), "{\"File\":\"app.exe\",\"Sha256\":\"00\",\"Arch\":\"x64\",\"ArchFolder\":true}");
                 Check("F-08: marked arch folder is reused", Get("2.0@x64") is { FilePath: { }, FromCache: true });
                 Check("F-08: source version with @ never downloaded", Get("2.0@beta@x64") is { FilePath: null, FromCache: false, Error: { } e6 } && e6.Contains("@"));
                 // review F-08 (M2): rollback verify refuses an otherwise valid entry without Arch when an arch is required
                 Meta($"{{\"File\":\"app.exe\",\"Sha256\":\"{hash}\",\"UnsignedApproved\":true}}");
-                Check("F-08: rollback refuses legacy entry without Arch (review M2)", V("x86") is { FilePath: null, Error: { } e4 } && e4.Contains("unbekannte Architektur"));
+                Check("F-08: rollback refuses legacy entry without Arch (review M2)", V("x86") is { FilePath: null, Error: { } e4 } && e4.Contains("unknown architecture"));
             }
             finally { try { Directory.Delete(tmp, true); } catch { /* temp */ } }
         });
@@ -986,13 +993,13 @@ public static class SelfTest
             p = UninstallPlanner.Plan(E("X_is1"), def);
             Check("no quiet string: UninstallSilent from apps.json", p.CanRun && p.Method == "apps.json" && p.Arguments == "/VERYSILENT /NORESTART" && p.Display == "unins000.exe");
             p = UninstallPlanner.Plan(E("X_is1", null, @"""C:\Program Files\X\u.exe"""), null);
-            Check("plain UninstallString is never run", !p.CanRun && p.Refusal!.StartsWith("keine stille Deinstallation bekannt"));
+            Check("plain UninstallString is never run", !p.CanRun && p.Refusal!.StartsWith("no silent uninstall known"));
 
             // splitting
             Check("unquoted path with blanks up to .exe", UninstallPlanner.Split(@"C:\Program Files\X Y\unins000.exe /SILENT") is (@"C:\Program Files\X Y\unins000.exe", "/SILENT", null));
             Check("quoted path, no arguments", UninstallPlanner.Split(@"""C:\Program Files\X\u.exe""") is (@"C:\Program Files\X\u.exe", "", null));
-            Check("quote inside the path refused", UninstallPlanner.Split(@"""C:\Program Files\X\u.exe""x /S").Error == "Anführungszeichen im Pfad"
-                && UninstallPlanner.FromCommand("q", @"C:\Program Files\X""\u.exe /S").Refusal == "Anführungszeichen im Pfad");
+            Check("quote inside the path refused", UninstallPlanner.Split(@"""C:\Program Files\X\u.exe""x /S").Error == "quote in the path"
+                && UninstallPlanner.FromCommand("q", @"C:\Program Files\X""\u.exe /S").Refusal == "quote in the path");
             Check("unclosed quote refused", UninstallPlanner.Split(@"""C:\Program Files\X\u.exe /S").Error != null);
             Check("control character refused", UninstallPlanner.Split("\"C:\\Program Files\\X\\u.exe\" /S\r\ncalc").Error != null);
 
@@ -1001,8 +1008,8 @@ public static class SelfTest
             Check("'& calc' stays an argument of the checked program", p.CanRun && p.Exe == @"C:\Program Files\X\u.exe" && p.Arguments == "/S & calc");
             p = UninstallPlanner.FromCommand("q", @"""; Remove-Item C:\ -Recurse; """);
             Check("'\"; Remove-Item …' refused", !p.CanRun);
-            Check("UNC program refused", UninstallPlanner.FromCommand("q", @"\\evil\share\x.exe /S").Refusal == "UNC-Pfad nicht zulässig"
-                && UninstallPlanner.FromCommand("q", @"""\\evil\share\x.exe"" /S").Refusal == "UNC-Pfad nicht zulässig");
+            Check("UNC program refused", UninstallPlanner.FromCommand("q", @"\\evil\share\x.exe /S").Refusal == "UNC path not allowed"
+                && UninstallPlanner.FromCommand("q", @"""\\evil\share\x.exe"" /S").Refusal == "UNC path not allowed");
             Check("8.3 short path refused", UninstallPlanner.CheckPath(@"C:\PROGRA~1\X\u.exe") != null && UninstallPlanner.CheckPath(@"C:\Program Files\X~1\u.exe") != null);
             Check("'..' escape refused", UninstallPlanner.CheckPath(@"C:\Program Files\..\Windows\System32\cmd.exe") != null);
             Check("other folder refused", UninstallPlanner.CheckPath(@"C:\Windows\System32\cmd.exe") != null && UninstallPlanner.CheckPath(@"C:\Users\x\u.exe") != null
@@ -1029,7 +1036,7 @@ public static class SelfTest
             Check("still in rescan = not confirmed", UninstallPlanner.Verify(true, false, false, true, true).Verified == false);
             Check("key still present on the server = not confirmed, even if the rescan misses it (review M6-06)", UninstallPlanner.Verify(true, false, true, true, false).Verified == false);
             Check("key check unknown = not confirmed", UninstallPlanner.Verify(true, false, null, true, false).Verified == false);
-            Check("3010 and still there = reboot text", UninstallPlanner.Verify(true, true, true, true, true).Text.StartsWith("Neustart nötig"));
+            Check("3010 and still there = reboot text", UninstallPlanner.Verify(true, true, true, true, true).Text.StartsWith("restart needed"));
             Check("rescan failed = never confirmed", UninstallPlanner.Verify(true, false, false, false, false).Verified == false);
             Check("uninstaller failed = failed", UninstallPlanner.Verify(false, false, false, true, false).Verified == null);
             var a = new SoftwareEntry { Name = "X", RegistryKey = G, Architecture = "x64" };
@@ -1052,7 +1059,7 @@ public static class SelfTest
                 && UninstallPlanner.FromCommand("q", @"""C:\Program Files\X\unins001.exe"" /SILENT /norestart").Arguments == "/SILENT /norestart");
 
             // remote result and quoting
-            Check("server refusal is reported", UninstallService.FromJson("{\"Refused\":\"Pfad ungültig\"}", "WinRM", TimeSpan.Zero) is { Success: false, Message: "abgelehnt auf dem Server: Pfad ungültig" });
+            Check("server refusal is reported", UninstallService.FromJson("{\"Refused\":\"Pfad ungültig\"}", "WinRM", TimeSpan.Zero) is { Success: false, Message: "refused on the server: Pfad ungültig" });
             Check("remote exit 0 = deinstalliert", UninstallService.FromJson("{\"ExitCode\":0,\"TimedOut\":false}", "WinRM", TimeSpan.Zero) is { Success: true, ExitCode: 0 });
             Check("Base64 survives quotes and typographic quotes", Encoding.UTF8.GetString(Convert.FromBase64String(UninstallService.B64("a'’\"b"))) == "a'’\"b"
                 && UninstallService.B64("x").All(c => char.IsLetterOrDigit(c) || c is '+' or '/' or '='));
@@ -1075,11 +1082,11 @@ public static class SelfTest
                 Check($"path escape refused: {bad}", !PackageStore.IsSafeRelative(bad));
             Check("nested relative path ok", PackageStore.IsSafeRelative("cfg\\site.mst") && PackageStore.IsSafeRelative("bin/a.dll"));
             var m1 = M(); m1.Files.Remove("cfg\\site.mst");
-            Check("transform missing in Files refused", PackageStore.Validate(m1)?.Contains("fehlt in Files") == true);
+            Check("transform missing in Files refused", PackageStore.Validate(m1)?.Contains("missing in Files") == true);
             var m2 = M(); m2.Kind = "exe";
             Check("kind/extension mismatch refused", PackageStore.Validate(m2) != null);
             var m3 = M(); m3.Installer = "setup.exe"; m3.Kind = "exe"; m3.Transforms.Clear(); m3.Files = new() { ["setup.exe"] = H };
-            Check("exe without silent refused", PackageStore.Validate(m3)?.Contains("Silent") == true);
+            Check("exe without silent refused", PackageStore.Validate(m3)?.Contains("silent") == true);
             var m4 = M(); m4.Files["MyTool.msi"] = "abc";
             Check("bad hash refused", PackageStore.Validate(m4) != null);
             var m5 = M(); m5.Detect.Match = "([";
@@ -1132,7 +1139,7 @@ public static class SelfTest
                 Check("HashFolder pins both files", m.Files.Count == 2 && m.Files.ContainsKey("cfg\\site.mst"));
                 var ok = PackageIntegrity.Check(m, dir, Signed);
                 Check("intact signed package ok", ok.Ok && ok.Signed, string.Join("; ", ok.Problems));
-                Check("unsigned without approval refused", PackageIntegrity.Check(m, dir, Unsigned) is { Ok: false } r1 && r1.Problems.Any(p => p.Contains("Freigabe")));
+                Check("unsigned without approval refused", PackageIntegrity.Check(m, dir, Unsigned) is { Ok: false } r1 && r1.Problems.Any(p => p.Contains("approval")));
                 m.UnsignedApproved = new PackageApproval { User = "DEMO\\admin", Time = DateTime.Now };
                 Check("approval without installer hash does not count (review M9-04 round 2)", !PackageIntegrity.Check(m, dir, Unsigned).Ok);
                 m.UnsignedApproved.InstallerSha256 = new string('0', 64);
@@ -1143,18 +1150,18 @@ public static class SelfTest
                 m.UnsignedApproved = null;
 
                 File.WriteAllBytes(Path.Combine(dir, "cfg", "site.mst"), Encoding.ASCII.GetBytes("fake transforM"));
-                Check("changed byte detected", PackageIntegrity.Check(m, dir, Signed) is { Ok: false } r2 && r2.Problems.Single().Contains("geändert"));
+                Check("changed byte detected", PackageIntegrity.Check(m, dir, Signed) is { Ok: false } r2 && r2.Problems.Single().Contains("changed"));
                 File.Delete(Path.Combine(dir, "cfg", "site.mst"));
                 Check("missing file detected", PackageIntegrity.Check(m, dir, Signed) is { Ok: false } r3 && r3.Problems.Single().Contains("fehlt"));
                 File.WriteAllBytes(Path.Combine(dir, "cfg", "site.mst"), Encoding.ASCII.GetBytes("fake transform"));
                 Check("restored file ok again", PackageIntegrity.Check(m, dir, Signed).Ok);
                 File.WriteAllBytes(Path.Combine(dir, "helper.exe"), new byte[] { 0x4D, 0x5A });
-                Check("extra .exe detected", PackageIntegrity.Check(m, dir, Signed) is { Ok: false } r4 && r4.Problems.Single().Contains("ausführbare"));
+                Check("extra .exe detected", PackageIntegrity.Check(m, dir, Signed) is { Ok: false } r4 && r4.Problems.Single().Contains("executable"));
                 File.Delete(Path.Combine(dir, "helper.exe"));
                 File.WriteAllText(Path.Combine(dir, PackageStore.ManifestName), "{}");
                 Check("package.json itself is not an extra file", PackageIntegrity.Check(m, dir, Signed).Ok);
                 var bad = PackageIntegrity.Check(new PackageManifest { Id = "x" }, dir, Signed);
-                Check("invalid manifest refused", !bad.Ok && bad.Summary.StartsWith("Paket gesperrt"));
+                Check("invalid manifest refused", !bad.Ok && bad.Summary.StartsWith("Package locked"));
 
                 // review M9-05 / M9-06 gaps
                 File.WriteAllBytes(Path.Combine(dir, "cfg", "extra.txt"), new byte[] { 1 });
@@ -1267,11 +1274,11 @@ public static class SelfTest
                 RebootFromHistory.Pending(historyByServer["srv-01"], "srv-01", null)
                     .SequenceEqual(RebootFromHistory.Pending(h, "srv-01", null)));
             var text = RebootFromHistory.Text(RebootFromHistory.Pending(h, "SRV-01", boot));
-            Check("text names the install", text == "Installation 7-Zip 24.09 am 20.11.2026 10:00", text);
+            Check("text names the install", text == "installation 7-Zip 24.09 on 2026-11-20 10:00", text);
             Check("a real 3010 three minutes after boot counts (review M6-04)", RebootFromHistory.Pending(new[] { R("SRV-09", boot.AddMinutes(3)) }, "SRV-09", boot).Count == 1);
             var srvR = new ServerInfo { Name = "SRV-01", HostName = "srv-01.demo.local" };
             srvR.SetHistoryReboot(text);
-            Check("server shows pending with the source", srvR.RebootPending && srvR.RebootText.Contains("7-Zip") && srvR.AlertsText.Contains("Neustart"));
+            Check("server shows pending with the source", srvR.RebootPending && srvR.RebootText.Contains("7-Zip") && srvR.AlertsText.Contains("Restart"));
         });
 
         Guard("Inventory concurrent saves", () =>
@@ -1327,10 +1334,10 @@ public static class SelfTest
             Check("empty query is not a secret, a real one is", !WebSourceService.HasSecretParts(new Uri("https://a.example/x.msi?")) && WebSourceService.HasSecretParts(new Uri("https://a.example/x.msi?t=1")));
             Check("version with trailing dot refused", PackageStore.Validate(new PackageManifest { Id = "a", Name = "A", Version = "1.2.", Installer = "a.msi", Kind = "msi", Detect = new() { Match = "^A" }, Files = new(StringComparer.OrdinalIgnoreCase) { ["a.msi"] = new string('0', 64) } }) != null);
             Check("new major blocked until uninstall exists (F-05)", Row("4.1.9", "5.0.0") is { Selectable: false, BlockReason: var b1 } && b1!.Contains("F-05"));
-            Check("failed last scan blocks the server", Row("4.1.9", "4.2.17", "WinRM-Fehler") is { Selectable: false, BlockReason: var b2 } && b2!.Contains("Scan"));
+            Check("failed last scan blocks the server", Row("4.1.9", "4.2.17", "WinRM-Fehler") is { Selectable: false, BlockReason: var b2 } && b2!.Contains("scan"));
             var oldScan = new ViewModels.PackageTargetRow(new ServerInfo { Name = "SRV-Y", HostName = "srv-y.demo.local", LastScan = DateTime.Now.AddDays(-2) },
                 new PackageServerStatus(PackageState.Missing, null, 0, "fehlt"), true, "4.2.17");
-            Check("inventory older than 24 h blocks a rollout (round 3)", !oldScan.Selectable && oldScan.BlockReason!.Contains("älter"));
+            Check("inventory older than 24 h blocks a rollout (round 3)", !oldScan.Selectable && oldScan.BlockReason!.Contains("older"));
         });
 
         // --- Package builder (M9-04) ------------------------------------------
@@ -1360,7 +1367,7 @@ public static class SelfTest
                 Check("no approval without tick", pv.Manifest.UnsignedApproved == null && pv.Manifest.SuccessCodes.SequenceEqual(new[] { 1 }));
                 PackageStore.Reload(root);
                 Check("saved package loads", PackageStore.Find("agent", "1.0.0") != null);
-                Check("same version refused", PackageBuilder.Validate(d, root)?.Contains("gibt es schon") == true);
+                Check("same version refused", PackageBuilder.Validate(d, root)?.Contains("already exists") == true);
                 var approvedDraft = new PackageDraft { Id = d.Id, Name = d.Name, Version = "1.0.2", Kind = "msi", Installer = "Agent.msi", Silent = d.Silent,
                     DetectMatch = d.DetectMatch, Transforms = d.Transforms, Files = d.Files, ApproveUnsigned = true, ApprovedInstallerSha256 = new string('0', 64) };
                 var refused = false;
@@ -1415,7 +1422,7 @@ public static class SelfTest
             Check("missing: selectable, not preselected", R(ServerStatus.WinRm, PackageState.Missing) is { Selectable: true, IsSelected: false });
             var off = R(ServerStatus.Offline, PackageState.Outdated);
             off.IsSelected = true;
-            Check("offline: never selectable", !off.Selectable && !off.IsSelected && off.CheckText.Contains("nicht erreichbar"));
+            Check("offline: never selectable", !off.Selectable && !off.IsSelected && off.CheckText.Contains("unreachable"));
             Check("two installations: blocked (F-05)", R(ServerStatus.WinRm, PackageState.Outdated, 2) is { Selectable: false } dup && dup.CheckText.Contains("F-05"));
             Check("not scanned: blocked", !R(ServerStatus.WinRm, PackageState.Unknown).Selectable);
             Check("PsExec way", R(ServerStatus.RpcSmb, PackageState.Missing).WayText == "PsExec");
@@ -1463,8 +1470,8 @@ public static class SelfTest
         {
             const string sec = "0fa1201d-4330-4fa8-8ae9-b877473b6441", prod = "a105a108-7c9b-4518-bbbe-73f0fe30012b", drv = "ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0";
             Check("class by ID, product category ignored, case-insensitive",
-                  WindowsUpdateService.Classify(new[] { prod, sec.ToUpperInvariant() }) == "Sicherheitsupdate"
-                  && WindowsUpdateService.Classify(new[] { prod }) == "Sonstiges");
+                  WindowsUpdateService.Classify(new[] { prod, sec.ToUpperInvariant() }) == "Security Update"
+                  && WindowsUpdateService.Classify(new[] { prod }) == "Other");
             Check("preview: BrowseOnly or title", WindowsUpdateService.IsPreview("x", true)
                   && WindowsUpdateService.IsPreview("2026-10 Cumulative Update Preview for Windows", false)
                   && WindowsUpdateService.IsPreview("2026-10 Kumulatives Update Vorschau", false)
@@ -1479,21 +1486,21 @@ public static class SelfTest
                   && snap.Updates[0].RebootRequired && snap.Updates[0].UpdateId == "g1" && snap.Updates[1].Classification == "Tool" && snap.Updates[1].Severity == null);
             Check("source and counts", snap.Source == "WSUS" && snap.WsusServer == "http://wsus:8530" && snap.SecurityCount == 1 && snap.CriticalCount == 1 && snap.RebootLikely
                   && snap.Error == null);
-            Check("summary", WindowsUpdateService.Summary(snap) == "2 fehlend · 1 Sicherheit (1 kritisch) · WSUS");
+            Check("summary", WindowsUpdateService.Summary(snap) == "2 missing · 1 security (1 critical) · WSUS");
             var err = WindowsUpdateService.Build("{\"Source\":\"WSUS\",\"Error\":\"x\",\"HResult\":\"0x8024402C\",\"Updates\":[]}", "WinRM", DateTime.Now);
-            Check("WSUS unreachable hint", err.Error != null && err.Error.StartsWith("Update-Server nicht erreichbar") && err.Error.Contains("0x8024402C") && err.Updates.Count == 0);
-            Check("access denied hint", WindowsUpdateService.ErrorText("0x80070005", "Zugriff verweigert").StartsWith("Zugriff verweigert – Adminrechte"));
-            Check("unknown code keeps code and message", WindowsUpdateService.ErrorText("0x80240FFF", "boom") == "Suche fehlgeschlagen (0x80240FFF): boom");
+            Check("WSUS unreachable hint", err.Error != null && err.Error.StartsWith("update server not reachable") && err.Error.Contains("0x8024402C") && err.Updates.Count == 0);
+            Check("access denied hint", WindowsUpdateService.ErrorText("0x80070005", "Zugriff verweigert").StartsWith("access denied – admin rights"));
+            Check("unknown code keeps code and message", WindowsUpdateService.ErrorText("0x80240FFF", "boom") == "search failed (0x80240FFF): boom");
             var secPreview = WindowsUpdateService.Build("{\"Updates\":[{\"Kb\":\"KB9\",\"Title\":\"Security Update for Preview Tools\",\"Cats\":[\"" + sec + "\"],\"BrowseOnly\":false}]}", "WinRM", DateTime.Now);
             Check("title rule never drops a security update (self-review)", secPreview.Updates.Count == 1);
             Check("WUA result 3 = warning, 4 = error (self-review)",
                   WindowsUpdateService.Build("{\"ResultCode\":3,\"Updates\":[]}", "WinRM", DateTime.Now) is { Error: null, Warning: not null }
                   && WindowsUpdateService.Build("{\"ResultCode\":4,\"Updates\":[]}", "WinRM", DateTime.Now).Error != null);
-            Check("failed search after a clean one keeps 'keine fehlenden'",
-                  WindowsUpdateService.Summary(new UpdateSnapshot { Error = "e", DataFrom = new DateTime(2026, 11, 26, 8, 0, 0) }).StartsWith("keine fehlenden Updates"));
-            Check("empty search summary", WindowsUpdateService.Summary(new UpdateSnapshot { Source = "Microsoft Update" }) == "keine fehlenden Updates · Microsoft Update");
+            Check("failed search after a clean one keeps 'no missing'",
+                  WindowsUpdateService.Summary(new UpdateSnapshot { Error = "e", DataFrom = new DateTime(2026, 11, 26, 8, 0, 0) }).StartsWith("no missing updates"));
+            Check("empty search summary", WindowsUpdateService.Summary(new UpdateSnapshot { Source = "Microsoft Update" }) == "no missing updates · Microsoft Update");
             Check("error with old data says so", WindowsUpdateService.Summary(new UpdateSnapshot { Error = "e", Updates = snap.Updates, DataFrom = new DateTime(2026, 11, 26, 8, 0, 0) })
-                  .Contains("letzte Suche fehlgeschlagen, Stand 26.11. 08:00"));
+                  .Contains("last search failed, data from 11-26 08:00"));
         });
 
         // --- M15-02: Windows updates tab, filter chips, KPI ---
@@ -1502,27 +1509,27 @@ public static class SelfTest
             MissingUpdate U(string cls, bool sec, string? sev = null, long size = 0) => new() { Classification = cls, IsSecurity = sec, Severity = sev, SizeBytes = size };
             var snap = new UpdateSnapshot { Updates = new() { U("Update", false), U("Sicherheitsupdate", true, "Critical"), U("Definitionsupdate", false), U("Sicherheitsupdate", true), U("Update", false) } };
             var chips = WindowsUpdateService.ClassFilters(snap);
-            Check("chips: Alle first, security next, then by count",
-                  string.Join("|", chips.Select(c => c.Label)) == "Alle 5|Sicherheit 2|Update 2|Definition 1" && chips[0].Key == "");
+            Check("chips: All first, security next, then by count",
+                  string.Join("|", chips.Select(c => c.Label)) == "All 5|Security 2|Update 2|Definition 1" && chips[0].Key == "");
             Check("no chips without updates", WindowsUpdateService.ClassFilters(new UpdateSnapshot()).Count == 0 && WindowsUpdateService.ClassFilters(null).Count == 0);
             Check("filter by class, unknown or empty = all",
-                  WindowsUpdateService.Filter(snap, "Sicherheit").Count == 2 && WindowsUpdateService.Filter(snap, "Treiber").Count == 5
+                  WindowsUpdateService.Filter(snap, "Security").Count == 2 && WindowsUpdateService.Filter(snap, "Driver").Count == 5
                   && WindowsUpdateService.Filter(snap, "").Count == 5 && WindowsUpdateService.Filter(null, "x").Count == 0);
-            Check("size text 'bis zu'", WindowsUpdateService.SizeText(612L * 1024 * 1024) == "bis zu 612 MB"
-                  && WindowsUpdateService.SizeText(1536L * 1024 * 1024) == "bis zu 1,5 GB" && WindowsUpdateService.SizeText(0) == ""
-                  && WindowsUpdateService.SizeText(1000) == "bis zu 1 MB");
-            Check("severity text", WindowsUpdateService.SeverityText("Critical") == "kritisch" && WindowsUpdateService.SeverityText("Important") == "wichtig"
+            Check("size text 'up to'", WindowsUpdateService.SizeText(612L * 1024 * 1024) == "up to 612 MB"
+                  && WindowsUpdateService.SizeText(1536L * 1024 * 1024) == "up to 1.5 GB" && WindowsUpdateService.SizeText(0) == ""
+                  && WindowsUpdateService.SizeText(1000) == "up to 1 MB");
+            Check("severity text", WindowsUpdateService.SeverityText("Critical") == "critical" && WindowsUpdateService.SeverityText("Important") == "important"
                   && WindowsUpdateService.SeverityText(null) == "");
             var kpi = WindowsUpdateService.Kpi(new UpdateSnapshot?[] { snap, null, new UpdateSnapshot(), new UpdateSnapshot { Updates = new() { U("Sicherheitsupdate", true) } } });
             Check("KPI: security sum, devices with security, searched", kpi == (3, 2, 3));
             // review M15-02: a failed first search is unknown, not "0 missing"; retained data keeps its own time
             var failedFirst = new UpdateSnapshot { Error = "WSUS nicht erreichbar", Collected = new DateTime(2026, 11, 27, 9, 0, 0) };
             Check("failed first search: no data, not counted", !failedFirst.HasData && WindowsUpdateService.Kpi(new UpdateSnapshot?[] { failedFirst }) == (0, 0, 0)
-                  && failedFirst.HeaderText.Contains("keine Daten") && failedFirst.HeaderText.Contains("letzter Versuch 27.11. 09:00 fehlgeschlagen"));
+                  && failedFirst.HeaderText.Contains("no data") && failedFirst.HeaderText.Contains("last attempt 11-27 09:00 failed"));
             var kept = new UpdateSnapshot { Error = "e", Collected = new DateTime(2026, 11, 27, 9, 0, 0), DataFrom = new DateTime(2026, 11, 20, 8, 0, 0) };
             Check("retained empty result still has data, own time", kept.HasData && kept.DataTime == new DateTime(2026, 11, 20, 8, 0, 0)
-                  && kept.HeaderText.Contains("Stand 20.11. 08:00") && WindowsUpdateService.Kpi(new UpdateSnapshot?[] { kept }).Searched == 1);
-            Check("reboot wording 'möglich'", new MissingUpdate { RebootRequired = true }.RebootText == "Neustart möglich");
+                  && kept.HeaderText.Contains("as of 11-20 08:00") && WindowsUpdateService.Kpi(new UpdateSnapshot?[] { kept }).Searched == 1);
+            Check("reboot wording 'possible'", new MissingUpdate { RebootRequired = true }.RebootText == "restart possible");
             var html = new System.Text.StringBuilder();
             ReportService.UpdateSection(html, new ServerInfo { Name = "R", HostName = "r", WindowsUpdates = new UpdateSnapshot
             {
@@ -1531,14 +1538,14 @@ public static class SelfTest
             }});
             var h = html.ToString();
             Check("report: per-server section lists security updates only, encoded, with date",
-                  h.Contains("KB1") && h.Contains("&lt;Sec &amp; Co&gt;") && !h.Contains("KB2") && h.Contains("Stand 27.11.2026 09:00") && h.Contains("pill err"));
+                  h.Contains("KB1") && h.Contains("&lt;Sec &amp; Co&gt;") && !h.Contains("KB2") && h.Contains("as of 2026-11-27 09:00") && h.Contains("pill err"));
             // re-review: the section must be in the generated report, with the attempt time of a failed first search
             var full = ReportService.Build(new[] { new ServerInfo { Name = "F", HostName = "f", WindowsUpdates = failedFirst } }, "demo", false);
             Check("report: section in the generated HTML, failed attempt time, no '0' for unknown",
-                  full.Contains("<h3>Windows Updates</h3>") && full.Contains("Versuch 27.11.2026 09:00 fehlgeschlagen")
+                  full.Contains("<h3>Windows Updates</h3>") && full.Contains("attempt 2026-11-27 09:00 failed")
                   && full.Contains("<td>–</td>") && !full.Contains("<span class=\"pill err\">0</span>"));
             var srv = new ServerInfo { Name = "S", HostName = "s", WindowsUpdates = snap };
-            Check("server: tab header, alert tag", srv.UpdatesTabHeader == "Windows Updates 5" && srv.MissingSecurity == 2 && srv.AlertsText.Contains("Sich. 2")
+            Check("server: tab header, alert tag", srv.UpdatesTabHeader == "Windows Updates 5" && srv.MissingSecurity == 2 && srv.AlertsText.Contains("Sec. 2")
                   && new ServerInfo { Name = "T", HostName = "t" }.UpdatesTabHeader == "Windows Updates");
         });
 
@@ -1583,7 +1590,7 @@ public static class SelfTest
             var t = UpdateInstallService.Parse(null, job, "WinRM: Zugriff verweigert");
             Check("parse: transport error fails every update", t.Error != null && t.Items.All(i => i.Outcome == UpdateOutcome.Failed && i.Detail!.Contains("Zugriff")));
             var w = UpdateInstallService.Parse("{\"Error\":\"COM\",\"HResult\":\"0x80070005\"}", job, null);
-            Check("parse: server-side error with hint", w.Error!.Contains("Zugriff verweigert") && w.Items.All(i => i.Outcome == UpdateOutcome.Failed));
+            Check("parse: server-side error with hint", w.Error!.Contains("access denied") && w.Items.All(i => i.Outcome == UpdateOutcome.Failed));
             Check("parse: unreadable JSON is an error, not success", UpdateInstallService.Parse("{nope", job, null) is { Error: not null, InstalledCount: 0 });
             var p3 = UpdateInstallService.Parse($"{{\"Items\":[{{\"Id\":\"{a}\",\"Phase\":\"install\",\"Code\":3,\"HResult\":\"0x80240022\",\"Reboot\":true}}]}}", job, null);
             Check("parse: succeeded with errors = open, not installed (review M15-03)", p3.Items[0].Outcome == UpdateOutcome.Unknown
@@ -1597,46 +1604,46 @@ public static class SelfTest
                 Earlier = new[] { new { Run = "old1", Json = $"{{\"Items\":[{{\"Id\":\"{b}\",\"Kb\":\"KB9\",\"Phase\":\"install\",\"Code\":2,\"Reboot\":true}}]}}" } },
             }), job);
             Check("envelope: result plus late result of an older run", ok.Items[0].Outcome == UpdateOutcome.Installed && ok.Late.Count == 1
-                  && ok.Late[0] == new LateResult("old1", "KB9 installiert (Neustart nötig)") && !ok.Pending);
+                  && ok.Late[0] == new LateResult("old1", "KB9 installed (restart needed)") && !ok.Pending);
             Check("envelope: timeout is pending", to.Pending && to.RunId == "abc");
             var st = UpdateInstallService.ParseEnvelope(Env(new { Error = "RPC-Server nicht verfügbar", Started = true, Run = "r2" }), job);
             Check("envelope: error after the start = open, pending, run ID kept (re-review M15-03)",
                   st.Pending && st.RunId == "r2" && st.Items.All(i => i.Outcome == UpdateOutcome.Unknown));
             var mixed = UpdateInstallService.ParseEnvelope("{\"ResultJson\":\"{\\\"Items\\\":[]}\",\"Run\":\"cur\",\"Earlier\":[null,{\"Run\":\"cur\",\"Json\":\"{}\"},{\"Run\":\"o2\",\"Json\":\"{nope\"}]}", job);
             Check("envelope: broken or own late entries never spoil the result", mixed.Error == null && mixed.Late.Count == 1
-                  && mixed.Late[0] == new LateResult("o2", "Ergebnis nicht lesbar"));
+                  && mixed.Late[0] == new LateResult("o2", "result not readable"));
             Check("envelope: task ended without result = open, not seen as final (self-review M15-03)",
                   UpdateInstallService.ParseEnvelope(Env(new { Error = "Geplante Aufgabe ohne Ergebnis beendet", Started = true, Run = "r3" }), job) is { Pending: true } idle
                   && idle.Items.All(i => i.Outcome == UpdateOutcome.Unknown) && UpdateInstallService.Wrapper.Contains("@{ Error = $why; Started = $true; Run = $g"));
             Check("parse: null item ignored", UpdateInstallService.Parse($"{{\"Items\":[null,{{\"Id\":\"{a}\",\"Phase\":\"install\",\"Code\":2}}]}}", job, null).InstalledCount == 1);
             Check("late summary keeps run error and reboot flag", UpdateInstallService.LateSummary(
                     $"{{\"Items\":[{{\"Id\":\"{a}\",\"Kb\":\"KB1\",\"Phase\":\"install\",\"Code\":2}}],\"Error\":\"COM weg\",\"Reboot\":true}}")
-                  == "KB1 installiert; COM weg; Neustart nötig");
+                  == "KB1 installed; COM weg; restart needed");
             Check("wrapper: own files only, no recursive delete, confirmed scheduler state only",
                   UpdateInstallService.Wrapper.Contains("'^wu-[0-9a-f]{32}\\.(ps1|json|json\\.tmp)$'") && !UpdateInstallService.Wrapper.Contains("-Recurse")
                   && UpdateInstallService.Wrapper.Contains("if (-not $known) { continue }") && UpdateInstallService.Wrapper.Contains("GetOwner("));
             Check("envelope: busy server = error, nothing installed",
                   UpdateInstallService.ParseEnvelope(Env(new { Error = "läuft bereits" }), job) is { InstalledCount: 0, Error: not null } busy && busy.Items.All(i => i.Outcome == UpdateOutcome.Failed));
             Check("envelope: unreadable", UpdateInstallService.ParseEnvelope("x", job) is { InstalledCount: 0, Error: not null });
-            Check("hr text: hint and code, unknown keeps code", UpdateInstallService.HrText("0x80240016", null, "Installation fehlgeschlagen") == "Installation fehlgeschlagen: eine andere Installation läuft gerade (0x80240016)"
+            Check("hr text: hint and code, unknown keeps code", UpdateInstallService.HrText("0x80240016", null, "installation failed") == "installation failed: another installation is running (0x80240016)"
                   && UpdateInstallService.HrText("0x87654321", "boom", "X") == "X (0x87654321): boom");
 
             var opt = new PreInstallOptions { MinFreeBytes = 2L << 30 };
             PreInstallFacts F(long freeGb, bool reboot) => new() { FreeBytes = freeGb << 30, RebootPending = reboot, RebootReason = reboot ? "Windows Update" : null, Processes = new() };
             Check("precheck: ok", UpdateInstallService.Precheck(F(50, false), 600L << 20, opt) is (true, false, null));
-            Check("precheck: pending reboot only = tick can include", UpdateInstallService.Precheck(F(50, true), 600L << 20, opt) is (false, true, var r1) && r1!.Contains("Neustart"));
-            Check("precheck: low disk never included, also with reboot", UpdateInstallService.Precheck(F(2, true), 600L << 20, opt) is (false, false, var r2) && r2!.Contains("Speicher"));
+            Check("precheck: pending reboot only = tick can include", UpdateInstallService.Precheck(F(50, true), 600L << 20, opt) is (false, true, var r1) && r1!.Contains("restart"));
+            Check("precheck: low disk never included, also with reboot", UpdateInstallService.Precheck(F(2, true), 600L << 20, opt) is (false, false, var r2) && r2!.Contains("space"));
             Check("precheck: no facts = skip", UpdateInstallService.Precheck(new PreInstallFacts { Error = "x" }, 1, opt) is (false, false, _));
 
             Check("targets: client never, unknown OS never, WinRM server ok, RPC only skipped",
                   UpdateInstallService.TargetSkipReason(new ServerInfo { Name = "C", HostName = "c", OperatingSystem = "Windows 11 Pro", Status = ServerStatus.WinRm }, false, true)!.Contains("Client")
-                  && UpdateInstallService.TargetSkipReason(new ServerInfo { Name = "U", HostName = "u", Status = ServerStatus.WinRm }, false, true)!.Contains("unbekannt")
+                  && UpdateInstallService.TargetSkipReason(new ServerInfo { Name = "U", HostName = "u", Status = ServerStatus.WinRm }, false, true)!.Contains("unknown")
                   && UpdateInstallService.TargetSkipReason(new ServerInfo { Name = "W", HostName = "w", OperatingSystem = "Windows Server 2022 Standard", Status = ServerStatus.WinRm }, false, false) == null
                   && UpdateInstallService.TargetSkipReason(new ServerInfo { Name = "R", HostName = "r", OperatingSystem = "Windows Server 2019 Standard", Status = ServerStatus.RpcSmb }, false, true)!.Contains("WinRM"));
             var lines = UpdateInstallService.ResultLines(new[] { r });
             Check("result rows: one per server and outcome", lines.Count == 3 && lines.Any(l => l.Tone == DialogTone.Warn && l.Item == "S1 · KB1")
                   && lines.Any(l => l.Tone == DialogTone.Error && l.Item == "S1 · KB2"));
-            Check("result rows: open result is a warning", UpdateInstallService.ResultLines(new[] { to }).All(l => l.Tone == DialogTone.Warn && l.Reason.StartsWith("Ergebnis offen")));
+            Check("result rows: open result is a warning", UpdateInstallService.ResultLines(new[] { to }).All(l => l.Tone == DialogTone.Warn && l.Reason.StartsWith("Result open")));
             var m = U(a, "KB1");
             Check("selection: security preselected, toggles, not stored", m.Selected && !U(c, "KB3", false).Selected
                   && (m.Selected = false) == false && !m.Selected && !System.Text.Json.JsonSerializer.Serialize(m).Contains("Selected"));
@@ -1716,7 +1723,7 @@ public static class SelfTest
             Check("approval: already started refused", ViewModels.MainViewModel.ApprovalRefusal(w, okPlan, okPlan, "DOM\\svc") != null);
             Check("approval: other account refused", ViewModels.MainViewModel.ApprovalRefusal(w, okPlan, none, "DOM\\other") != null);
             Check("approval: deleted window stays revoked (re-review)", ViewModels.MainViewModel.ApprovalRefusal(w, okPlan, none, "DOM\\svc",
-                  new List<AuditEntry> { new() { Action = "window-deleted", Result = "gelöscht" } })?.Contains("gelöscht") == true);
+                  new List<AuditEntry> { new() { Action = "window-deleted", Result = "deleted" } })?.Contains("deleted") == true);
             Check("run: other installed (source) version does not match", !ViewModels.WindowRunContext.Matches(
                   new WindowItem { Host = "srv-a.demo.local", AppId = "7zip", From = "24.08", To = "24.09", RepoKey = "24.09|x64", Architecture = "x64" },
                   srvA, new SoftwareEntry { Name = "7-Zip", AppId = "7zip", InstalledVersion = "23.01", LatestVersion = "24.09", Architecture = "x64" }, "24.09|x64"));
@@ -1730,7 +1737,7 @@ public static class SelfTest
                   && MaintenanceWindowStore.InvocationSha("/S", false) != MaintenanceWindowStore.InvocationSha("/S", true));
             var oldTo = item.To;
             item.To = "99.0";
-            Check("approval: edited plan file refused (digest)", ViewModels.MainViewModel.ApprovalRefusal(w, okPlan, none, "DOM\\svc")?.Contains("geändert") == true);
+            Check("approval: edited plan file refused (digest)", ViewModels.MainViewModel.ApprovalRefusal(w, okPlan, none, "DOM\\svc")?.Contains("changed") == true);
             item.To = oldTo;
             var d1 = MaintenanceWindowStore.Digest(w);
             w.LatestEnd = w.LatestEnd.AddMinutes(1);
@@ -1789,7 +1796,7 @@ public static class SelfTest
             Check("target: already rebooting refused", RebootService.TargetRefusal(ok, true) != null);
             Check("target: client refused", RebootService.TargetRefusal(S("Windows 11 Pro", ServerStatus.WinRm), false)?.Contains("Client") == true);
             Check("target: unknown OS refused", RebootService.TargetRefusal(S("", ServerStatus.WinRm), false) != null);
-            Check("target: own PC refused", RebootService.TargetRefusal(S("Windows Server 2022 Standard", ServerStatus.WinRm, "localhost"), false)?.Contains("eigener PC") == true);
+            Check("target: own PC refused", RebootService.TargetRefusal(S("Windows Server 2022 Standard", ServerStatus.WinRm, "localhost"), false)?.Contains("this PC") == true);
             Check("target: registry-only refused", RebootService.TargetRefusal(S("Windows Server 2022 Standard", ServerStatus.RpcSmb), false)?.Contains("WinRM") == true);
 
             RebootCheck Free() => new() { WuBusy = false, MsiBusy = false, ProductType = 3, Name = "SRV-R" };
@@ -1800,20 +1807,20 @@ public static class SelfTest
             Check("busy: msi", Busy(c => c.MsiBusy = true) != null);
             Check("busy: unknown refuses", Busy(c => c.WuBusy = null) != null && Busy(c => c.MsiBusy = null) != null);
             Check("busy: error refuses", Busy(c => c.Error = "x") != null);
-            Check("identity: workstation refused (review M15-04)", Busy(c => c.ProductType = 1)?.Contains("Client") == true);
+            Check("identity: workstation refused (review M15-04)", Busy(c => c.ProductType = 1)?.Contains("client") == true);
             Check("identity: unknown type refused", Busy(c => c.ProductType = null) != null);
-            Check("identity: admin PC by its own name refused", Busy(c => c.Name = "admin-pc")?.Contains("eigener PC") == true
+            Check("identity: admin PC by its own name refused", Busy(c => c.Name = "admin-pc")?.Contains("this PC") == true
                   && Busy(c => c.Name = null) != null);
             Check("target: install refused while rebooting (review M15-04)", ChangeGate.Refusal(new ServerInfo
-                  { Name = "SRV-R", HostName = "srv-r", OperatingSystem = "Windows Server 2022 Standard", IsRebooting = true })?.Contains("Neustart") == true);
+                  { Name = "SRV-R", HostName = "srv-r", OperatingSystem = "Windows Server 2022 Standard", IsRebooting = true })?.Contains("Restart") == true);
             var pc = RebootService.ParseCheck("{\"WuBusy\":false,\"MsiBusy\":true,\"Users\":2,\"ProductType\":3,\"Name\":\"S\",\"Boot\":\"2026-11-27T08:00:00.0000000Z\",\"Error\":null}");
             Check("check JSON parsed", pc is { WuBusy: false, MsiBusy: true, Users: 2, ProductType: 3, Name: "S", Error: null }
                   && pc.Boot == new DateTime(2026, 11, 27, 8, 0, 0, DateTimeKind.Utc));
             Check("check JSON unreadable = error", RebootService.ParseCheck("<x>").Error != null && RebootService.ParseCheck(null).Error != null);
 
             Check("user sanitised", RebootService.SafeUser("DOM\\adm'in\"; Restart-Computer $x`") == "DOM\\admin Restart-Computer x"
-                  && RebootService.SafeUser(null) == "unbekannt" && RebootService.SafeUser(new string('a', 99)).Length == 64);
-            Check("comment text", RebootService.Comment("DOM\\admin") == "ServerSoftwareManager: Neustart durch DOM\\admin");
+                  && RebootService.SafeUser(null) == "unknown" && RebootService.SafeUser(new string('a', 99)).Length == 64);
+            Check("comment text", RebootService.Comment("DOM\\admin") == "ServerSoftwareManager: restart by DOM\\admin");
             var req = RebootService.RequestBlock();
             Check("request: param first, comment as argument", RebootService.ToScriptBlock(req).StartsWith("param($comment, $adminPc, $expected, $notAfter)")
                   && req.Contains("/c $comment") && req.Contains("/r /t 60") && req.Contains("Global\\_MSIExecute") && req.Contains("SSM-WU-*")
@@ -1854,7 +1861,7 @@ public static class SelfTest
                   && RebootService.Evaluate(srvT0, before, t0, t0.AddSeconds(150), srvT0.AddMinutes(2)) == RebootWait.Waiting);
             Check("wait: timeout after 20 min", RebootService.Evaluate(srvT0, before, t0, t0.AddMinutes(21), null) == RebootWait.Timeout
                   && RebootService.Evaluate(srvT0, before, t0, t0.AddMinutes(19), null) == RebootWait.Waiting);
-            Check("state texts", RebootService.StateText(RebootWait.Back, TimeSpan.FromMinutes(4)).Contains("nach 4 min")
+            Check("state texts", RebootService.StateText(RebootWait.Back, TimeSpan.FromMinutes(4)).Contains("after 4 min")
                   && RebootService.StateText(RebootWait.Waiting, TimeSpan.FromMinutes(3)).Contains("3 min"));
             Check("reboot button only for servers", new ServerInfo { Name = "C", HostName = "c", OperatingSystem = "Windows 11 Pro" }.ShowRebootButton == false);
         });
@@ -1877,9 +1884,9 @@ public static class SelfTest
                   string.Join(",", g.Select(x => x.Tone)) == "Error,Error,Warn,Neutral,Ok" && g[1].Reason == "Paket gesperrt");
             Check("same reason, other tone: separate groups",
                   ResultGroups.Group(new[] { new ResultLine(DialogTone.Ok, "x", "a"), new ResultLine(DialogTone.Error, "x", "b") }).Count == 2);
-            Check("empty reason named", ResultGroups.Normalize("  ") == "ohne Meldung" && ResultGroups.Normalize(null) == "ohne Meldung");
-            Check("subtitle one server / many", ResultGroups.Subtitle(new[] { "SVR-DC01", "svr-dc01" }, 12) == "SVR-DC01 · 12 Pakete"
-                  && ResultGroups.Subtitle(new[] { "A", "B" }, 1, "Eintrag", "Einträge") == "2 Server · 1 Eintrag");
+            Check("empty reason named", ResultGroups.Normalize("  ") == "no message" && ResultGroups.Normalize(null) == "no message");
+            Check("subtitle one server / many", ResultGroups.Subtitle(new[] { "SVR-DC01", "svr-dc01" }, 12) == "SVR-DC01 · 12 packages"
+                  && ResultGroups.Subtitle(new[] { "A", "B" }, 1, "entry", "entries") == "2 servers · 1 entry");
             Check("overall tone", ResultGroups.Overall(1, 3) == DialogTone.Error && ResultGroups.Overall(0, 1) == DialogTone.Warn && ResultGroups.Overall(0, 0) == DialogTone.Ok);
             var c = new DialogContent { Title = "Installation abgeschlossen", Groups = g, Notes = new[] { ("Neustart: A", DialogTone.Warn) }, LogPath = @"logs\app.log" };
             var text = c.PlainText();

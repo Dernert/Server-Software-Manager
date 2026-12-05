@@ -52,15 +52,15 @@ public static class PackageStore
         try
         {
             var file = Path.Combine(versionFolder, ManifestName);
-            if (!File.Exists(file)) { problem = "package.json fehlt"; return null; }
+            if (!File.Exists(file)) { problem = "package.json missing"; return null; }
             var m = JsonSerializer.Deserialize<PackageManifest>(File.ReadAllText(file), Json);
-            problem = m == null ? "package.json leer"
+            problem = m == null ? "package.json empty"
                 : Validate(m, Path.GetFileName(Path.GetDirectoryName(versionFolder.TrimEnd('\\', '/'))), Path.GetFileName(versionFolder.TrimEnd('\\', '/')));
             return problem == null ? m : null;
         }
         catch (Exception ex)
         {
-            problem = $"package.json nicht lesbar: {ex.Message}";
+            problem = $"package.json not readable: {ex.Message}";
             return null;
         }
     }
@@ -86,14 +86,14 @@ public static class PackageStore
                     var problem = m == null ? "leer" : Validate(m, Path.GetFileName(idDir), Path.GetFileName(verDir));
                     if (problem != null)
                     {
-                        Log.Error($"Paket {verDir} übersprungen: {problem}");
+                        Log.Error($"Package {verDir} skipped: {problem}");
                         continue;
                     }
                     list.Add(new PackageVersion(m!, verDir));
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"Paket {verDir} nicht lesbar", ex);
+                    Log.Error($"Package {verDir} not readable", ex);
                 }
             }
         }
@@ -134,38 +134,38 @@ public static class PackageStore
     /// <summary>Null when valid, otherwise the reason (German, for the log and the UI).</summary>
     public static string? Validate(PackageManifest m, string? folderId = null, string? folderVersion = null)
     {
-        if (!IdPattern.IsMatch(m.Id ?? "")) return $"ungültige Id \"{m.Id}\"";
-        if (folderId != null && !string.Equals(folderId, m.Id, StringComparison.OrdinalIgnoreCase)) return $"Ordner {folderId} passt nicht zur Id {m.Id}";
-        if (string.IsNullOrWhiteSpace(m.Version) || UpdateMatcher.MajorOf(m.Version) == null) return "Version fehlt oder ohne Zahl";
+        if (!IdPattern.IsMatch(m.Id ?? "")) return $"invalid Id \"{m.Id}\"";
+        if (folderId != null && !string.Equals(folderId, m.Id, StringComparison.OrdinalIgnoreCase)) return $"folder {folderId} does not match the Id {m.Id}";
+        if (string.IsNullOrWhiteSpace(m.Version) || UpdateMatcher.MajorOf(m.Version) == null) return "version missing or without a number";
         // The version is a folder name on the admin PC and the server: no path characters (review M9-06)
-        if (!Regex.IsMatch(m.Version, @"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$") || m.Version.Contains("..") || m.Version.EndsWith('.')) return $"Version \"{m.Version}\" enthält unzulässige Zeichen";
-        if (folderVersion != null && !string.Equals(folderVersion, m.Version, StringComparison.OrdinalIgnoreCase)) return $"Ordner {folderVersion} passt nicht zur Version {m.Version}";
-        if (string.IsNullOrWhiteSpace(m.Name)) return "Name fehlt";
-        if (!IsSafeRelative(m.Installer)) return $"Installer-Pfad unzulässig: {m.Installer}";
+        if (!Regex.IsMatch(m.Version, @"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$") || m.Version.Contains("..") || m.Version.EndsWith('.')) return $"version \"{m.Version}\" contains invalid characters";
+        if (folderVersion != null && !string.Equals(folderVersion, m.Version, StringComparison.OrdinalIgnoreCase)) return $"folder {folderVersion} does not match the version {m.Version}";
+        if (string.IsNullOrWhiteSpace(m.Name)) return "name missing";
+        if (!IsSafeRelative(m.Installer)) return $"installer path invalid: {m.Installer}";
         var ext = Path.GetExtension(m.Installer).ToLowerInvariant();
         var kind = (m.Kind ?? "").ToLowerInvariant();
-        if (kind is not ("msi" or "msp" or "exe") || ext != "." + kind) return $"Kind {m.Kind} passt nicht zu {m.Installer}";
-        if (kind == "exe" && string.IsNullOrWhiteSpace(m.Silent)) return "EXE ohne Silent-Parameter";
+        if (kind is not ("msi" or "msp" or "exe") || ext != "." + kind) return $"Kind {m.Kind} does not match {m.Installer}";
+        if (kind == "exe" && string.IsNullOrWhiteSpace(m.Silent)) return "EXE without silent parameters";
         // Transforms come only from the pinned list, never from Silent (review M9-06)
-        if (m.Silent != null && Regex.IsMatch(m.Silent, @"(?i)\bTRANSFORMS\s*=")) return "TRANSFORMS gehört in die Transform-Liste, nicht in Silent";
-        if (InstallService.ForcesRestart(m.Silent)) return "Silent erzwingt einen Neustart (/forcerestart, REBOOT=Force …) – nicht erlaubt";
-        if (m.Transforms.Count > 0 && kind != "msi") return "Transforms nur bei MSI";
+        if (m.Silent != null && Regex.IsMatch(m.Silent, @"(?i)\bTRANSFORMS\s*=")) return "TRANSFORMS belongs in the transform list, not in Silent";
+        if (InstallService.ForcesRestart(m.Silent)) return "Silent forces a restart (/forcerestart, REBOOT=Force …) – not allowed";
+        if (m.Transforms.Count > 0 && kind != "msi") return "Transforms only for MSI";
         foreach (var t in m.Transforms)
-            if (!IsSafeRelative(t) || !t.EndsWith(".mst", StringComparison.OrdinalIgnoreCase) || t.Contains(';')) return $"Transform unzulässig: {t}";
+            if (!IsSafeRelative(t) || !t.EndsWith(".mst", StringComparison.OrdinalIgnoreCase) || t.Contains(';')) return $"transform invalid: {t}";
         if (m.Files.Count == 0) return "Dateiliste (Files) fehlt";
         foreach (var (path, hash) in m.Files)
         {
-            if (!IsSafeRelative(path)) return $"Pfad unzulässig: {path}";
-            if (hash == null || !Regex.IsMatch(hash, "^[0-9a-fA-F]{64}$")) return $"SHA256 fehlt oder ungültig: {path}";
+            if (!IsSafeRelative(path)) return $"path invalid: {path}";
+            if (hash == null || !Regex.IsMatch(hash, "^[0-9a-fA-F]{64}$")) return $"SHA256 missing or invalid: {path}";
         }
-        if (!m.Files.ContainsKey(m.Installer)) return $"Installer {m.Installer} fehlt in Files";
+        if (!m.Files.ContainsKey(m.Installer)) return $"installer {m.Installer} missing in Files";
         foreach (var t in m.Transforms)
-            if (!m.Files.ContainsKey(t)) return $"Transform {t} fehlt in Files";
-        if (string.IsNullOrWhiteSpace(m.Detect?.Match)) return "Erkennung (Detect.Match) fehlt";
+            if (!m.Files.ContainsKey(t)) return $"transform {t} missing in Files";
+        if (string.IsNullOrWhiteSpace(m.Detect?.Match)) return "detection (Detect.Match) missing";
         try { _ = new Regex(m.Detect.Match, RegexOptions.None, TimeSpan.FromMilliseconds(200)); }
-        catch (Exception ex) { return $"Detect.Match ist kein gültiger Regex: {ex.Message}"; }
+        catch (Exception ex) { return $"Detect.Match is not a valid regex: {ex.Message}"; }
         if (m.Detect.ProductCode != null && !Regex.IsMatch(m.Detect.ProductCode, @"^\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}$"))
-            return "ProductCode ungültig";
+            return "ProductCode invalid";
         return null;
     }
 
@@ -184,7 +184,7 @@ public static class PackageStore
             // Installed from Packages\ after the integrity check (M9-05) with folder copy (M9-06)
             CheckOnly = false,
             Download = false,   // the files are already in Packages, nothing to fetch
-            Note = "eigenes Paket" + (m.UnsignedApproved != null ? " · unsigniert freigegeben" : ""),
+            Note = "own package" + (m.UnsignedApproved != null ? " · unsigned, approved" : ""),
         });
 
     public static string AppId(string packageId) => "pkg-" + packageId.ToLowerInvariant();
@@ -194,7 +194,7 @@ public static class PackageStore
     {
         var p = def.Package == null ? null : Newest(def.Package);
         return p == null
-            ? new LatestInfo { Error = $"Paket {def.Package} nicht (mehr) in Packages\\" }
+            ? new LatestInfo { Error = $"Package {def.Package} not (or no longer) in Packages\\" }
             : new LatestInfo { Version = p.Manifest.Version, Uri = $"{UriPrefix}{p.Manifest.Id}/{p.Manifest.Version}" };
     }
 }

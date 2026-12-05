@@ -60,7 +60,7 @@ public static class PackageBuilder
         var list = new List<int>();
         foreach (var part in (text ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
         {
-            if (!int.TryParse(part, out var c)) { error = $"\"{part}\" ist keine Zahl"; return null; }
+            if (!int.TryParse(part, out var c)) { error = $"\"{part}\" is not a number"; return null; }
             if (c is 0 or 3010 or 1641) continue;
             if (!list.Contains(c)) list.Add(c);
         }
@@ -102,17 +102,17 @@ public static class PackageBuilder
     {
         if (ParseCodes(d.SuccessCodes, out var codeError) == null) return "Erfolgs-Codes: " + codeError;
         var dup = d.Files.GroupBy(f => f.Relative, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
-        if (dup != null) return $"Datei doppelt: {dup.Key}";
+        if (dup != null) return $"File listed twice: {dup.Key}";
         if (d.Files.Any(f => string.Equals(f.Relative, PackageStore.ManifestName, StringComparison.OrdinalIgnoreCase)))
-            return $"{PackageStore.ManifestName} ist reserviert";
+            return $"{PackageStore.ManifestName} is reserved";
         var problem = PackageStore.Validate(ToManifest(d, null, "-", DateTime.Now));
         if (problem != null) return problem;
         if (newVersion)
         {
             foreach (var f in d.Files)
-                if (!File.Exists(f.Source)) return $"Quelldatei fehlt: {f.Source}";
+                if (!File.Exists(f.Source)) return $"Source file missing: {f.Source}";
             if (Directory.Exists(Path.Combine(root, d.Id.Trim(), d.Version.Trim())))
-                return $"Version {d.Version} von {d.Id} gibt es schon. Andere Version wählen oder die alte löschen.";
+                return $"Version {d.Version} of {d.Id} already exists. Choose another version or delete the old one.";
         }
         return null;
     }
@@ -137,12 +137,12 @@ public static class PackageBuilder
                 var before = PackageIntegrity.HashFile(f.Source);
                 File.Copy(f.Source, dest);
                 var after = PackageIntegrity.HashFile(dest);
-                if (before != after) throw new InvalidOperationException($"{f.Relative}: Kopie weicht von der Quelle ab");
+                if (before != after) throw new InvalidOperationException($"{f.Relative}: copy differs from the source");
                 hashes[f.Relative] = after;
             }
             // The unsigned approval covers the bytes the owner saw in the wizard, nothing else (review M9-04, round 2)
             if (d.ApproveUnsigned && !string.Equals(hashes.GetValueOrDefault(d.Installer), d.ApprovedInstallerSha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"{d.Installer} hat sich seit der Prüfung im Assistenten geändert. Installer neu wählen und erneut freigeben.");
+                throw new InvalidOperationException($"{d.Installer} changed since the check in the wizard. Choose the installer again and approve it again.");
             var m = ToManifest(d, hashes, user, now);
             File.WriteAllText(Path.Combine(temp, PackageStore.ManifestName), JsonSerializer.Serialize(m, Json));
             Directory.Move(temp, target);
