@@ -48,6 +48,30 @@ public static class SelfTest
                   && new SystemInfo { Source = "Local" }.IsFull && !new SystemInfo { Source = "Remote Registry" }.IsFull);
         });
 
+        // --- F-26: second reachability pass after a bulk run ----------------
+        Guard("Reachability second pass (F-26)", () =>
+        {
+            ServerInfo S(string n, ServerStatus st) => new() { Name = n, HostName = n + ".example.test", Status = st };
+            var bulk = new[] { S("A", ServerStatus.WinRm), S("B", ServerStatus.RpcSmb), S("C", ServerStatus.Limited),
+                               S("D", ServerStatus.Offline), S("E", ServerStatus.Unknown) };
+            var picked = ReachabilityService.RetryTargets(bulk).Select(s => s.Name).ToList();
+            Check("bulk: only limited and offline servers get a second pass", picked.SequenceEqual(new[] { "C", "D" }),
+                  string.Join(",", picked));
+            Check("single check: no second pass", ReachabilityService.RetryTargets(new[] { S("X", ServerStatus.Offline) }).Count == 0);
+            Check("second pass never downgrades: WinRM > RPC/SMB > limited > offline",
+                  ReachabilityService.Rank(ServerStatus.WinRm) > ReachabilityService.Rank(ServerStatus.RpcSmb)
+                  && ReachabilityService.Rank(ServerStatus.RpcSmb) > ReachabilityService.Rank(ServerStatus.Limited)
+                  && ReachabilityService.Rank(ServerStatus.Limited) > ReachabilityService.Rank(ServerStatus.Offline));
+            var addrs = ReachabilityService.OrderAddresses(new[] { System.Net.IPAddress.Parse("fd00::1"), System.Net.IPAddress.Parse("192.0.2.1"),
+                System.Net.IPAddress.Parse("fd00::2"), System.Net.IPAddress.Parse("192.0.2.2") });
+            Check("resolved addresses: IPv4 first, all kept up to the limit (review F-26)",
+                  addrs.Count == ReachabilityService.MaxAddresses && addrs[0].ToString() == "192.0.2.1" && addrs[1].ToString() == "192.0.2.2"
+                  && addrs[2].ToString() == "fd00::1", string.Join(",", addrs));
+            var d = new AppSettings();
+            Check("name lookup budget above the probe timeout, second pass narrower than the bulk run",
+                  ReachabilityService.DnsTimeoutMs > d.TimeoutMs && ReachabilityService.RetryParallel < d.MaxParallel);
+        });
+
         // --- F-13: a started installer is never ended -----------------------
         Guard("Installer never ended (F-13)", () =>
         {
@@ -1919,6 +1943,18 @@ public static class SelfTest
             foreach (var b in cat.Blocked ?? new()) { Rx($"blocked Match", b.Match); Rx($"blocked Publisher", b.Publisher); Rx($"blocked Exclude", b.Exclude); }
             Check("apps.json regexes compile", bad.Count == 0, string.Join("; ", bad));
             Check("shipped Blocked list is empty (owner fills it, M6-08)", cat.Blocked is null or { Count: 0 });
+
+            // F-27: the full client never installs over a Host; only the Host gets a package
+            List<string> Hits(string name) => cat.Apps.Where(a => Regex.IsMatch(name, a.Match, RegexOptions.IgnoreCase)
+                && (string.IsNullOrEmpty(a.Exclude) || !Regex.IsMatch(name, a.Exclude, RegexOptions.IgnoreCase))).Select(a => a.Id).ToList();
+            var host = cat.Apps.FirstOrDefault(a => a.Id == "teamviewer-host");
+            Check("TeamViewer Host: own entry, installable, x64 file per {arch}",
+                  host != null && !host.CheckOnly && host.SourceKind == "url" && host.Url == "https://download.teamviewer.com/download/TeamViewer_Host_Setup_{arch}.exe" && host.Silent == "/S",
+                  host?.Url ?? "missing");
+            Check("TeamViewer Host matches only the Host entry", Hits("TeamViewer Host").SequenceEqual(new[] { "teamviewer-host" }),
+                  string.Join(",", Hits("TeamViewer Host")));
+            Check("TeamViewer full client stays check-only", Hits("TeamViewer").SequenceEqual(new[] { "teamviewer" })
+                  && cat.Apps.First(a => a.Id == "teamviewer").CheckOnly, string.Join(",", Hits("TeamViewer")));
         });
 
         foreach (var name in new[] { "settings.json", "eventlogs.json" })
