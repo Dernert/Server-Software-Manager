@@ -1888,11 +1888,12 @@ public static class SelfTest
             Check("subtitle one server / many", ResultGroups.Subtitle(new[] { "SVR-DC01", "svr-dc01" }, 12) == "SVR-DC01 · 12 packages"
                   && ResultGroups.Subtitle(new[] { "A", "B" }, 1, "entry", "entries") == "2 servers · 1 entry");
             Check("overall tone", ResultGroups.Overall(1, 3) == DialogTone.Error && ResultGroups.Overall(0, 1) == DialogTone.Warn && ResultGroups.Overall(0, 0) == DialogTone.Ok);
-            var c = new DialogContent { Title = "Installation abgeschlossen", Groups = g, Notes = new[] { ("Neustart: A", DialogTone.Warn) }, LogPath = @"logs\app.log" };
+            var c = new DialogContent { Title = "Installation abgeschlossen", Groups = g, Pills = new[] { new DialogPill("4 confirmed", DialogTone.Ok), new DialogPill("1 open", DialogTone.Warn) }, Notes = new[] { ("Neustart: A", DialogTone.Warn) }, LogPath = @"logs\app.log" };
             var text = c.PlainText();
             Check("copy text has every item, the reason once and the notes",
                   g.SelectMany(x => x.Items).All(i => text.Contains(i)) && text.Split("Nur mit Adminrechten").Length == 2
-                  && text.Contains("Neustart: A") && text.Contains(@"Log: logs\app.log"));
+                  && text.Contains("Neustart: A") && text.Contains(@"Log: logs\app.log")
+                  && text.Contains("4 confirmed · 1 open"));   // F-25: the counts are only in the copy text
         });
 
         // --- shipped config (strict: a broken file must fail here, not at runtime) ---

@@ -44,7 +44,6 @@ public partial class MessageDialog : Window
             _ => "",                    // Info
         };
         SubtitleText.Visibility = string.IsNullOrWhiteSpace(content.Subtitle) ? Visibility.Collapsed : Visibility.Visible;
-        PillList.Visibility = content.Pills.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         BodyText.Visibility = string.IsNullOrWhiteSpace(content.Text) ? Visibility.Collapsed : Visibility.Visible;
 
         _groups = new ObservableCollection<GroupView>(content.Groups.Select(g => new GroupView(g, false)));

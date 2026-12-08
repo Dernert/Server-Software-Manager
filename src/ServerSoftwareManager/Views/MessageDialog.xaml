@@ -97,20 +97,6 @@
                     </StackPanel>
                 </DockPanel>
 
-                <!-- Count pills -->
-                <ItemsControl x:Name="PillList" ItemsSource="{Binding Pills}" Margin="48,0,0,10">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource ToneBadge}" CornerRadius="999" Padding="9,2,9,3" Margin="0,0,6,4">
-                                <TextBlock Text="{Binding Text}" FontSize="12" />
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
                 <TextBlock x:Name="BodyText" Text="{Binding Text}" TextWrapping="Wrap" Margin="48,0,0,10" LineHeight="19" />
 
                 <!-- Grouped results: reason once, items below, long groups collapsed -->

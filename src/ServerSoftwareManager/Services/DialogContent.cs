@@ -22,6 +22,7 @@ public sealed class DialogContent
     public string? Subtitle { get; init; }
     public DialogTone Tone { get; init; } = DialogTone.Info;
     public string? Text { get; init; }
+    /// <summary>Counts for the clipboard text only; the dialog no longer shows them (F-25).</summary>
     public IReadOnlyList<DialogPill> Pills { get; init; } = Array.Empty<DialogPill>();
     public IReadOnlyList<DialogGroup> Groups { get; init; } = Array.Empty<DialogGroup>();
     /// <summary>Lines under the groups (reboot, cancel); shown muted, warnings in the warn color.</summary>
